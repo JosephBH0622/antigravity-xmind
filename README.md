@@ -19,7 +19,7 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-[Highlights](#highlights) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Format Matrix](#formats) · [MCP Tools](#mcp-tools) · [Shortcuts](#shortcuts) · [Security & CI](#testing)
+[Highlights](#highlights) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Format Matrix](#formats) · [MCP Tools](#mcp-tools) · [Domain Skills](#domain-skills) · [Shortcuts](#shortcuts) · [Security & CI](#testing)
 
 </div>
 
@@ -41,7 +41,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/features-en-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/features-en-light.svg" />
-    <img alt="Antigravity Xmind Core Features: One-Click sidecar:// Chat-to-Canvas, Bilingual EN/中文 Editor, Lossless Xmind Desktop Round-Trip, Zero-Dependency 9 MCP Tools & 7 Formats" src="./assets/features-en-light.svg" width="100%" />
+    <img alt="Antigravity Xmind Core Features: One-Click sidecar:// Chat-to-Canvas, Interactive Drag-to-Move & Code-Linked Canvas, Multimodal Vision & Lossless Xmind Round-Trip, Zero-Dependency 10 MCP Tools & 4 Domain Skills" src="./assets/features-en-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -66,16 +66,16 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 ```
 
 > [!TIP]
-> **Zero-Config Auto-Discovery:** Antigravity immediately registers the `xmind_mcp` STDIO server, the `xmind/xmind_viewer` Side Pane & full-page Global viewer, the `xmind` workflow skill, and the `sidecar://` pill response rule.
+> **Zero-Config Auto-Discovery:** Antigravity immediately registers the 10-tool `xmind_mcp` STDIO server, the `xmind/xmind_viewer` Side Pane & full-page Global viewer, all 4 built-in skills (`xmind`, `xmind-codebase-architect`, `xmind-qa-testcases`, `xmind-paper-synthesis`), and the `sidecar://` pill response rule.
 
 ### Try It in Chat
 
 | Workflow | Example Prompt |
 | :--- | :--- |
-| **Author & Preview** | `"Create a multi-sheet system architecture mind map for a RAG pipeline and open it in the side pane."` |
-| **Convert Docs → `.xmind`** | `"Convert ./docs/product-roadmap.md (or report.docx / metrics.xlsx) into an Xmind mind map."` |
-| **Audit & Refactor** | `"Analyze ./strategy.xmind for branch balance and split overloaded nodes into clean subtopics."` |
-| **Translate Map** | `"Translate all topics in ./architecture.xmind into Simplified Chinese and save as ./architecture.zh.xmind."` |
+| **Codebase → Code-Linked Map** | `"Reverse-engineer this repository into a multi-sheet Xmind architecture map with clickable </> source line links and cross-module relationships."` |
+| **PRD → QA Test Cases + `.xlsx`** | `"Design a P0–P3 MECE Xmind test-case mind map from ./docs/checkout-prd.md and export a standardized QA test-case .xlsx sheet."` |
+| **Multimodal `.xmind` Vision** | `"Read ./notes/vlm-survey.xmind including all embedded paper figures and synthesize the key architectural trade-offs."` |
+| **Convert & Refactor** | `"Convert ./report.docx into an Xmind map, rebalance dense branches, and translate a copy into Simplified Chinese."` |
 
 ---
 
@@ -98,7 +98,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity plugin manifest & suggested prompts
+├── plugin.json                        # Antigravity plugin manifest (v2.1.0) & suggested prompts
 ├── mcp_config.json                    # Zero-dependency Node STDIO MCP configuration
 ├── assets/                            # Theme-adaptive vector mark, hero & UI diagrams
 │   ├── logo.svg
@@ -107,24 +107,27 @@ xmind/
 │   ├── features-{en,zh}-{light,dark}.svg
 │   └── architecture-{en,zh}-{light,dark}.svg
 ├── bin/
-│   └── mcp_server.mjs                 # JSON-RPC 2.0 MCP server + MCP App UI bridge
+│   └── mcp_server.mjs                 # 10-tool JSON-RPC 2.0 MCP server + MCP App UI bridge
 ├── lib/
-│   ├── xmind_codec.mjs                # Hardened ZIP + content.json / content.xml codec
-│   ├── converters.mjs                 # MD / TXT / HTML / DOCX / XLSX / CSV / TSV ↔ Xmind
-│   ├── analyzer.mjs                   # Bilingual structural diagnostics & surgical mutator
+│   ├── xmind_codec.mjs                # Hardened ZIP + JSON/XML codec & multimodal image extractor
+│   ├── converters.mjs                 # 7-format importer + Markdown/Mermaid/JSON/XLSX exporter
+│   ├── analyzer.mjs                   # Bilingual diagnostics & surgical move/reorder/rel mutator
 │   └── state_store.mjs                # Atomic per-conversation & live file-watch state store
 ├── sidecars/xmind_viewer/
 │   ├── sidecar.json                   # Side Pane & Global Full-Page UI registration
-│   ├── main.mjs                       # Sidecar backend (RPC, file picker, live sync)
-│   └── ui.html                        # Interactive bilingual canvas viewer & editor
+│   ├── main.mjs                       # Sidecar backend (RPC, XLSX export, live sync)
+│   └── ui.html                        # Interactive canvas (drag-move, markers, </> jump, PNG/XLSX)
 ├── ui/
 │   └── viewer.html                    # Bundled MCP App viewer entrypoint
 ├── rules/
 │   └── AGENTS.md                      # Always-on sidecar:// pill & bilingual matching rule
-├── skills/xmind/
-│   └── SKILL.md                       # Agent workflow & tool orchestration guide
+├── skills/
+│   ├── xmind/SKILL.md                 # Core 10-tool orchestration & schema guide
+│   ├── xmind-codebase-architect/SKILL.md  # Codebase reverse-engineering & vscode://file links
+│   ├── xmind-qa-testcases/SKILL.md    # 6-dimension MECE QA test design & testcase_xlsx export
+│   └── xmind-paper-synthesis/SKILL.md # Academic literature synthesis & multimodal figure vision
 └── test/
-    └── run_tests.mjs                  # 11-suite regression & adversarial security harness
+    └── run_tests.mjs                  # 16-suite regression & adversarial security harness
 ```
 
 </details>
@@ -142,55 +145,56 @@ xmind/
 | **Import&nbsp;→&nbsp;`.xmind`** | **Excel**&nbsp;(`.xlsx`) | Multi-worksheet OOXML parser converts each sheet into an Xmind canvas and groups left-to-right columns hierarchically. |
 | **Import&nbsp;→&nbsp;`.xmind`** | **CSV&nbsp;/&nbsp;TSV**&nbsp;(`.csv`,&nbsp;`.tsv`) | RFC-compliant quoted-field parser builds multi-level trees by clustering shared prefix columns. |
 | **Import&nbsp;→&nbsp;`.xmind`** | **HTML&nbsp;/&nbsp;TXT**&nbsp;(`.html`,&nbsp;`.txt`) | Parses `<h1>`–`<h6>` + nested `<ul>`/`<ol>` DOM outlines, or tab/space-indented plain text trees. |
-| **Export&nbsp;←&nbsp;`.xmind`** | **MD&nbsp;/&nbsp;Mermaid&nbsp;/&nbsp;JSON&nbsp;/&nbsp;SVG** | Exports clean Markdown outlines, ready-to-render Mermaid `mindmap` blocks, structured JSON via `export_xmind`, or crisp vector `SVG` from the Side Pane toolbar. |
+| **Export&nbsp;←&nbsp;`.xmind`** | **QA&nbsp;Test-Case&nbsp;Excel**&nbsp;(`.xlsx`) | `testcase_xlsx` extracts `TC-001` IDs, `Module`, `Scenario`, `Title`, `P0–P3` priority (from markers/labels), `Preconditions`, `Steps`, & `Expected Result` for **Jira / TestRail / ZenTao / PingCode**. |
+| **Export&nbsp;←&nbsp;`.xmind`** | **Hierarchy&nbsp;Excel**&nbsp;(`.xlsx`) | `xlsx` exports styled multi-worksheet OOXML tables with `Level 1..N` columns, markers, labels, links, and notes. |
+| **Export&nbsp;←&nbsp;`.xmind`** | **PNG&nbsp;/&nbsp;SVG&nbsp;/&nbsp;MD&nbsp;/&nbsp;Mermaid&nbsp;/&nbsp;JSON** | 1-click **2× Retina `PNG`** and vector **`SVG`** from the Side Pane toolbar, plus Markdown outlines, Mermaid `mindmap`, and JSON via `export_xmind`. |
+| **Vision&nbsp;←&nbsp;`.xmind`** | **Embedded&nbsp;Images**&nbsp;(`resources/*`) | `extract_xmind_images` streams embedded PNG/JPEG/WebP/GIF diagrams & screenshots with `topic_path` provenance directly to AI multimodal vision. |
 
 ---
 
 <a id="mcp-tools"></a>
 
-## 🛠️ MCP Tool Suite (`xmind_mcp`)
+## 🛠️ MCP Tool Suite (10 Tools in `xmind_mcp`)
 
 | Tool | Purpose | Key Capabilities |
 | :--- | :--- | :--- |
 | `open_xmind_viewer` | Open in Side Pane | Registers an `.xmind` path as the active map for the current conversation and wakes the Side Pane viewer. |
-| `create_mind_map` | Author New `.xmind` | Builds single- or multi-sheet `.xmind` archives (dual `content.json` + Xmind 8 `content.xml`) with notes, labels, markers, and links. |
-| `read_xmind_file` | Parse & Inspect | Reads modern and legacy `.xmind` files into clean JSON with topic IDs, depth metrics, notes, labels, and optional `max_depth` slicing. |
-| `update_mind_map` | Surgical Incremental Edit | Applies `add_child`, `add_sibling`, `rename`, `set_notes`, `set_labels`, or `delete` by `target_id` or `target_path` without rewriting untouched branches. |
-| `analyze_mind_map` | Structural Diagnostics | Computes depth histograms, branch balance ratios, overloaded nodes, and actionable bilingual (`en` / `zh` / `auto`) recommendations. |
+| `create_mind_map` | Author New `.xmind` | Builds single- or multi-sheet `.xmind` archives (dual `content.json` + Xmind 8 `content.xml`) with markers, `code_file`+`code_line` links, relationships, boundaries, and summaries. |
+| `read_xmind_file` | Parse & Inspect | Reads modern and legacy `.xmind` files into clean JSON with topic IDs, markers, links, images, relationships, boundaries, summaries, and `max_depth` slicing. |
+| `extract_xmind_images` | Multimodal Vision | Extracts embedded `resources/*` images, maps each image to its referencing `topic_path`, optionally saves to disk, and emits native MCP multimodal `image` blocks. |
+| `update_mind_map` | Surgical Edit & Move | Applies `add_child`, `add_sibling`, `rename`, `set_notes`, `set_labels`, `set_markers`, `set_href`, `move` (with cycle guard), `reorder`, `add_relationship`, `remove_relationship`, `add_boundary`, `clear_boundaries`, `add_summary`, `clear_summaries`, or `delete`. |
+| `analyze_mind_map` | Structural Diagnostics | Computes depth histograms, branch balance ratios, dense nodes, marker/image/code-link/relationship counts, and bilingual (`en` / `zh` / `auto`) recommendations. |
 | `convert_to_xmind` | 7-Format Importer | Converts `.md`, `.txt`, `.html`, `.docx`, `.xlsx`, `.csv`, and `.tsv` documents into `.xmind` and activates the viewer. |
-| `export_xmind` | Reverse Exporter | Converts `.xmind` maps into `markdown`, `mermaid` (`mindmap`), or `json`, optionally writing directly to disk. |
+| `export_xmind` | 5-Format Exporter | Exports `.xmind` maps into `markdown`, `mermaid` (`mindmap`), `json`, `xlsx` (Hierarchy Excel), or `testcase_xlsx` (QA Test-Case Excel). |
 | `list_xmind_files` | Workspace Discovery | Symlink-loop-safe, depth-bounded `.xmind` scanner with substring pattern filtering across workspace folders. |
-| `translate_xmind_titles` | Bilingual Map Cloning | Maps a `translations` dictionary across all topic titles (and optional notes) to produce a localized `.xmind` copy. |
+| `translate_xmind_titles` | Multilingual Translation | Concurrent worker-pool translation of all topic titles across sheets into `target_lang` (e.g., `en`, `zh-CN`, `ja`), preserving all metadata. |
 
 <details>
-<summary><b>🧪 Example: Surgical <code>update_mind_map</code> Incremental Patch Payload</b></summary>
+<summary><b>🧪 Example: Surgical <code>update_mind_map</code> Move, Code-Link, Marker & Relationship Patch</b></summary>
 
 <br />
 
 ```json
 {
   "file_path": "/path/to/workspace/System_Architecture.xmind",
-  "sheet_index": 0,
-  "operations": [
-    {
-      "action": "add_child",
-      "target_path": ["Core Codec", "Lossless"],
-      "topic": {
-        "title": "Preserves resources/* & themes",
-        "labels": ["v2.0"],
-        "notes": "Verified across Xmind Desktop round-trip tests."
-      }
-    },
-    {
-      "action": "set_labels",
-      "target_path": "9 MCP Tools",
-      "labels": ["STDIO", "Zero-Dep"]
-    }
-  ]
+  "operations_json": "[{\"action\":\"move\",\"target_path\":\"Legacy > Auth Helper\",\"new_parent_path\":\"Core Security\",\"index\":0},{\"action\":\"set_markers\",\"target_path\":\"Core Security > Auth Helper\",\"markers\":[\"priority-1\",\"task-half\"]},{\"action\":\"set_href\",\"target_path\":\"Core Security > Auth Helper\",\"code_file\":\"/path/to/workspace/src/security/auth.ts\",\"code_line\":88},{\"action\":\"add_relationship\",\"source_path\":\"API Gateway\",\"target_path\":\"Core Security > Auth Helper\",\"title\":\"verifies JWT\"},{\"action\":\"add_summary\",\"target_path\":\"Core Security\",\"start_index\":0,\"end_index\":1,\"title\":\"Zero-Trust Audited\"}]"
 }
 ```
 
 </details>
+
+---
+
+<a id="domain-skills"></a>
+
+## 🧠 Built-in Domain Workflow Skills
+
+| Skill | Trigger & Domain Methodology |
+| :--- | :--- |
+| **`xmind`** | Core 10-tool orchestration, lossless `update_mind_map` surgical patching, multimodal image extraction, and `sidecar://` Side Pane synchronization. |
+| **`xmind-codebase-architect`** | Reverse-engineers real repositories into multi-sheet topology, execution-flow, and refactoring blast-radius `.xmind` maps with clickable `</>` (`vscode://file/...`) line links and cross-branch dependency arrows. |
+| **`xmind-qa-testcases`** | Decomposes PRDs, APIs, and diffs across a 6-dimension MECE QA matrix (`P0–P3` priority markers + preconditions/steps/expected nodes) and exports ready-to-import `.xlsx` suites via `testcase_xlsx`. |
+| **`xmind-paper-synthesis`** | Synthesizes single papers or multi-paper literature matrices (using paradigm taxonomies, `summaries`, and lineage `relationships`) and invokes `extract_xmind_images` to inspect pasted paper figures visually. |
 
 ---
 
@@ -200,16 +204,17 @@ xmind/
 
 | Shortcut / Gesture | Action |
 | :--- | :--- |
+| `Drag Node → Target Node` | Interactive subtree reparenting directly on canvas with live emerald drop-target halo and cycle protection |
+| <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | Reorder selected topic up or down among its siblings (also available via `↑` / `↓` in the Inspector) |
+| Click `</>` / `↗` Badge | Jump directly to the linked workspace source file & line (`vscode://file/...`), web URL, or internal `xmind:#topicId` |
 | <kbd>Double-Click</kbd> / <kbd>F2</kbd> | Rename selected topic inline directly on canvas (<kbd>Enter</kbd> to confirm, <kbd>Esc</kbd> to cancel) |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Spatial & hierarchical keyboard navigation across parent, child, and sibling branches |
-| <kbd>Tab</kbd> | Create a new child subtopic under the selected node and open inline editor |
-| <kbd>Enter</kbd> | Create a new sibling topic next to the selected node |
-| <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Remove selected branch (central root topic is protected against accidental deletion) |
+| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Create a new child subtopic (<kbd>Tab</kbd>) or sibling topic (<kbd>Enter</kbd>) and open inline editor |
+| <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Remove selected branch and clean up any attached cross-branch relationships (root topic is protected) |
 | <kbd>Space</kbd> / `+N` Badge | Toggle branch fold/unfold state with collapsed descendant counter |
-| `Scroll` / `Drag` | Cursor-centered smooth zoom (`22%` – `280%`) and free canvas panning |
-| <kbd>0</kbd> | Auto-fit and center the active mind map inside the Side Pane viewport |
-| <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> | Multi-step undo across up to 35 structural & rename snapshots |
-| <kbd>Ctrl/⌘</kbd> + <kbd>S</kbd> | Atomic lossless save back to `.xmind`, preserving Xmind Desktop attachments and themes |
+| `PNG` / `SVG` / `XLSX ▾` | Export 2× Retina `PNG`, crisp vector `SVG`, Hierarchy `.xlsx`, or QA Test-Case `.xlsx` directly from the toolbar |
+| <kbd>0</kbd> / `Ctrl+Wheel` | Auto-fit mind map to viewport (<kbd>0</kbd>) or cursor-centered smooth zoom (`15%` – `280%`) |
+| <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> / <kbd>S</kbd> | 35-step structural undo (<kbd>Ctrl/⌘+Z</kbd>) and atomic lossless save back to `.xmind` (<kbd>Ctrl/⌘+S</kbd>) |
 
 ---
 
@@ -217,11 +222,11 @@ xmind/
 
 ## 🛡️ Security Hardening & CI Verification
 
-Every parser and UI bridge is hardened against malformed inputs and verified on **Ubuntu, macOS, and Windows** via GitHub Actions:
+Every parser, exporter, and UI bridge is hardened against malformed inputs and verified across **16 regression & adversarial test suites** on **Ubuntu, macOS, and Windows** via GitHub Actions:
 
-- **Archive Integrity & Resource Guards**: IEEE 802.3 CRC-32 verification, zip-slip path traversal rejection, zip-bomb entry/byte caps (`2,500` entries / `80 MB` uncompressed), prototype-pollution-safe lookups, and iterative 250-level depth bounds.
-- **XSS & URI Allowlisting**: Strict `sanitizeHref` validation (`http:`, `https:`, `mailto:`, and internal `xmind:#topicId` cross-sheet links), blocking `javascript:` / `data:` payloads across HTML and SVG exports.
-- **Atomic Cross-Platform Persistence**: Win32-safe temp-file replacement (`atomicWriteFileSync`) prevents partial `.xmind` corruption under concurrent reads.
+- **Archive Integrity & Resource Guards**: IEEE 802.3 CRC-32 verification, zip-slip path traversal rejection (across both ZIP entries and `xap:resources/*` image refs), zip-bomb entry/byte caps (`2,500` entries / `80 MB`), prototype-pollution defense, and iterative depth bounds.
+- **XSS & URI Allowlisting**: Strict `sanitizeHref` validation (`http:`, `https:`, `mailto:`, internal `xmind:#topicId`, and traversal-checked `vscode://file/<abs_path>:<line>` IDE jump links), blocking `javascript:`, `data:`, and raw `file:` schemes across HTML and SVG exports.
+- **Atomic Cross-Platform Persistence**: Win32-safe temp-file replacement (`atomicWriteFileSync`) and serialized STDIO mutation queues prevent `.xmind` corruption under concurrent tool bursts.
 
 ```bash
 node test/run_tests.mjs

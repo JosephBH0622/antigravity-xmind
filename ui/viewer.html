@@ -99,7 +99,7 @@ Boolean requesting whether a visible border and background is provided by the ho
 - omitted: host decides border`),availableDisplayModes:B(Gt).optional().describe("Display modes the view supports.\n\nTakes precedence over the deprecated `appCapabilities.availableDisplayModes`.\nTo ignore unknown modes as the specification requires, read it with the SDK's\n`getViewDisplayModes()`: `McpUiResourceMetaSchema` rejects the whole object for one."),preferredDisplayMode:Gt.optional().describe("Display mode in which the view prefers to be first shown.\n\nA hint: the host may ignore it. The view reads the mode it is displayed in from `hostContext.displayMode`. Must be listed in `availableDisplayModes`, if that is set.")}),Nv=u({method:p("ui/request-display-mode"),params:u({mode:Gt.describe("The display mode being requested.")})}),_y=u({mode:Gt.describe("The display mode that was actually set. May differ from requested if not supported.")}).passthrough(),by=z([p("model"),p("app")]).describe("Tool visibility scope - who can access the tool."),yy=u({type:a().describe('Kind of entrypoint. The specification defines `"global"`\nand `"thread"`. Hosts ignore the types that they do not support.')}).passthrough(),Av=u({type:p("global")}),Mv=u({type:p("thread")}),Lv=u({resourceUri:a().optional(),visibility:B(by).optional().describe(`Who can access this tool. Default: ["model", "app"]
 - "model": Tool visible to and callable by the agent
 - "app": Tool callable by the app from this server only`),entrypoints:B(yy).optional().describe("Ways for the user to open this tool's view from the host's own UI.\nOnly has an effect on a tool that declares a UI resource.\nTo ignore malformed entries as the specification requires, read it with the\nSDK's `getToolEntrypoints()`: `McpUiToolMetaSchema` rejects the whole object for one."),csp:Is().optional(),permissions:Is().optional()}),qv=u({mimeTypes:B(a()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')}),jv=u({method:p("ui/download-file"),params:u({contents:B(z([Ln,qn])).describe("Resource contents to download \u2014 embedded (inline data) or linked (host fetches). Uses standard MCP resource types.")})}),Dv=u({method:p("ui/message"),params:u({role:p("user").describe('Message role, currently only "user" is supported.'),content:B(Ye).describe("Message content blocks (text, image, etc.).")})}),Zv=u({method:p("ui/notifications/sandbox-resource-ready"),params:u({html:a().describe("HTML content to load into the inner iframe."),sandbox:a().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:Ju.optional().describe("CSP configuration from resource metadata."),permissions:Ku.optional().describe("Sandbox permissions from resource metadata.")})}),zy=u({method:p("ui/notifications/tool-result"),params:Jt.describe("Standard MCP tool execution result.")}),Xf=u({toolInfo:u({id:je.optional().describe("JSON-RPC id of the tools/call request."),tool:Bt.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:ny.optional().describe("Current color theme preference."),styles:my.optional().describe("Style configuration for theming the app."),displayMode:Gt.optional().describe("How the UI is currently displayed."),availableDisplayModes:B(Gt).optional().describe("Display modes the host supports."),containerDimensions:z([u({height:b().describe("Fixed container height in pixels.")}),u({maxHeight:z([b(),Cs()]).optional().describe("Maximum container height in pixels.")})]).and(z([u({width:b().describe("Fixed container width in pixels.")}),u({maxWidth:z([b(),Cs()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
-container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:a().optional().describe("User's language and region preference in BCP 47 format."),timeZone:a().optional().describe("User's timezone in IANA format."),userAgent:a().optional().describe("Host application identifier."),platform:z([p("web"),p("desktop"),p("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:u({touch:R().optional().describe("Whether the device supports touch input."),hover:R().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:u({top:b().describe("Top safe area inset in pixels."),right:b().describe("Right safe area inset in pixels."),bottom:b().describe("Bottom safe area inset in pixels."),left:b().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels."),viewState:k(a(),v().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")).optional().nullable().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")}).passthrough(),Ry=u({method:p("ui/notifications/host-context-changed"),params:Xf.describe("Partial context update containing only changed fields.")}),Uv=u({method:p("ui/update-model-context"),params:u({content:B(Ye).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:k(a(),v().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),Vv=u({method:p("ui/initialize"),params:u({appInfo:We.describe("App identification (name and version)."),appCapabilities:Sy.describe("Features and capabilities this app provides."),protocolVersion:a().describe("Protocol version this app supports.")})}),wy=u({protocolVersion:a().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:We.describe("Host application identification and version."),hostCapabilities:gy.describe("Features and capabilities provided by the host."),hostContext:Xf.describe("Rich context about the host environment.")}).passthrough(),vy={target:"draft-2020-12"};Za=class Za extends Zu{constructor(n,o={},r={autoResize:!0}){super(r);x(this,"_appInfo");x(this,"_appCapabilities");x(this,"options");x(this,"_hostCapabilities");x(this,"_hostInfo");x(this,"_hostContext");x(this,"_viewStateSaves",0);x(this,"_lastStoredViewStateSave",0);x(this,"_registeredTools",{});x(this,"_webMcpMirrors",new Map);x(this,"_webMcpCallCount",0);x(this,"_webMcpWatched");x(this,"_initializedSent",!1);x(this,"_registeredEvents",new Set);x(this,"_events",new Qu);x(this,"_methods",new Hu);x(this,"setRequestHandler",(...n)=>{let[o,...r]=Bf("request",n)??n;this._methods.claim(o,"setRequestHandler"),super.setRequestHandler.call(this,o,...r)});x(this,"setNotificationHandler",(...n)=>{let[o,...r]=Bf("notification",n)??n;this._methods.claim(o,"setNotificationHandler"),super.setNotificationHandler.call(this,o,...r)});x(this,"removeRequestHandler",n=>{this._methods.release(n),super.removeRequestHandler(n)});x(this,"removeNotificationHandler",n=>{this._methods.release(n),super.removeNotificationHandler(n)});x(this,"replaceRequestHandler",(n,...o)=>{this._methods.replace(n),super.setRequestHandler.call(this,n,...o)});x(this,"eventSchemas",{toolinput:cy,toolinputpartial:uy,toolresult:zy,toolcancelled:ly,hostcontextchanged:Ry});x(this,"_everHadListener",new Set);x(this,"_toolHandlersInitialized",!1);x(this,"_onteardown");x(this,"_oncalltool");x(this,"_onlisttools");x(this,"sendOpenLink",this.openLink);this._appInfo=n,this._appCapabilities=o,this.options=r,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!r.allowUnsafeEval&&pe({jitless:!0}),this.replaceRequestHandler("ping",s=>(console.log("Received ping:",s.params),{})),this.setEventHandler("hostcontextchanged",void 0)}_assertInitialized(n){if(this._initializedSent)return;let o=`[ext-apps] App.${n}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(o);console.warn(`${o}. This will throw in a future release.`)}_assertHandlerTiming(n){if(!Za.ONE_SHOT_EVENTS.has(n)||this._everHadListener.has(n)||(this._everHadListener.add(n),!this._initializedSent))return;let o=`[ext-apps] "${String(n)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(o);console.warn(o)}setEventHandler(n,o){o&&this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.setHandler(n,o)}addEventListener(n,o){this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.addEventListener(n,o)}removeEventListener(n,o){this._events.removeEventListener(n,o)}_ensureEventSlot(n){if(this._registeredEvents.has(n))return;let o=this.eventSchemas[n];if(!o)throw Error(`Unknown event: ${String(n)}`);this.setNotificationHandler(o.shape.method.value,{params:o.shape.params},r=>{let s=r;n==="hostcontextchanged"&&(this._hostContext={...this._hostContext,...s}),this._events.dispatch(n,s)}),this._registeredEvents.add(n)}getEventHandler(n){return this._events.getHandler(n)}warnIfRequestHandlerReplaced(n,o,r){o&&r&&console.warn(`[MCP Apps] ${n} handler replaced. Previous handler will no longer be called.`)}buildContext(n){return n}registerAppCapabilities(n){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=$y(this._appCapabilities,n)}registerTool(n,o,r){if(this._registeredTools[n])throw Error(`Tool ${n} is already registered`);let s=this,i=()=>{s._initializedSent&&s._appCapabilities.tools?.listChanged&&s.sendToolListChanged(),s.syncWebMcpMirror(n)},c=o.inputSchema!==void 0,l={title:o.title,description:o.description,inputSchema:o.inputSchema,outputSchema:o.outputSchema,annotations:o.annotations,_meta:o._meta,enabled:!0,enable(){this.enabled=!0,i()},disable(){this.enabled=!1,i()},update(m){Object.assign(this,m),i()},remove(){s._registeredTools[n]===l&&(delete s._registeredTools[n],i())},handler:async(m,d)=>{if(!l.enabled)throw Error(`Tool ${n} is disabled`);let h;if(c){let S=l.inputSchema,f=S?await Kf(S,m??{},`Invalid input for tool ${n}: `):m??{};h=await r(f,d)}else h=await r(d);return l.outputSchema&&!h.isError&&(h.structuredContent=await Kf(l.outputSchema,h.structuredContent,`Invalid output for tool ${n}: `)),h}};return this._registeredTools[n]=l,!this._appCapabilities.tools&&!this.transport&&this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized(),i(),l}ensureToolHandlersInitialized(){this._toolHandlersInitialized||(this._toolHandlersInitialized=!0,this.oncalltool=async(n,o)=>{let r=this._registeredTools[n.name];if(r)return r.handler(n.arguments,o);let s=await this.callWebMcpBridgedTool(n,o.mcpReq.signal);if(s)return s;throw Error(`Tool ${n.name} not found`)},this.onlisttools=async(n,o)=>{let r=await Promise.all(Object.entries(this._registeredTools).filter(([s,i])=>i.enabled).map(async([s,i])=>{let c={name:s,title:i.title,description:i.description,inputSchema:i.inputSchema?await Fu(i.inputSchema,"input"):{type:"object",properties:{}}};return i.outputSchema&&(c.outputSchema=await Fu(i.outputSchema,"output")),i.annotations&&(c.annotations=i.annotations),i._meta&&(c._meta=i._meta),c}));return r.push(...await this.listWebMcpBridgedTools()),{tools:r}})}async listWebMcpBridgedTools(){if(this.options?.webMcpBridge===!1)return[];let n=ja();if(!n)return[];try{return(await Uu(n)).flatMap(o=>{let r=Vu(o);return r&&!this._registeredTools[r.name]?[r]:[]})}catch{return[]}}async callWebMcpBridgedTool(n,o){if(this.options?.webMcpBridge===!1||this._registeredTools[n.name])return;let r=ja();if(!r)return;let s,i;try{if(s=await Uu(r),i=s.find(c=>{try{return c.name===n.name}catch{return!1}}),!i||!Vu(i))return}catch{return}try{let c=Gb(await r.executeTool(i,ey(s,n.arguments??{}),{signal:o}));return{content:[],structuredContent:Yf(c)?c:{result:c}}}catch(c){return{content:[{type:"text",text:ty(c)}],isError:!0}}}syncWebMcpMirror(n){if(this._webMcpMirrors.get(n)?.abort(),this._webMcpMirrors.delete(n),this.options?.webMcpBridge===!1)return;let o=this._registeredTools[n];if(!o?.enabled)return;let r=Kb();if(!r)return;let s=new AbortController;this._webMcpMirrors.set(n,s),this.mirrorToWebMcp(n,o,r,s.signal)}async mirrorToWebMcp(n,o,r,s){try{let i=o.inputSchema?await Fu(o.inputSchema,"input"):void 0;if(s.aborted)return;await r.registerTool({name:n,title:o.title,description:o.description||o.title||n,inputSchema:i,annotations:o.annotations?.readOnlyHint===void 0?void 0:{readOnlyHint:o.annotations.readOnlyHint},execute:async(c,l)=>{let m=await o.handler(c,this.buildWebMcpContext(l.signal));if(m.isError)throw Error(Wb(m));return m.structuredContent??{content:m.content}}},{signal:s})}catch(i){s.aborted||console.warn(`[MCP Apps] Tool "${n}" could not be mirrored into document.modelContext:`,i)}}buildWebMcpContext(n){return{mcpReq:{id:`webmcp-${++this._webMcpCallCount}`,method:"tools/call",signal:n,requestState:()=>{},send:(...o)=>this.request(...o),notify:o=>this.notification(o)}}}watchWebMcpToolChanges(){if(this.options?.webMcpBridge===!1)return;let n=ja();if(!n||n===this._webMcpWatched?.consumer)return;let o=()=>{this.transport&&this._initializedSent&&this._appCapabilities.tools?.listChanged&&this.sendToolListChanged()};this.unwatchWebMcpToolChanges();try{n.addEventListener("toolchange",o),this._webMcpWatched={consumer:n,listener:o}}catch{this._webMcpWatched=void 0}}unwatchWebMcpToolChanges(){try{this._webMcpWatched?.consumer.removeEventListener("toolchange",this._webMcpWatched.listener)}catch{}this._webMcpWatched=void 0}_onclose(){this.unwatchWebMcpToolChanges();for(let n of this._webMcpMirrors.values())n.abort();this._webMcpMirrors.clear(),super._onclose()}async sendToolListChanged(n={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:n})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(n){this.setEventHandler("toolinput",n)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(n){this.setEventHandler("toolinputpartial",n)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(n){this.setEventHandler("toolresult",n)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(n){this.setEventHandler("toolcancelled",n)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(n){this.setEventHandler("hostcontextchanged",n)}get onteardown(){return this._onteardown}set onteardown(n){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,n),this._onteardown=n,this.replaceRequestHandler("ui/resource-teardown",{params:hy.shape.params,result:fy},(o,r)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(o,r)})}get oncalltool(){return this._oncalltool}set oncalltool(n){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,n),this._oncalltool=n,this.replaceRequestHandler("tools/call",(o,r)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(o.params,r)})}get onlisttools(){return this._onlisttools}set onlisttools(n){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,n),this._onlisttools=n,this.replaceRequestHandler("tools/list",(o,r)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(o.params,r)})}assertCapabilityForMethod(n){switch(n){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${n})`);break}}assertRequestHandlerCapability(n){switch(n){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${n})`);return;default:return}}assertNotificationCapability(n){}async callServerTool(n,o){if(this._assertInitialized("callServerTool"),typeof n=="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${n}"). Did you mean: callServerTool({ name: "${n}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:n},{onprogress:()=>{},resetTimeoutOnProgress:!0,...o})}async readServerResource(n,o){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:n},o)}async listServerResources(n,o){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:n},o)}async createSamplingMessage(n,o){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:n},o)}sendMessage(n,o){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:n},ay,o)}sendLog(n){return this.notification({method:"notifications/message",params:n})}updateModelContext(n,o){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:n},Ht,o)}async setViewState(n,o){if(this._assertInitialized("setViewState"),!this._hostCapabilities?.viewState)throw Error("Host does not support saving view state (required for ui/set-view-state)");if(this._hostCapabilities.viewState.readOnly)throw Error("View state is read-only");let r=++this._viewStateSaves,s=JSON.parse(JSON.stringify(n)),i=await this.request({method:"ui/set-view-state",params:{state:s}},dy,o);return r<this._lastStoredViewStateSave||(this._lastStoredViewStateSave=r,this._hostContext={...this._hostContext,viewState:s}),i}openLink(n,o){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:n},sy,o)}downloadFile(n,o){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:n},iy,o)}requestTeardown(n={}){return this.notification({method:"ui/notifications/request-teardown",params:n})}requestDisplayMode(n,o){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:n},_y,o)}sendSizeChanged(n){return this.notification({method:"ui/notifications/size-changed",params:n})}setupSizeChangedNotifications(){let n=!1,o=0,r=0,s=()=>{n||(n=!0,requestAnimationFrame(()=>{n=!1;let c=document.documentElement,l=c.style.height;c.style.height="max-content";let m=Math.ceil(c.getBoundingClientRect().height);c.style.height=l;let d=Math.ceil(window.innerWidth);(d!==o||m!==r)&&(o=d,r=m,this.sendSizeChanged({width:d,height:m}))}))};s();let i=new ResizeObserver(s);return i.observe(document.documentElement),i.observe(document.body),()=>i.disconnect()}async connect(n=new Bu(window.parent,window.parent),o){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");if(this._initializedSent=!1,this.options?.webMcpBridge!==!1&&(this._toolHandlersInitialized||!(this.oncalltool||this.onlisttools))){let r=ja();(r?await Uu(r).catch(()=>[]):[]).some(s=>Vu(s))&&(this._appCapabilities.tools||this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized())}try{await super.connect(n);let r=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:Bb}},wy,o);if(r===void 0)throw Error(`Server sent invalid initialize result: ${r}`);this._hostCapabilities=r.hostCapabilities,this._hostInfo=r.hostInfo,this._hostContext=r.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.watchWebMcpToolChanges();for(let s of Object.keys(this._registeredTools))this.syncWebMcpMirror(s);this.options?.autoResize&&this.setupSizeChangedNotifications()}catch(r){throw this.close(),r}}};x(Za,"ONE_SHOT_EVENTS",new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]));Da=Za});var Py=ig(()=>{og();var De=new Da({name:"Xmind Viewer",version:"2.0.2"},{}),Ua=null,Va,Ty=new Promise(e=>{Va=e});function Hn(e){if(!e)return null;if(e.structuredContent&&typeof e.structuredContent=="object")return e.structuredContent;let t=Array.isArray(e.content)?e.content.find(n=>n?.type==="text"&&n.text):null;if(t)try{return JSON.parse(t.text)}catch{}return null}function rg(e){if(e){if(e.theme&&eg(e.theme),e.styles?.variables){tg(e.styles.variables);let t=e.styles.variables,n=document.documentElement.style;t["--color-background-primary"]&&n.setProperty("--background",t["--color-background-primary"]),t["--color-background-secondary"]&&n.setProperty("--sidebar",t["--color-background-secondary"]),t["--color-background-tertiary"]&&n.setProperty("--secondary",t["--color-background-tertiary"]),t["--color-text-primary"]&&n.setProperty("--foreground",t["--color-text-primary"]),t["--color-text-secondary"]&&n.setProperty("--muted-foreground",t["--color-text-secondary"]),t["--color-border-primary"]&&n.setProperty("--border",t["--color-border-primary"])}e.styles?.css?.fonts&&ng(e.styles.css.fonts)}}De.ontoolresult=e=>{Ua=Hn(e),Va()};De.onhostcontextchanged=rg;var xy=De.connect().then(()=>{rg(De.getHostContext()),setTimeout(Va,300)}).catch(()=>Va());function Rt(e,t=200){return new Response(JSON.stringify(e),{status:t,headers:{"Content-Type":"application/json"}})}window.sidecar={conversationId:"",async getWorkspaceUris(){return[]},onWorkspaceChange(){return()=>{}},ui:{setTabTitle(){},openExternal(e){try{De.openLink({url:e})}catch{window.open(e,"_blank","noopener,noreferrer")}}},async fetch(e,t={}){await xy;let n=t.body?JSON.parse(t.body):{};if(e.startsWith("/api/poll"))return Rt({unchanged:!0,revision:0});if(e==="/api/lang"){let o=await De.callServerTool({name:"app_set_lang",arguments:{lang:n.lang||"en"}});return Rt(Hn(o)||{status:"success"})}if(e==="/api/state"){if(await Ty,n.file){let r=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file}});return Rt(Hn(r)||{})}if(Ua){let r=Ua;return Ua=null,Rt(r)}let o=await De.callServerTool({name:"app_get_initial_state",arguments:{}});return Rt(Hn(o)||{})}if(e==="/api/load"){let o=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file_path}});return Rt(Hn(o)||{})}if(e==="/api/save"){let o=await De.callServerTool({name:"app_save_xmind",arguments:{file_path:n.file_path||"mindmap.xmind",sheets_json:JSON.stringify(n.sheets||[])}});return Rt(Hn(o)||{})}return Rt({error:"Not found"},404)}}});Py();})();
+container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:a().optional().describe("User's language and region preference in BCP 47 format."),timeZone:a().optional().describe("User's timezone in IANA format."),userAgent:a().optional().describe("Host application identifier."),platform:z([p("web"),p("desktop"),p("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:u({touch:R().optional().describe("Whether the device supports touch input."),hover:R().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:u({top:b().describe("Top safe area inset in pixels."),right:b().describe("Right safe area inset in pixels."),bottom:b().describe("Bottom safe area inset in pixels."),left:b().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels."),viewState:k(a(),v().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")).optional().nullable().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")}).passthrough(),Ry=u({method:p("ui/notifications/host-context-changed"),params:Xf.describe("Partial context update containing only changed fields.")}),Uv=u({method:p("ui/update-model-context"),params:u({content:B(Ye).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:k(a(),v().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),Vv=u({method:p("ui/initialize"),params:u({appInfo:We.describe("App identification (name and version)."),appCapabilities:Sy.describe("Features and capabilities this app provides."),protocolVersion:a().describe("Protocol version this app supports.")})}),wy=u({protocolVersion:a().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:We.describe("Host application identification and version."),hostCapabilities:gy.describe("Features and capabilities provided by the host."),hostContext:Xf.describe("Rich context about the host environment.")}).passthrough(),vy={target:"draft-2020-12"};Za=class Za extends Zu{constructor(n,o={},r={autoResize:!0}){super(r);x(this,"_appInfo");x(this,"_appCapabilities");x(this,"options");x(this,"_hostCapabilities");x(this,"_hostInfo");x(this,"_hostContext");x(this,"_viewStateSaves",0);x(this,"_lastStoredViewStateSave",0);x(this,"_registeredTools",{});x(this,"_webMcpMirrors",new Map);x(this,"_webMcpCallCount",0);x(this,"_webMcpWatched");x(this,"_initializedSent",!1);x(this,"_registeredEvents",new Set);x(this,"_events",new Qu);x(this,"_methods",new Hu);x(this,"setRequestHandler",(...n)=>{let[o,...r]=Bf("request",n)??n;this._methods.claim(o,"setRequestHandler"),super.setRequestHandler.call(this,o,...r)});x(this,"setNotificationHandler",(...n)=>{let[o,...r]=Bf("notification",n)??n;this._methods.claim(o,"setNotificationHandler"),super.setNotificationHandler.call(this,o,...r)});x(this,"removeRequestHandler",n=>{this._methods.release(n),super.removeRequestHandler(n)});x(this,"removeNotificationHandler",n=>{this._methods.release(n),super.removeNotificationHandler(n)});x(this,"replaceRequestHandler",(n,...o)=>{this._methods.replace(n),super.setRequestHandler.call(this,n,...o)});x(this,"eventSchemas",{toolinput:cy,toolinputpartial:uy,toolresult:zy,toolcancelled:ly,hostcontextchanged:Ry});x(this,"_everHadListener",new Set);x(this,"_toolHandlersInitialized",!1);x(this,"_onteardown");x(this,"_oncalltool");x(this,"_onlisttools");x(this,"sendOpenLink",this.openLink);this._appInfo=n,this._appCapabilities=o,this.options=r,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!r.allowUnsafeEval&&pe({jitless:!0}),this.replaceRequestHandler("ping",s=>(console.log("Received ping:",s.params),{})),this.setEventHandler("hostcontextchanged",void 0)}_assertInitialized(n){if(this._initializedSent)return;let o=`[ext-apps] App.${n}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(o);console.warn(`${o}. This will throw in a future release.`)}_assertHandlerTiming(n){if(!Za.ONE_SHOT_EVENTS.has(n)||this._everHadListener.has(n)||(this._everHadListener.add(n),!this._initializedSent))return;let o=`[ext-apps] "${String(n)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(o);console.warn(o)}setEventHandler(n,o){o&&this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.setHandler(n,o)}addEventListener(n,o){this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.addEventListener(n,o)}removeEventListener(n,o){this._events.removeEventListener(n,o)}_ensureEventSlot(n){if(this._registeredEvents.has(n))return;let o=this.eventSchemas[n];if(!o)throw Error(`Unknown event: ${String(n)}`);this.setNotificationHandler(o.shape.method.value,{params:o.shape.params},r=>{let s=r;n==="hostcontextchanged"&&(this._hostContext={...this._hostContext,...s}),this._events.dispatch(n,s)}),this._registeredEvents.add(n)}getEventHandler(n){return this._events.getHandler(n)}warnIfRequestHandlerReplaced(n,o,r){o&&r&&console.warn(`[MCP Apps] ${n} handler replaced. Previous handler will no longer be called.`)}buildContext(n){return n}registerAppCapabilities(n){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=$y(this._appCapabilities,n)}registerTool(n,o,r){if(this._registeredTools[n])throw Error(`Tool ${n} is already registered`);let s=this,i=()=>{s._initializedSent&&s._appCapabilities.tools?.listChanged&&s.sendToolListChanged(),s.syncWebMcpMirror(n)},c=o.inputSchema!==void 0,l={title:o.title,description:o.description,inputSchema:o.inputSchema,outputSchema:o.outputSchema,annotations:o.annotations,_meta:o._meta,enabled:!0,enable(){this.enabled=!0,i()},disable(){this.enabled=!1,i()},update(m){Object.assign(this,m),i()},remove(){s._registeredTools[n]===l&&(delete s._registeredTools[n],i())},handler:async(m,d)=>{if(!l.enabled)throw Error(`Tool ${n} is disabled`);let h;if(c){let S=l.inputSchema,f=S?await Kf(S,m??{},`Invalid input for tool ${n}: `):m??{};h=await r(f,d)}else h=await r(d);return l.outputSchema&&!h.isError&&(h.structuredContent=await Kf(l.outputSchema,h.structuredContent,`Invalid output for tool ${n}: `)),h}};return this._registeredTools[n]=l,!this._appCapabilities.tools&&!this.transport&&this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized(),i(),l}ensureToolHandlersInitialized(){this._toolHandlersInitialized||(this._toolHandlersInitialized=!0,this.oncalltool=async(n,o)=>{let r=this._registeredTools[n.name];if(r)return r.handler(n.arguments,o);let s=await this.callWebMcpBridgedTool(n,o.mcpReq.signal);if(s)return s;throw Error(`Tool ${n.name} not found`)},this.onlisttools=async(n,o)=>{let r=await Promise.all(Object.entries(this._registeredTools).filter(([s,i])=>i.enabled).map(async([s,i])=>{let c={name:s,title:i.title,description:i.description,inputSchema:i.inputSchema?await Fu(i.inputSchema,"input"):{type:"object",properties:{}}};return i.outputSchema&&(c.outputSchema=await Fu(i.outputSchema,"output")),i.annotations&&(c.annotations=i.annotations),i._meta&&(c._meta=i._meta),c}));return r.push(...await this.listWebMcpBridgedTools()),{tools:r}})}async listWebMcpBridgedTools(){if(this.options?.webMcpBridge===!1)return[];let n=ja();if(!n)return[];try{return(await Uu(n)).flatMap(o=>{let r=Vu(o);return r&&!this._registeredTools[r.name]?[r]:[]})}catch{return[]}}async callWebMcpBridgedTool(n,o){if(this.options?.webMcpBridge===!1||this._registeredTools[n.name])return;let r=ja();if(!r)return;let s,i;try{if(s=await Uu(r),i=s.find(c=>{try{return c.name===n.name}catch{return!1}}),!i||!Vu(i))return}catch{return}try{let c=Gb(await r.executeTool(i,ey(s,n.arguments??{}),{signal:o}));return{content:[],structuredContent:Yf(c)?c:{result:c}}}catch(c){return{content:[{type:"text",text:ty(c)}],isError:!0}}}syncWebMcpMirror(n){if(this._webMcpMirrors.get(n)?.abort(),this._webMcpMirrors.delete(n),this.options?.webMcpBridge===!1)return;let o=this._registeredTools[n];if(!o?.enabled)return;let r=Kb();if(!r)return;let s=new AbortController;this._webMcpMirrors.set(n,s),this.mirrorToWebMcp(n,o,r,s.signal)}async mirrorToWebMcp(n,o,r,s){try{let i=o.inputSchema?await Fu(o.inputSchema,"input"):void 0;if(s.aborted)return;await r.registerTool({name:n,title:o.title,description:o.description||o.title||n,inputSchema:i,annotations:o.annotations?.readOnlyHint===void 0?void 0:{readOnlyHint:o.annotations.readOnlyHint},execute:async(c,l)=>{let m=await o.handler(c,this.buildWebMcpContext(l.signal));if(m.isError)throw Error(Wb(m));return m.structuredContent??{content:m.content}}},{signal:s})}catch(i){s.aborted||console.warn(`[MCP Apps] Tool "${n}" could not be mirrored into document.modelContext:`,i)}}buildWebMcpContext(n){return{mcpReq:{id:`webmcp-${++this._webMcpCallCount}`,method:"tools/call",signal:n,requestState:()=>{},send:(...o)=>this.request(...o),notify:o=>this.notification(o)}}}watchWebMcpToolChanges(){if(this.options?.webMcpBridge===!1)return;let n=ja();if(!n||n===this._webMcpWatched?.consumer)return;let o=()=>{this.transport&&this._initializedSent&&this._appCapabilities.tools?.listChanged&&this.sendToolListChanged()};this.unwatchWebMcpToolChanges();try{n.addEventListener("toolchange",o),this._webMcpWatched={consumer:n,listener:o}}catch{this._webMcpWatched=void 0}}unwatchWebMcpToolChanges(){try{this._webMcpWatched?.consumer.removeEventListener("toolchange",this._webMcpWatched.listener)}catch{}this._webMcpWatched=void 0}_onclose(){this.unwatchWebMcpToolChanges();for(let n of this._webMcpMirrors.values())n.abort();this._webMcpMirrors.clear(),super._onclose()}async sendToolListChanged(n={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:n})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(n){this.setEventHandler("toolinput",n)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(n){this.setEventHandler("toolinputpartial",n)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(n){this.setEventHandler("toolresult",n)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(n){this.setEventHandler("toolcancelled",n)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(n){this.setEventHandler("hostcontextchanged",n)}get onteardown(){return this._onteardown}set onteardown(n){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,n),this._onteardown=n,this.replaceRequestHandler("ui/resource-teardown",{params:hy.shape.params,result:fy},(o,r)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(o,r)})}get oncalltool(){return this._oncalltool}set oncalltool(n){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,n),this._oncalltool=n,this.replaceRequestHandler("tools/call",(o,r)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(o.params,r)})}get onlisttools(){return this._onlisttools}set onlisttools(n){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,n),this._onlisttools=n,this.replaceRequestHandler("tools/list",(o,r)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(o.params,r)})}assertCapabilityForMethod(n){switch(n){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${n})`);break}}assertRequestHandlerCapability(n){switch(n){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${n})`);return;default:return}}assertNotificationCapability(n){}async callServerTool(n,o){if(this._assertInitialized("callServerTool"),typeof n=="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${n}"). Did you mean: callServerTool({ name: "${n}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:n},{onprogress:()=>{},resetTimeoutOnProgress:!0,...o})}async readServerResource(n,o){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:n},o)}async listServerResources(n,o){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:n},o)}async createSamplingMessage(n,o){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:n},o)}sendMessage(n,o){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:n},ay,o)}sendLog(n){return this.notification({method:"notifications/message",params:n})}updateModelContext(n,o){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:n},Ht,o)}async setViewState(n,o){if(this._assertInitialized("setViewState"),!this._hostCapabilities?.viewState)throw Error("Host does not support saving view state (required for ui/set-view-state)");if(this._hostCapabilities.viewState.readOnly)throw Error("View state is read-only");let r=++this._viewStateSaves,s=JSON.parse(JSON.stringify(n)),i=await this.request({method:"ui/set-view-state",params:{state:s}},dy,o);return r<this._lastStoredViewStateSave||(this._lastStoredViewStateSave=r,this._hostContext={...this._hostContext,viewState:s}),i}openLink(n,o){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:n},sy,o)}downloadFile(n,o){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:n},iy,o)}requestTeardown(n={}){return this.notification({method:"ui/notifications/request-teardown",params:n})}requestDisplayMode(n,o){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:n},_y,o)}sendSizeChanged(n){return this.notification({method:"ui/notifications/size-changed",params:n})}setupSizeChangedNotifications(){let n=!1,o=0,r=0,s=()=>{n||(n=!0,requestAnimationFrame(()=>{n=!1;let c=document.documentElement,l=c.style.height;c.style.height="max-content";let m=Math.ceil(c.getBoundingClientRect().height);c.style.height=l;let d=Math.ceil(window.innerWidth);(d!==o||m!==r)&&(o=d,r=m,this.sendSizeChanged({width:d,height:m}))}))};s();let i=new ResizeObserver(s);return i.observe(document.documentElement),i.observe(document.body),()=>i.disconnect()}async connect(n=new Bu(window.parent,window.parent),o){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");if(this._initializedSent=!1,this.options?.webMcpBridge!==!1&&(this._toolHandlersInitialized||!(this.oncalltool||this.onlisttools))){let r=ja();(r?await Uu(r).catch(()=>[]):[]).some(s=>Vu(s))&&(this._appCapabilities.tools||this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized())}try{await super.connect(n);let r=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:Bb}},wy,o);if(r===void 0)throw Error(`Server sent invalid initialize result: ${r}`);this._hostCapabilities=r.hostCapabilities,this._hostInfo=r.hostInfo,this._hostContext=r.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.watchWebMcpToolChanges();for(let s of Object.keys(this._registeredTools))this.syncWebMcpMirror(s);this.options?.autoResize&&this.setupSizeChangedNotifications()}catch(r){throw this.close(),r}}};x(Za,"ONE_SHOT_EVENTS",new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]));Da=Za});var Py=ig(()=>{og();var De=new Da({name:"Xmind Viewer",version:"2.0.2"},{}),Ua=null,Va,Ty=new Promise(e=>{Va=e});function Hn(e){if(!e)return null;if(e.structuredContent&&typeof e.structuredContent=="object")return e.structuredContent;let t=Array.isArray(e.content)?e.content.find(n=>n?.type==="text"&&n.text):null;if(t)try{return JSON.parse(t.text)}catch{}return null}function rg(e){if(e){if(e.theme&&eg(e.theme),e.styles?.variables){tg(e.styles.variables);let t=e.styles.variables,n=document.documentElement.style;t["--color-background-primary"]&&n.setProperty("--background",t["--color-background-primary"]),t["--color-background-secondary"]&&n.setProperty("--sidebar",t["--color-background-secondary"]),t["--color-background-tertiary"]&&n.setProperty("--secondary",t["--color-background-tertiary"]),t["--color-text-primary"]&&n.setProperty("--foreground",t["--color-text-primary"]),t["--color-text-secondary"]&&n.setProperty("--muted-foreground",t["--color-text-secondary"]),t["--color-border-primary"]&&n.setProperty("--border",t["--color-border-primary"])}e.styles?.css?.fonts&&ng(e.styles.css.fonts)}}De.ontoolresult=e=>{Ua=Hn(e),Va()};De.onhostcontextchanged=rg;var xy=De.connect().then(()=>{rg(De.getHostContext()),setTimeout(Va,300)}).catch(()=>Va());function Rt(e,t=200){return new Response(JSON.stringify(e),{status:t,headers:{"Content-Type":"application/json"}})}window.sidecar={conversationId:"",async getWorkspaceUris(){return[]},onWorkspaceChange(){return()=>{}},ui:{setTabTitle(){},openExternal(e){try{De.openLink({url:e})}catch{window.open(e,"_blank","noopener,noreferrer")}}},async fetch(e,t={}){await xy;let n=t.body?JSON.parse(t.body):{};if(e.startsWith("/api/poll"))return Rt({unchanged:!0,revision:0});if(e==="/api/lang"){let o=await De.callServerTool({name:"app_set_lang",arguments:{lang:n.lang||"en"}});return Rt(Hn(o)||{status:"success"})}if(e==="/api/state"){if(await Ty,n.file){let r=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file}});return Rt(Hn(r)||{})}if(Ua){let r=Ua;return Ua=null,Rt(r)}let o=await De.callServerTool({name:"app_get_initial_state",arguments:{}});return Rt(Hn(o)||{})}if(e==="/api/load"){let o=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file_path}});return Rt(Hn(o)||{})}if(e==="/api/save"){let o=await De.callServerTool({name:"app_save_xmind",arguments:{file_path:n.file_path||"mindmap.xmind",sheets_json:JSON.stringify(n.sheets||[])}});return Rt(Hn(o)||{})}if(e==="/api/export-xlsx"){let o=await De.callServerTool({name:"app_export_xlsx",arguments:{file_path:n.file_path||"",sheets_json:JSON.stringify(n.sheets||[]),mode:n.mode||"hierarchy",lang:n.lang||"auto"}});return Rt(Hn(o)||{})}return Rt({error:"Not found"},404)}}});Py();})();
 /*! Bundled license information:
 
 @modelcontextprotocol/client/dist/src-CwK0oHtt.mjs:
@@ -443,8 +443,75 @@ container holding the app. Specify either width or maxWidth, and either height o
     outline: none;
   }
   .field-input:focus, .field-textarea:focus { border-color: var(--accent); }
-  .insp-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .insp-actions { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
   .insp-hint { font-size: 11px; color: var(--fg-tertiary); line-height: 1.45; margin-top: 6px; }
+  .marker-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+  .marker-chip {
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--fg-secondary);
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .marker-chip:hover { border-color: var(--accent); color: var(--fg-primary); }
+  .marker-chip.active { background: rgba(255, 95, 56, 0.16); border-color: var(--accent); color: var(--accent); }
+  .insp-thumb {
+    width: 100%;
+    max-height: 150px;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    padding: 4px;
+  }
+  .rel-list { display: flex; flex-direction: column; gap: 4px; }
+  .rel-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    font-size: 11px; padding: 3px 6px; border-radius: 5px;
+    background: var(--bg-primary); border: 1px solid var(--border-primary);
+  }
+  .xlsx-menu-wrap { position: relative; display: inline-flex; }
+  .xlsx-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 196px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+    padding: 4px;
+    z-index: 40;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .xlsx-popover.open { display: flex; }
+  .xlsx-opt {
+    border: none; background: transparent; color: var(--fg-primary);
+    text-align: left; padding: 6px 9px; border-radius: 5px; font-size: 12px; cursor: pointer;
+  }
+  .xlsx-opt:hover { background: var(--bg-secondary); color: var(--accent); }
+  #drag-ghost {
+    display: none;
+    position: fixed;
+    pointer-events: none;
+    z-index: 90;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.26);
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   #welcome-pane { display: none; flex: 1; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
   .welcome-box { max-width: 450px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -567,6 +634,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     <div id="bottombar"></div>
   </div>
   <div id="file-modal"></div>
+  <div id="drag-ghost"></div>
   <div id="toast" class="toast"></div>
 
 <script>
@@ -601,6 +669,23 @@ container holding the app. Specify either width or maxWidth, and either height o
       copyMdTip: 'Copy entire mind map as Markdown outline',
       exportSvg: 'SVG',
       exportSvgTip: 'Export mind map as vector SVG',
+      exportPng: 'PNG',
+      exportPngTip: 'Export 2x high-resolution PNG image',
+      exportXlsx: 'XLSX ▾',
+      exportXlsxTip: 'Export to Excel (.xlsx hierarchy or QA test cases)',
+      xlsxHierarchyOpt: '📊 Hierarchy Workbook (.xlsx)',
+      xlsxTestcaseOpt: '🧪 QA Test Cases (.xlsx)',
+      fieldMarkers: 'Priority & Task Markers',
+      fieldImage: 'Embedded Image',
+      fieldRelationships: 'Cross-Branch Links',
+      addRelBtn: '+ Link',
+      relTargetPh: 'Target topic...',
+      relLabelPh: 'Relation label (optional)',
+      moveUpTip: 'Move up among siblings (Alt+↑)',
+      moveDownTip: 'Move down among siblings (Alt+↓)',
+      toastExportedPng: 'Exported 2x Retina PNG',
+      toastExportedXlsx: (f) => `Exported Excel: ${f}`,
+      toastMovedTopic: (a, b) => `Moved "${a}" under "${b}"`,
       undo: 'Undo',
       undoTip: `Undo (${MOD_KEY}Z)`,
       save: 'Save',
@@ -655,7 +740,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       toastExportedSvg: 'Exported vector SVG',
       toastRootNoDelete: 'Central topic cannot be deleted',
       toastNodeUpdated: 'Topic details updated',
-      toastInvalidUrl: 'Invalid URL scheme (only http://, https://, mailto:, or xmind:#id allowed)',
+      toastInvalidUrl: 'Invalid URL scheme (allowed: https://, http://, mailto:, xmind:#id, vscode://file/..., or /abs/file.ts:42)',
       toastJumpedTopic: (t) => `Jumped to "${t}"`,
       confirmDiscard: 'You have unsaved edits on the current mind map. Discard changes and continue?',
       toastAttached: (t) => `Attached "${t}" to chat input`,
@@ -692,6 +777,23 @@ container holding the app. Specify either width or maxWidth, and either height o
       copyMdTip: '复制整张导图为 Markdown 大纲',
       exportSvg: 'SVG',
       exportSvgTip: '导出高清 SVG 矢量图',
+      exportPng: 'PNG',
+      exportPngTip: '导出 2x 高清 PNG 位图',
+      exportXlsx: 'XLSX ▾',
+      exportXlsxTip: '导出 Excel 表格（通用层级表或 QA 测试用例表）',
+      xlsxHierarchyOpt: '📊 导出层级结构表 (.xlsx)',
+      xlsxTestcaseOpt: '🧪 导出 QA 测试用例表 (.xlsx)',
+      fieldMarkers: '优先级与任务进度图标',
+      fieldImage: '节点内嵌图片',
+      fieldRelationships: '跨分支关联连线',
+      addRelBtn: '+ 关联',
+      relTargetPh: '选择目标节点...',
+      relLabelPh: '连线说明（可选）',
+      moveUpTip: '同级上移 (Alt+↑)',
+      moveDownTip: '同级下移 (Alt+↓)',
+      toastExportedPng: '已导出 2x 高清 PNG 图片',
+      toastExportedXlsx: (f) => `已导出 Excel：${f}`,
+      toastMovedTopic: (a, b) => `已将「${a}」移动至「${b}」下`,
       undo: '撤销',
       undoTip: `撤销 (${MOD_KEY}Z)`,
       save: '保存',
@@ -746,7 +848,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       toastExportedSvg: '已导出 SVG 矢量图',
       toastRootNoDelete: '中心主题不能删除',
       toastNodeUpdated: '节点详情已更新',
-      toastInvalidUrl: '不支持的链接协议（仅允许 http://、https://、mailto: 或 xmind:#节点ID）',
+      toastInvalidUrl: '不支持的链接格式（支持 https://、mailto:、xmind:#节点ID、vscode://file/... 或 /绝对路径/文件.ts:行号）',
       toastJumpedTopic: (t) => `已跳转至「${t}」`,
       confirmDiscard: '当前导图有未保存的修改，确定放弃修改并继续吗？',
       toastAttached: (t) => `已将「${t}」添加到对话输入框`,
@@ -763,6 +865,37 @@ container holding the app. Specify either width or maxWidth, and either height o
     '#FF5F38', '#2563EB', '#16A34A', '#9333EA',
     '#D97706', '#0891B2', '#DB2777', '#4F46E5'
   ];
+
+  const MARKER_CATALOG = [
+    { id: 'priority-1', label: 'P1', group: 'prio', color: '#EF4444' },
+    { id: 'priority-2', label: 'P2', group: 'prio', color: '#F59E0B' },
+    { id: 'priority-3', label: 'P3', group: 'prio', color: '#2563EB' },
+    { id: 'priority-4', label: 'P4', group: 'prio', color: '#64748B' },
+    { id: 'task-start', label: '○', group: 'task', color: '#94A3B8' },
+    { id: 'task-half', label: '◐', group: 'task', color: '#0891B2' },
+    { id: 'task-done', label: '✓', group: 'task', color: '#16A34A' },
+    { id: 'star-orange', label: '★', group: 'star', color: '#F59E0B' },
+    { id: 'flag-red', label: '⚑', group: 'flag', color: '#EF4444' },
+  ];
+
+  function resolveVisualMarkers(markers) {
+    if (!Array.isArray(markers) || !markers.length) return [];
+    const out = [];
+    for (const raw of markers) {
+      const id = String(typeof raw === 'string' ? raw : raw?.markerId || '');
+      if (!id) continue;
+      const hit = MARKER_CATALOG.find((m) => m.id === id);
+      if (hit) out.push(hit);
+      else if (id.startsWith('task-') && id !== 'task-done' && id !== 'task-start') {
+        out.push({ id, label: '◐', group: 'task', color: '#0891B2' });
+      } else if (id.startsWith('star-')) {
+        out.push({ id, label: '★', group: 'star', color: '#F59E0B' });
+      } else if (id.startsWith('flag-')) {
+        out.push({ id, label: '⚑', group: 'flag', color: '#EF4444' });
+      }
+    }
+    return out.slice(0, 3);
+  }
 
   const sc = window.sidecar || null;
   const apiFetch = sc && typeof sc.fetch === 'function' ? sc.fetch.bind(sc) : window.fetch.bind(window);
@@ -798,10 +931,31 @@ container holding the app. Specify either width or maxWidth, and either height o
       .replace(/"/g, '&quot;');
   }
 
-  function sanitizeHref(raw) {
+  function normalizeCodeOrUrlInput(raw) {
     const s = String(raw || '').trim();
     if (!s) return '';
+    // Convenience: convert `/abs/path/file.ts:42` or `/abs/path/file.ts#L42` into `vscode://file/...`
+    if ((s.startsWith('/') || /^[A-Za-z]:[\\/]/.test(s)) && !s.includes(' ')) {
+      const hashLine = s.match(/^(.*)#L(\d+)(?:-L?\d+)?$/i);
+      if (hashLine) {
+        const cleanP = hashLine[1].replace(/\\/g, '/');
+        return `vscode://file${cleanP.startsWith('/') ? '' : '/'}${cleanP}:${hashLine[2]}`;
+      }
+      const normP = s.replace(/\\/g, '/');
+      return `vscode://file${normP.startsWith('/') ? '' : '/'}${normP}`;
+    }
+    return s;
+  }
+
+  function sanitizeHref(raw) {
+    const s = normalizeCodeOrUrlInput(raw);
+    if (!s) return '';
     if (/^xmind:#[A-Za-z0-9_-]+$/i.test(s)) return s;
+    if (/^vscode:\/\/file\/[^\0\r\n<>"'`]+$/i.test(s)) {
+      const tail = s.slice('vscode://file'.length);
+      if (!tail.split(/[\\/]/).includes('..')) return s;
+      return '';
+    }
     try {
       const u = new URL(s);
       const p = u.protocol.toLowerCase();
@@ -877,6 +1031,9 @@ container holding the app. Specify either width or maxWidth, and either height o
     newMapMode: false,
     recentFiles: [],
     discoveredFiles: [],
+    thumbnails: {},
+    xlsxMenuOpen: false,
+    dropTargetId: null,
     panX: 0,
     panY: 0,
     scale: 1,
@@ -990,15 +1147,23 @@ container holding the app. Specify either width or maxWidth, and either height o
       : [];
     const notesStr = typeof raw?.notes === 'string' ? raw.notes : (raw?.notes?.plain?.content || '');
     const labelsArr = Array.isArray(raw?.labels) ? raw.labels.map(String) : [];
-    const markersArr = Array.isArray(raw?.markers) ? raw.markers : undefined;
+    const markersArr = Array.isArray(raw?.markers)
+      ? raw.markers.map((m) => String(typeof m === 'string' ? m : m?.markerId || '')).filter(Boolean)
+      : undefined;
     const hrefStr = sanitizeHref(raw?.href) || undefined;
+    const imageObj = raw?.image && typeof raw.image === 'object' && raw.image.src ? { ...raw.image } : undefined;
+    const boundariesArr = Array.isArray(raw?.boundaries) && raw.boundaries.length ? raw.boundaries : undefined;
+    const summariesArr = Array.isArray(raw?.summaries) && raw.summaries.length ? raw.summaries : undefined;
     return {
       id: String(raw?.id || uid()),
       title: String(raw?.title ?? T().untitledTopic),
       notes: notesStr || undefined,
       labels: labelsArr.length ? labelsArr : undefined,
-      markers: markersArr,
+      markers: markersArr && markersArr.length ? markersArr : undefined,
       href: hrefStr,
+      image: imageObj,
+      boundaries: boundariesArr,
+      summaries: summariesArr,
       _detached: raw?._detached === true ? true : undefined,
       collapsed: Boolean(raw?.collapsed),
       children: childrenRaw.map(normalizeTopic),
@@ -1028,10 +1193,12 @@ container holding the app. Specify either width or maxWidth, and either height o
       const sameFile = state.filePath && state.filePath === payload.file_path;
       state.filePath = payload.file_path || null;
       state.filename = payload.filename || (state.filePath ? state.filePath.split(/[\\/]/).pop() : T().untitledFile);
+      state.thumbnails = payload.thumbnails && typeof payload.thumbnails === 'object' ? payload.thumbnails : {};
       state.sheets = payload.sheets.map((s, idx) => ({
         id: String(s.id || uid()),
         title: String(s.title || `${T().sheetPrefix} ${idx + 1}`),
         rootTopic: normalizeTopic(s.rootTopic || s),
+        ...(Array.isArray(s.relationships) && s.relationships.length ? { relationships: s.relationships } : {}),
       }));
       state.activeSheet = Math.min(payload.active_sheet || 0, state.sheets.length - 1);
       state.selectedId = state.sheets[state.activeSheet].rootTopic.id;
@@ -1087,8 +1254,15 @@ container holding the app. Specify either width or maxWidth, and either height o
     const lineH = Math.round(fontSize * 1.38);
 
     const { lines, width } = measureWrappedLines(node.title, fontSize, fontWeight, maxTextW);
-    const badgeExtra = (node.notes ? 18 : 0) + (node.href ? 18 : 0) + (node.labels?.length ? 18 : 0);
-    const w = width + padX * 2 + badgeExtra;
+    const visMarkers = resolveVisualMarkers(node.markers);
+    const markerLeadW = visMarkers.length ? visMarkers.reduce((acc, m) => acc + (m.label.length > 1 ? 22 : 16) + 4, 2) : 0;
+    const isCodeHref = typeof node.href === 'string' && node.href.toLowerCase().startsWith('vscode://file/');
+    const badgeExtra =
+      (node.notes ? 18 : 0) +
+      (node.href ? (isCodeHref ? 24 : 18) : 0) +
+      (node.labels?.length ? 18 : 0) +
+      (node.image?.src ? 18 : 0);
+    const w = width + padX * 2 + markerLeadW + badgeExtra;
     const h = lines.length * lineH + padY * 2;
 
     const matched = queryLower.length > 0 && (
@@ -1102,7 +1276,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     const isCollapsed = Boolean(node.collapsed) && depth > 0 && !forceExpandIds.has(node.id);
     const hiddenCount = isCollapsed ? countSubtree(node) : 0;
 
-    const box = { node, parent, depth, branchIndex, dir, x: 0, y: 0, w, h, lines, subtreeH: h, children: [], hiddenCount, matched };
+    const box = { node, parent, depth, branchIndex, dir, x: 0, y: 0, w, h, lines, visMarkers, markerLeadW, subtreeH: h, children: [], hiddenCount, matched };
     if (!isCollapsed && rawChildren.length > 0) {
       box.children = rawChildren.map((ch, idx) =>
         buildBox(ch, box, depth + 1, depth === 0 ? idx : branchIndex, dir, queryLower, forceExpandIds)
@@ -1226,17 +1400,88 @@ container holding the app. Specify either width or maxWidth, and either height o
     applyTransform();
   }
 
+  function parseRangePair(rangeStr, maxIdx) {
+    const m = String(rangeStr || '').match(/\(?\s*(\d+)\s*,\s*(\d+)\s*\)?/);
+    if (!m) return [0, maxIdx];
+    const s = Math.max(0, Math.min(Number(m[1]), maxIdx));
+    const e = Math.max(s, Math.min(Number(m[2]), maxIdx));
+    return [s, e];
+  }
+
+  function subtreeBounds(box) {
+    let minX = box.x, minY = box.y, maxX = box.x + box.w, maxY = box.y + box.h;
+    for (const c of box.children || []) {
+      const cb = subtreeBounds(c);
+      minX = Math.min(minX, cb.minX);
+      minY = Math.min(minY, cb.minY);
+      maxX = Math.max(maxX, cb.maxX);
+      maxY = Math.max(maxY, cb.maxY);
+    }
+    return { minX, minY, maxX, maxY };
+  }
+
   function renderMindMapSVG(autoFit, forceExpandIds) {
     const sheet = currentSheet();
     const stage = document.getElementById('mindmap-stage');
     if (!sheet || !stage) return;
     latestBoxes = computeMindMapLayout(sheet.rootTopic, forceExpandIds);
+    const boxById = new Map(latestBoxes.map((b) => [b.node.id, b]));
 
+    const boundariesSvg = [];
     const edges = [];
+    const relsSvg = [];
     const nodes = [];
 
     for (const b of latestBoxes) {
       const color = b.depth === 0 ? '#FF5F38' : BRANCH_COLORS[Math.abs(b.branchIndex) % BRANCH_COLORS.length];
+
+      // Boundaries (`外框`) & Summaries (`概要`) around visible child ranges
+      if (b.children.length > 0) {
+        const maxChildIdx = b.children.length - 1;
+        if (Array.isArray(b.node.boundaries)) {
+          for (const bd of b.node.boundaries) {
+            const [rs, re] = parseRangePair(bd.range, maxChildIdx);
+            const slice = b.children.slice(rs, re + 1);
+            if (!slice.length) continue;
+            let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
+            for (const sb of slice) {
+              const lim = subtreeBounds(sb);
+              bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
+              bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
+            }
+            boundariesSvg.push(
+              `<rect x="${bx1 - 10}" y="${by1 - 10}" width="${bx2 - bx1 + 20}" height="${by2 - by1 + 20}" rx="11" fill="${color}" fill-opacity="0.06" stroke="${color}" stroke-width="1.4" stroke-dasharray="5 3"/>` +
+              (bd.title ? `<text x="${bx1 - 4}" y="${by1 - 14}" font-size="11" font-weight="600" fill="${color}">${escapeHtml(bd.title)}</text>` : '')
+            );
+          }
+        }
+        if (Array.isArray(b.node.summaries)) {
+          for (const sm of b.node.summaries) {
+            const [rs, re] = parseRangePair(sm.range, maxChildIdx);
+            const slice = b.children.slice(rs, re + 1);
+            if (!slice.length) continue;
+            let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
+            for (const sb of slice) {
+              const lim = subtreeBounds(sb);
+              bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
+              bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
+            }
+            const dir = slice[0].dir || 1;
+            const syMid = (by1 + by2) / 2;
+            const sxEdge = dir === 1 ? bx2 + 12 : bx1 - 12;
+            const sxTip = dir === 1 ? sxEdge + 12 : sxEdge - 12;
+            const sumLabel = String(sm.title || 'Summary');
+            const sumW = Math.min(180, Math.max(58, sumLabel.length * 9 + 20));
+            const pillX = dir === 1 ? sxTip + 4 : sxTip - 4 - sumW;
+            boundariesSvg.push(
+              `<path d="M ${sxEdge - dir * 5} ${by1 - 2} L ${sxEdge} ${by1 - 2} L ${sxEdge} ${by2 + 2} L ${sxEdge - dir * 5} ${by2 + 2} M ${sxEdge} ${syMid} L ${sxTip} ${syMid}" fill="none" stroke="${color}" stroke-width="1.6"/>` +
+              `<rect x="${pillX}" y="${syMid - 12}" width="${sumW}" height="24" rx="6" fill="var(--node-bg)" stroke="${color}" stroke-width="1.4"/>` +
+              `<text x="${pillX + sumW / 2}" y="${syMid + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg-primary)">${escapeHtml(sumLabel)}</text>`
+            );
+          }
+        }
+      }
+
       if (b.parent) {
         const p = b.parent;
         const sx = b.dir === 1 ? p.x + p.w : p.x;
@@ -1248,22 +1493,37 @@ container holding the app. Specify either width or maxWidth, and either height o
       }
 
       const isSelected = state.selectedId === b.node.id;
+      const isDropTarget = state.dropTargetId === b.node.id;
       const isRoot = b.depth === 0;
       const isMain = b.depth === 1;
       const rx = isRoot ? 12 : isMain ? 9 : 7;
 
       const fill = isRoot ? '#FF5F38' : isMain ? 'var(--node-main-bg)' : 'var(--node-bg)';
       const textFill = isRoot ? '#FFFFFF' : 'var(--fg-primary)';
-      const stroke = b.matched ? '#F59E0B' : (isRoot ? (isSelected ? 'var(--fg-primary)' : '#E0431E') : color);
-      const strokeW = b.matched ? 3 : (isSelected ? 2.6 : isMain ? 1.8 : 1.3);
+      const stroke = isDropTarget ? '#10B981' : b.matched ? '#F59E0B' : (isRoot ? (isSelected ? 'var(--fg-primary)' : '#E0431E') : color);
+      const strokeW = isDropTarget ? 3 : b.matched ? 3 : (isSelected ? 2.6 : isMain ? 1.8 : 1.3);
 
       const fontSize = isRoot ? 16 : isMain ? 14 : 13;
       const fontWeight = isRoot ? 700 : isMain ? 600 : 400;
       const lineH = Math.round(fontSize * 1.38);
       const padX = isRoot ? 22 : isMain ? 16 : 13;
+      const textStartX = b.x + padX + (b.markerLeadW || 0);
       const startTextY = b.y + (b.h - b.lines.length * lineH) / 2 + fontSize * 0.88;
 
-      const tspans = b.lines.map((ln, i) => `<tspan x="${b.x + padX}" y="${(startTextY + i * lineH).toFixed(1)}">${escapeHtml(ln)}</tspan>`).join('');
+      const tspans = b.lines.map((ln, i) => `<tspan x="${textStartX}" y="${(startTextY + i * lineH).toFixed(1)}">${escapeHtml(ln)}</tspan>`).join('');
+
+      let markerSvg = '';
+      if (b.visMarkers?.length) {
+        let mx = b.x + padX - 2;
+        const my = b.y + b.h / 2;
+        for (const mk of b.visMarkers) {
+          const mw = mk.label.length > 1 ? 22 : 16;
+          markerSvg +=
+            `<rect x="${mx}" y="${my - 8}" width="${mw}" height="16" rx="4.5" fill="${isRoot ? '#FFFFFF' : mk.color}" fill-opacity="${isRoot ? '0.24' : '1'}"/>` +
+            `<text x="${mx + mw / 2}" y="${my + 3.8}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" pointer-events="none">${escapeHtml(mk.label)}</text>`;
+          mx += mw + 4;
+        }
+      }
 
       let badges = '';
       let badgeRightX = b.x + b.w - 10;
@@ -1271,7 +1531,17 @@ container holding the app. Specify either width or maxWidth, and either height o
       const badgeColor = isRoot ? '#FFFFFF' : color;
 
       if (b.node.href) {
-        badges += `<g class="badge-action" data-href="${escapeHtml(b.node.href)}"><title>${escapeHtml(b.node.href)}</title><circle cx="${badgeRightX - 5}" cy="${cy}" r="6.5" fill="${badgeColor}" fill-opacity="0.18"/><text x="${badgeRightX - 5}" y="${cy + 3.5}" text-anchor="middle" font-size="10" fill="${badgeColor}">↗</text></g>`;
+        const isCode = b.node.href.toLowerCase().startsWith('vscode://file/');
+        if (isCode) {
+          badges += `<g class="badge-action" data-href="${escapeHtml(b.node.href)}"><title>${escapeHtml(b.node.href)}</title><rect x="${badgeRightX - 20}" y="${cy - 7.5}" width="20" height="15" rx="4" fill="${badgeColor}" fill-opacity="0.18"/><text x="${badgeRightX - 10}" y="${cy + 3.2}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${badgeColor}">&lt;/&gt;</text></g>`;
+          badgeRightX -= 22;
+        } else {
+          badges += `<g class="badge-action" data-href="${escapeHtml(b.node.href)}"><title>${escapeHtml(b.node.href)}</title><circle cx="${badgeRightX - 5}" cy="${cy}" r="6.5" fill="${badgeColor}" fill-opacity="0.18"/><text x="${badgeRightX - 5}" y="${cy + 3.5}" text-anchor="middle" font-size="10" fill="${badgeColor}">↗</text></g>`;
+          badgeRightX -= 16;
+        }
+      }
+      if (b.node.image?.src) {
+        badges += `<g class="badge-action" data-note-id="${escapeHtml(b.node.id)}"><title>${escapeHtml(b.node.image.src)}</title><rect x="${badgeRightX - 12}" y="${cy - 6}" width="12" height="12" rx="2.5" fill="none" stroke="${badgeColor}" stroke-width="1.3"/><circle cx="${badgeRightX - 8.5}" cy="${cy - 2.5}" r="1.2" fill="${badgeColor}"/><path d="M${badgeRightX - 11} ${cy + 4} L${badgeRightX - 7.5} ${cy + 0.5} L${badgeRightX - 4.5} ${cy + 3.5}" fill="none" stroke="${badgeColor}" stroke-width="1.1"/></g>`;
         badgeRightX -= 16;
       }
       if (b.node.notes) {
@@ -1290,7 +1560,9 @@ container holding the app. Specify either width or maxWidth, and either height o
           : `<g class="toggle-btn collapse-dot" data-toggle-id="${escapeHtml(b.node.id)}"><circle cx="${btnX}" cy="${cy}" r="7.5" fill="var(--bg-primary)" stroke="${color}" stroke-width="1.6"/><line x1="${btnX - 3.5}" y1="${cy}" x2="${btnX + 3.5}" y2="${cy}" stroke="${color}" stroke-width="1.6"/></g>`;
       }
 
-      const halo = isSelected
+      const halo = isDropTarget
+        ? `<rect class="sel-halo" x="${b.x - 5}" y="${b.y - 5}" width="${b.w + 10}" height="${b.h + 10}" rx="${rx + 4}" fill="none" stroke="#10B981" stroke-width="2.5" stroke-dasharray="4 2"/>`
+        : isSelected
         ? `<rect class="sel-halo" x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}" rx="${rx + 3}" fill="none" stroke="#FF5F38" stroke-width="2" stroke-opacity="0.75"/>`
         : '';
 
@@ -1298,13 +1570,42 @@ container holding the app. Specify either width or maxWidth, and either height o
         `<g class="topic-node" data-node-id="${escapeHtml(b.node.id)}">
           ${halo}
           <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
+          ${markerSvg}
           <text font-size="${fontSize}" font-weight="${fontWeight}" fill="${textFill}" pointer-events="none">${tspans}</text>
           ${badges}
         </g>${collapseBtn}`
       );
     }
 
-    stage.innerHTML = `<g class="edges">${edges.join('')}</g><g class="nodes">${nodes.join('')}</g>`;
+    // Cross-branch Relationships (`虚线关联箭头`)
+    if (Array.isArray(sheet.relationships)) {
+      for (const rel of sheet.relationships) {
+        const b1 = boxById.get(rel.end1Id);
+        const b2 = boxById.get(rel.end2Id);
+        if (!b1 || !b2 || b1 === b2) continue;
+        const x1 = b1.x + b1.w / 2;
+        const y1 = b1.y + (b2.y >= b1.y ? b1.h : 0);
+        const x2 = b2.x + b2.w / 2;
+        const y2 = b2.y + (b2.y >= b1.y ? 0 : b2.h);
+        const mx = (x1 + x2) / 2 + (y2 - y1) * 0.16;
+        const my = (y1 + y2) / 2 - Math.abs(x2 - x1) * 0.18 - 22;
+        relsSvg.push(
+          `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="#F97316" stroke-width="1.8" stroke-dasharray="5 3.5" marker-end="url(#rel-arrow)"/>`
+        );
+        if (rel.title) {
+          const lx = 0.25 * x1 + 0.5 * mx + 0.25 * x2;
+          const ly = 0.25 * y1 + 0.5 * my + 0.25 * y2;
+          const lw = Math.min(180, Math.max(44, rel.title.length * 8 + 16));
+          relsSvg.push(
+            `<rect x="${(lx - lw / 2).toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="${lw}" height="20" rx="10" fill="var(--bg-primary)" stroke="#F97316" stroke-width="1.2"/>` +
+            `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#F97316">${escapeHtml(rel.title)}</text>`
+          );
+        }
+      }
+    }
+
+    const defsSvg = `<defs><marker id="rel-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F97316"/></marker></defs>`;
+    stage.innerHTML = `${defsSvg}<g class="boundaries">${boundariesSvg.join('')}</g><g class="edges">${edges.join('')}</g><g class="rels">${relsSvg.join('')}</g><g class="nodes">${nodes.join('')}</g>`;
     if (autoFit) requestAnimationFrame(fitToViewport); else applyTransform();
   }
 
@@ -1377,12 +1678,17 @@ container holding the app. Specify either width or maxWidth, and either height o
     const childrenHtml = hasChildren && !collapsed
       ? `<div class="outline-children">${node.children.map((ch, idx) => renderOutlineHTML(ch, depth + 1, depth === 0 ? BRANCH_COLORS[idx % BRANCH_COLORS.length] : branchColor, forceExpandIds)).join('')}</div>`
       : '';
+    const markersHtml = resolveVisualMarkers(node.markers)
+      .map((m) => `<span style="background:${m.color};color:#fff;font-size:10px;font-weight:700;padding:0 5px;border-radius:4px">${escapeHtml(m.label)}</span>`)
+      .join('');
     const labelsHtml = (node.labels || []).map((l) => `<span class="tag-pill">${escapeHtml(l)}</span>`).join('');
-    const linkHtml = node.href ? `<a class="outline-link" href="${escapeHtml(node.href)}" data-ext-href="${escapeHtml(node.href)}">↗</a>` : '';
+    const isCodeLink = typeof node.href === 'string' && node.href.toLowerCase().startsWith('vscode://file/');
+    const linkHtml = node.href ? `<a class="outline-link" href="${escapeHtml(node.href)}" data-ext-href="${escapeHtml(node.href)}">${isCodeLink ? '&lt;/&gt;' : '↗'}</a>` : '';
     const notesHtml = node.notes ? `<div style="padding-left:${depth * 20 + 34}px"><div class="outline-note">${escapeHtml(node.notes)}</div></div>` : '';
     return `<div class="outline-item">
       <div class="outline-row ${isSelected ? 'selected' : ''} ${matched ? 'matched' : ''}" data-node-id="${escapeHtml(node.id)}" style="padding-left:${depth * 20 + 12}px">
         ${hasChildren && depth > 0 ? `<button class="outline-caret" data-toggle-id="${escapeHtml(node.id)}">${collapsed ? '▸' : '▾'}</button>` : `<span class="outline-bullet" style="background:${branchColor}"></span>`}
+        ${markersHtml}
         <span class="outline-title ${depth === 0 ? 'root-title' : ''}">${escapeHtml(node.title)}</span>
         ${labelsHtml}
         ${linkHtml}
@@ -1509,15 +1815,15 @@ container holding the app. Specify either width or maxWidth, and either height o
     }
   }
 
-  function exportSvgFile() {
+  function buildStandaloneSvgString() {
     const stage = document.getElementById('mindmap-stage');
-    if (!stage || !latestBoxes.length) return;
+    if (!stage || !latestBoxes.length) return null;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const b of latestBoxes) {
-      minX = Math.min(minX, b.x - 48);
-      minY = Math.min(minY, b.y - 36);
-      maxX = Math.max(maxX, b.x + b.w + 48);
-      maxY = Math.max(maxY, b.y + b.h + 36);
+      minX = Math.min(minX, b.x - 96);
+      minY = Math.min(minY, b.y - 68);
+      maxX = Math.max(maxX, b.x + b.w + 130);
+      maxY = Math.max(maxY, b.y + b.h + 68);
     }
     const w = Math.ceil(maxX - minX);
     const h = Math.ceil(maxY - minY);
@@ -1531,13 +1837,119 @@ container holding the app. Specify either width or maxWidth, and either height o
       .replace(/var\(--fg-primary\)/g, '#18181b')
       .replace(/var\(--bg-primary\)/g, '#ffffff');
     const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w}" height="${h}" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',sans-serif">${cloned}</svg>`;
-    const blob = new Blob([svgDoc], { type: 'image/svg+xml;charset=utf-8' });
+    return { svgDoc, width: w, height: h };
+  }
+
+  function exportSvgFile() {
+    const built = buildStandaloneSvgString();
+    if (!built) return;
+    const blob = new Blob([built.svgDoc], { type: 'image/svg+xml;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.svg';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast(T().toastExportedSvg);
+  }
+
+  function exportPngFile() {
+    const built = buildStandaloneSvgString();
+    if (!built) return;
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(8192, built.width * scale);
+    canvas.height = Math.min(8192, built.height * scale);
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    const blob = new Blob([built.svgDoc], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(pngBlob);
+        a.download = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        toast(T().toastExportedPng);
+      }, 'image/png');
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  }
+
+  async function exportXlsxByMode(mode) {
+    state.xlsxMenuOpen = false;
+    renderToolbar();
+    if (!state.sheets.length) return;
+    commitInlineEdit(true);
+    try {
+      const res = await apiFetch('/api/export-xlsx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file_path: state.filePath || '',
+          sheets: state.sheets,
+          mode,
+          lang: state.lang,
+          workspaceUris: state.workspaceUris,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Export failed');
+      toast(T().toastExportedXlsx(data.filename || data.output_filepath));
+    } catch (err) {
+      toast(`${err.message || err}`, true);
+    }
+  }
+
+  function isSelfOrDescendant(node, candidateId) {
+    if (!node) return false;
+    if (node.id === candidateId) return true;
+    for (const c of node.children || []) {
+      if (isSelfOrDescendant(c, candidateId)) return true;
+    }
+    return false;
+  }
+
+  function reparentTopicOnCanvas(draggedId, newParentId) {
+    const sheet = currentSheet();
+    if (!sheet || !draggedId || !newParentId || draggedId === newParentId) return false;
+    const src = findNodeAndParent(sheet.rootTopic, draggedId);
+    const dst = findNodeAndParent(sheet.rootTopic, newParentId);
+    if (!src || !src.parent || !dst) return false;
+    if (src.parent.id === dst.node.id) return false;
+    if (isSelfOrDescendant(src.node, dst.node.id)) return false;
+
+    pushUndo();
+    src.parent.children.splice(src.index, 1);
+    dst.node.children = dst.node.children || [];
+    dst.node.collapsed = false;
+    dst.node.children.push(src.node);
+    state.selectedId = src.node.id;
+    state.dirty = true;
+    renderAll(false);
+    toast(T().toastMovedTopic(src.node.title, dst.node.title));
+    return true;
+  }
+
+  function reorderSelectedSibling(delta) {
+    const sheet = currentSheet();
+    if (!sheet || !state.selectedId) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
+    if (!found || !found.parent) return;
+    const sibs = found.parent.children;
+    const nextIdx = Math.max(0, Math.min(found.index + delta, sibs.length - 1));
+    if (nextIdx === found.index) return;
+    pushUndo();
+    sibs.splice(found.index, 1);
+    sibs.splice(nextIdx, 0, found.node);
+    state.dirty = true;
+    renderAll(false);
   }
 
   function addChildTopic() {
@@ -1576,8 +1988,18 @@ container holding the app. Specify either width or maxWidth, and either height o
     const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
     if (!found || !found.parent) { toast(T().toastRootNoDelete, true); return; }
     pushUndo();
+    const deletedIds = new Set();
+    const collectIds = (n) => {
+      if (!n) return;
+      if (n.id) deletedIds.add(n.id);
+      for (const c of n.children || []) collectIds(c);
+    };
+    collectIds(found.node);
     const sibs = found.parent.children;
     sibs.splice(found.index, 1);
+    if (Array.isArray(sheet.relationships) && deletedIds.size > 0) {
+      sheet.relationships = sheet.relationships.filter((r) => !deletedIds.has(r.end1Id) && !deletedIds.has(r.end2Id));
+    }
     state.selectedId = (sibs[Math.min(found.index, sibs.length - 1)] || found.parent).id;
     state.dirty = true;
     renderAll(false);
@@ -1757,7 +2179,14 @@ container holding the app. Specify either width or maxWidth, and either height o
           <button class="btn-ghost" id="btn-add-sibling" title="${escapeHtml(t.addSiblingTip)}">${escapeHtml(t.addSibling)}</button>
           <button class="btn-ghost ${state.showInspector ? 'active' : ''}" id="btn-toggle-insp" title="${escapeHtml(t.notesLabelsTip)}">${escapeHtml(t.notesLabels)}</button>
           <button class="btn-ghost" id="btn-copy-md" title="${escapeHtml(t.copyMdTip)}">${escapeHtml(t.copyMd)}</button>
-          ${state.layout !== 'outline' ? `<button class="btn-ghost" id="btn-export-svg" title="${escapeHtml(t.exportSvgTip)}">${escapeHtml(t.exportSvg)}</button>` : ''}
+          ${state.layout !== 'outline' ? `<button class="btn-ghost" id="btn-export-svg" title="${escapeHtml(t.exportSvgTip)}">${escapeHtml(t.exportSvg)}</button><button class="btn-ghost" id="btn-export-png" title="${escapeHtml(t.exportPngTip)}">${escapeHtml(t.exportPng)}</button>` : ''}
+          <span class="xlsx-menu-wrap">
+            <button class="btn-ghost" id="btn-export-xlsx" title="${escapeHtml(t.exportXlsxTip)}">${escapeHtml(t.exportXlsx)}</button>
+            <div class="xlsx-popover ${state.xlsxMenuOpen ? 'open' : ''}" id="xlsx-popover">
+              <button class="xlsx-opt" data-xlsx-mode="hierarchy">${escapeHtml(t.xlsxHierarchyOpt)}</button>
+              <button class="xlsx-opt" data-xlsx-mode="testcase">${escapeHtml(t.xlsxTestcaseOpt)}</button>
+            </div>
+          </span>
           <button class="btn-ghost" id="btn-undo" ${state.undoStack.length === 0 ? 'disabled' : ''} title="${escapeHtml(t.undoTip)}">${escapeHtml(t.undo)}</button>
           <button class="btn-primary" id="btn-save" ${state.saving ? 'disabled' : ''} title="${escapeHtml(t.saveTip)}">
             ${escapeHtml(state.saving ? t.saving : state.dirty ? t.save + '*' : t.save)}
@@ -1824,6 +2253,18 @@ container holding the app. Specify either width or maxWidth, and either height o
     });
     document.getElementById('btn-copy-md')?.addEventListener('click', copyMarkdownOutline);
     document.getElementById('btn-export-svg')?.addEventListener('click', exportSvgFile);
+    document.getElementById('btn-export-png')?.addEventListener('click', exportPngFile);
+    document.getElementById('btn-export-xlsx')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.xlsxMenuOpen = !state.xlsxMenuOpen;
+      renderToolbar();
+    });
+    bar.querySelectorAll('[data-xlsx-mode]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        exportXlsxByMode(btn.dataset.xlsxMode);
+      });
+    });
     document.getElementById('btn-undo')?.addEventListener('click', undo);
     document.getElementById('btn-save')?.addEventListener('click', saveCurrentFile);
 
@@ -1888,25 +2329,60 @@ container holding the app. Specify either width or maxWidth, and either height o
     if (!found) { panel.style.display = 'none'; return; }
     panel.style.display = 'flex';
     const n = found.node;
+    const curMarkers = new Set((n.markers || []).map((m) => String(typeof m === 'string' ? m : m?.markerId || '')));
+    const thumbUri = n.image?.src ? state.thumbnails[n.image.src] : null;
+
+    const allSheetTopics = [];
+    const collectOpts = (node, prefix) => {
+      if (node.id !== n.id) allSheetTopics.push({ id: node.id, label: prefix ? `${prefix} › ${node.title}` : node.title });
+      for (const c of node.children || []) collectOpts(c, prefix ? `${prefix} › ${node.title}` : node.title);
+    };
+    collectOpts(sheet.rootTopic, '');
+    const nodeRels = (sheet.relationships || []).filter((r) => r.end1Id === n.id || r.end2Id === n.id);
 
     panel.innerHTML = `
       <div class="insp-header">
         <span>${escapeHtml(t.inspHeader)}</span>
-        <button class="icon-mini" id="btn-close-insp">✕</button>
+        <div>
+          ${found.parent ? `<button class="icon-mini" id="btn-move-up" title="${escapeHtml(t.moveUpTip)}">↑</button><button class="icon-mini" id="btn-move-down" title="${escapeHtml(t.moveDownTip)}">↓</button>` : ''}
+          <button class="icon-mini" id="btn-close-insp">✕</button>
+        </div>
       </div>
       <div class="insp-body">
+        ${thumbUri ? `<label class="field-label">${escapeHtml(t.fieldImage)}</label><img class="insp-thumb" src="${escapeHtml(thumbUri)}" alt="Embedded topic asset" />` : ''}
         <label class="field-label">${escapeHtml(t.fieldTitle)}</label>
         <input id="insp-title" class="field-input" type="text" value="${escapeHtml(n.title)}" />
+        <label class="field-label">${escapeHtml(t.fieldMarkers)}</label>
+        <div class="marker-grid">
+          ${MARKER_CATALOG.map((mk) => `<button type="button" class="marker-chip ${curMarkers.has(mk.id) ? 'active' : ''}" data-marker-id="${escapeHtml(mk.id)}" data-marker-group="${escapeHtml(mk.group)}">${escapeHtml(mk.label)}</button>`).join('')}
+        </div>
         <label class="field-label">${escapeHtml(t.fieldLabels)}</label>
         <input id="insp-labels" class="field-input" type="text" placeholder="${escapeHtml(t.fieldLabelsPh)}" value="${escapeHtml((n.labels || []).join(', '))}" />
         <label class="field-label">${escapeHtml(t.fieldHref)}</label>
-        <input id="insp-href" class="field-input" type="url" placeholder="${escapeHtml(t.fieldHrefPh)}" value="${escapeHtml(n.href || '')}" />
+        <input id="insp-href" class="field-input" type="text" placeholder="https://... or /path/file.ts:42" value="${escapeHtml(n.href || '')}" />
         <label class="field-label">${escapeHtml(t.fieldNotes)}</label>
-        <textarea id="insp-notes" class="field-textarea" rows="5" placeholder="${escapeHtml(t.fieldNotesPh)}">${escapeHtml(n.notes || '')}</textarea>
+        <textarea id="insp-notes" class="field-textarea" rows="4" placeholder="${escapeHtml(t.fieldNotesPh)}">${escapeHtml(n.notes || '')}</textarea>
         <div class="insp-actions">
           <button class="btn-primary" id="btn-apply-node">${escapeHtml(t.applyBtn)}</button>
           ${found.parent ? `<button class="btn-danger" id="btn-delete-node">${escapeHtml(t.deleteNodeBtn)}</button>` : ''}
         </div>
+        ${allSheetTopics.length ? `
+          <label class="field-label" style="margin-top:4px">${escapeHtml(t.fieldRelationships)}</label>
+          ${nodeRels.length ? `<div class="rel-list">${nodeRels.map((r) => {
+            const otherId = r.end1Id === n.id ? r.end2Id : r.end1Id;
+            const otherFound = findNodeAndParent(sheet.rootTopic, otherId);
+            const dirSym = r.end1Id === n.id ? '→' : '←';
+            return `<div class="rel-item"><span>${dirSym} ${escapeHtml(otherFound?.node?.title || otherId)}${r.title ? ` (${escapeHtml(r.title)})` : ''}</span><button class="icon-mini" data-del-rel="${escapeHtml(r.id)}">✕</button></div>`;
+          }).join('')}</div>` : ''}
+          <select id="insp-rel-target" class="field-input">
+            <option value="">${escapeHtml(t.relTargetPh)}</option>
+            ${allSheetTopics.slice(0, 80).map((opt) => `<option value="${escapeHtml(opt.id)}">${escapeHtml(opt.label.slice(0, 44))}</option>`).join('')}
+          </select>
+          <div style="display:flex;gap:5px">
+            <input id="insp-rel-title" class="field-input" type="text" placeholder="${escapeHtml(t.relLabelPh)}" />
+            <button class="btn-ghost" id="btn-add-rel" style="white-space:nowrap">${escapeHtml(t.addRelBtn)}</button>
+          </div>
+        ` : ''}
         <div class="insp-hint">${escapeHtml(t.inspHint)}</div>
       </div>
     `;
@@ -1916,6 +2392,55 @@ container holding the app. Specify either width or maxWidth, and either height o
       renderInspector();
       renderToolbar();
     });
+    document.getElementById('btn-move-up')?.addEventListener('click', () => reorderSelectedSibling(-1));
+    document.getElementById('btn-move-down')?.addEventListener('click', () => reorderSelectedSibling(1));
+
+    panel.querySelectorAll('[data-marker-id]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const mid = chip.dataset.markerId;
+        const grp = chip.dataset.markerGroup;
+        pushUndo();
+        let next = (n.markers || []).map((m) => String(typeof m === 'string' ? m : m?.markerId || '')).filter(Boolean);
+        if (next.includes(mid)) {
+          next = next.filter((x) => x !== mid);
+        } else {
+          if (grp === 'prio') next = next.filter((x) => !x.startsWith('priority-'));
+          if (grp === 'task') next = next.filter((x) => !x.startsWith('task-'));
+          next.push(mid);
+        }
+        n.markers = next.length ? next : undefined;
+        state.dirty = true;
+        renderMainBody(false);
+        renderInspector();
+        renderToolbar();
+      });
+    });
+
+    panel.querySelectorAll('[data-del-rel]').forEach((b) => {
+      b.addEventListener('click', () => {
+        pushUndo();
+        sheet.relationships = (sheet.relationships || []).filter((r) => r.id !== b.dataset.delRel);
+        if (!sheet.relationships.length) delete sheet.relationships;
+        state.dirty = true;
+        renderMainBody(false);
+        renderInspector();
+        renderToolbar();
+      });
+    });
+
+    document.getElementById('btn-add-rel')?.addEventListener('click', () => {
+      const targetVal = document.getElementById('insp-rel-target')?.value;
+      if (!targetVal) return;
+      const lbl = document.getElementById('insp-rel-title')?.value?.trim() || '';
+      pushUndo();
+      sheet.relationships = sheet.relationships || [];
+      sheet.relationships.push({ id: uid(), end1Id: n.id, end2Id: targetVal, ...(lbl ? { title: lbl } : {}) });
+      state.dirty = true;
+      renderMainBody(false);
+      renderInspector();
+      renderToolbar();
+    });
+
     const applyFn = () => {
       const nextTitle = document.getElementById('insp-title').value.trim() || t.untitledTopic;
       const nextLabels = document.getElementById('insp-labels').value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
@@ -2102,6 +2627,16 @@ container holding the app. Specify either width or maxWidth, and either height o
   inlineInp.addEventListener('blur', () => commitInlineEdit(true));
 
   let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  let nodeDrag = null; // { id, title, startX, startY, active }
+  const dragGhost = document.getElementById('drag-ghost');
+
+  window.addEventListener('click', () => {
+    if (state.xlsxMenuOpen) {
+      state.xlsxMenuOpen = false;
+      renderToolbar();
+    }
+  });
+
   viewport.addEventListener('mousedown', (e) => {
     if (e.target === inlineInp) return;
 
@@ -2147,6 +2682,13 @@ container holding the app. Specify either width or maxWidth, and either height o
         renderMainBody(false);
         if (state.showInspector) renderInspector();
       }
+      if (e.button === 0) {
+        const sheet = currentSheet();
+        const found = sheet ? findNodeAndParent(sheet.rootTopic, clickedNodeId) : null;
+        if (found && found.parent) {
+          nodeDrag = { id: clickedNodeId, title: found.node.title, startX: e.clientX, startY: e.clientY, active: false };
+        }
+      }
       return;
     }
     if (e.button !== 0) return;
@@ -2154,12 +2696,53 @@ container holding the app. Specify either width or maxWidth, and either height o
     viewport.classList.add('grabbing');
   });
   window.addEventListener('mousemove', (e) => {
+    if (nodeDrag) {
+      const dist = Math.hypot(e.clientX - nodeDrag.startX, e.clientY - nodeDrag.startY);
+      if (!nodeDrag.active && dist > 7) {
+        nodeDrag.active = true;
+        dragGhost.textContent = `↪ ${nodeDrag.title}`;
+        dragGhost.style.display = 'block';
+      }
+      if (nodeDrag.active) {
+        dragGhost.style.left = `${e.clientX + 12}px`;
+        dragGhost.style.top = `${e.clientY + 12}px`;
+        const hitEl = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-node-id]');
+        const candId = hitEl ? hitEl.dataset.nodeId : null;
+        const sheet = currentSheet();
+        const src = sheet ? findNodeAndParent(sheet.rootTopic, nodeDrag.id) : null;
+        const validDrop =
+          candId &&
+          candId !== nodeDrag.id &&
+          src &&
+          src.parent?.id !== candId &&
+          !isSelfOrDescendant(src.node, candId)
+            ? candId
+            : null;
+        if (state.dropTargetId !== validDrop) {
+          state.dropTargetId = validDrop;
+          renderMainBody(false);
+        }
+      }
+      return;
+    }
     if (!dragging) return;
     state.panX = ox + (e.clientX - sx);
     state.panY = oy + (e.clientY - sy);
     applyTransform();
   });
   window.addEventListener('mouseup', () => {
+    if (nodeDrag) {
+      const wasActive = nodeDrag.active;
+      const draggedId = nodeDrag.id;
+      const dropId = state.dropTargetId;
+      nodeDrag = null;
+      dragGhost.style.display = 'none';
+      state.dropTargetId = null;
+      if (wasActive) {
+        if (dropId) reparentTopicOnCanvas(draggedId, dropId);
+        else renderMainBody(false);
+      }
+    }
     if (dragging) { dragging = false; viewport.classList.remove('grabbing'); }
   });
   viewport.addEventListener('dblclick', (e) => {
@@ -2226,7 +2809,20 @@ container holding the app. Specify either width or maxWidth, and either height o
     else if (e.key === 'Enter') { e.preventDefault(); addSiblingTopic(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelectedTopic(); }
     else if (e.key === 'F2' && state.selectedId) { e.preventDefault(); startInlineEdit(state.selectedId); }
+    else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      reorderSelectedSibling(e.key === 'ArrowUp' ? -1 : 1);
+    }
     else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); navigateByArrow(e.key); }
+    else if (e.key === ' ') {
+      e.preventDefault();
+      const sheet = currentSheet();
+      const found = sheet ? findNodeAndParent(sheet.rootTopic, state.selectedId) : null;
+      if (found && found.parent && found.node.children?.length) {
+        found.node.collapsed = !found.node.collapsed;
+        renderMainBody(false);
+      }
+    }
     else if (e.key === '0' && state.layout !== 'outline') { e.preventDefault(); fitToViewport(); }
   });
 

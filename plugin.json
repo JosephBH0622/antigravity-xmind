@@ -1,8 +1,8 @@
 {
   "name": "xmind",
   "displayName": "Xmind",
-  "version": "2.0.2",
-  "description": "Interactive Xmind (.xmind) mind map Side Pane Viewer & zero-dependency MCP toolkit (EN/中文): create, read, surgically edit, analyze, translate, and convert Markdown/Word/Excel/HTML/CSV ↔ Xmind.",
+  "version": "2.1.0",
+  "description": "Interactive Xmind (.xmind) Side Pane Canvas & zero-dependency MCP toolkit (EN/中文): create, surgically edit & move branches, render markers/relationships/summaries/images, link nodes to source code, extract embedded images for multimodal AI, and convert Markdown/Word/Excel/HTML/CSV ↔ Xmind & QA Test-Case Excel.",
   "author": {
     "name": "Joseph_OY",
     "url": "https://github.com/JosephBH0622"
@@ -14,8 +14,8 @@
   },
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Create a structured Xmind mind map for this project and open it in the side pane",
-    "Convert a Markdown or Word document in my workspace into an .xmind mind map",
-    "围绕当前项目生成一份结构清晰的 Xmind 思维导图并在侧边栏打开"
+    "Reverse-engineer this codebase into a multi-sheet Xmind architecture map with clickable code links and open it in the side pane",
+    "Generate a comprehensive P0-P3 Xmind test case mind map from my PRD and export a standard .xlsx test case sheet",
+    "围绕当前项目架构生成带模块关联线与优先级标记的 Xmind 思维导图并在侧边栏打开"
   ]
 }

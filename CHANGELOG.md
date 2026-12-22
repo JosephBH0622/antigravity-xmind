@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.1.0] - 2026-12-22
+
+### Added
+- **Subtree Move, Sibling Reorder & Interactive Canvas Drag-and-Drop**:
+  - Added surgical `move` (`new_parent_id` / `new_parent_path`, `index`, descendant cycle guard, root protection) and `reorder` (`index` / `offset`) actions to `update_mind_map`.
+  - Added interactive canvas node drag-and-drop reparenting with live valid-target emerald halos, `Alt+↑` / `Alt+↓` keyboard sibling reordering, and Inspector `↑` / `↓` buttons in **Xmind Viewer**.
+- **Pure-Node `.xlsx` Excel Exporter (Hierarchy & Smart QA Test-Case Modes) + 2× Retina `PNG` Export**:
+  - Added zero-dependency OOXML `.xlsx` workbook generation (`format: "xlsx"` for multi-level hierarchy sheets, `format: "testcase_xlsx"` for standardized `TC-001` / `P0–P3` / Precondition / Steps / Expected Result QA test suites compatible with ZenTao, Jira, TestRail, and PingCode) in `export_xmind` and the Side Pane `XLSX ▾` toolbar menu.
+  - Added one-click 2× Retina `PNG` export alongside vector `SVG` in the Side Pane toolbar.
+- **Visual Priority & Task Progress Markers (`P1–P4`, `○`, `◐`, `✓`, `★`, `⚑`)**:
+  - Rendered Xmind priority, task progress, star, and flag markers directly on SVG canvas nodes and Outline rows, added one-click marker chip toggles in the Inspector, and added `set_markers` to `update_mind_map`.
+- **Code-Linked Mind Map Nodes (`vscode://file/...` & `</>`)**:
+  - Added `code_file` + `code_line` support in `create_mind_map` and `update_mind_map` (`set_href`), safe `vscode://file/<abs_path>:<line>` allowlisting (blocking `..` traversal), automatic `/abs/path.ts:42` normalization in the Inspector, and clickable `</>` badges on canvas/outline nodes that jump straight to IDE source lines.
+- **Multimodal Embedded Image Extraction (`extract_xmind_images` — 10th MCP Tool)**:
+  - Added `extract_xmind_images` to extract embedded `resources/*` images from `.xmind` archives with full `topic_path` provenance and native MCP `{ type: "image", data, mimeType }` multimodal blocks so Gemini/Claude vision inspects architecture diagrams, UI screenshots, and paper figures directly without OCR, plus inline thumbnail previews in the Side Pane Inspector.
+- **Cross-Branch Relationships (`关联线`), Boundaries (`外框`), & Summaries (`概要`)**:
+  - Full read/write round-trip across both modern `content.json` and legacy Xmind 8 `content.xml`, surgical `add_relationship` / `remove_relationship`, `add_boundary` / `clear_boundaries`, `add_summary` / `clear_summaries` in `update_mind_map` (with automatic orphan relationship cleanup on subtree deletion), SVG canvas rendering of curved dashed relationship arrows, dashed boundary boxes, and summary brackets, plus a relationship creator/remover in the Inspector.
+- **Three Specialized Domain Methodology Skills**:
+  - Bundled `xmind-codebase-architect` (codebase reverse-engineering & impact maps), `xmind-qa-testcases` (6-dimension MECE `P0–P3` QA test design & `testcase_xlsx` export), and `xmind-paper-synthesis` (academic paper & multi-paper literature synthesis with multimodal figure inspection) alongside the upgraded core `xmind` skill.
+- **Expanded 16-Suite Regression & Adversarial Test Harness**: Added Suites #12–#16 in `test/run_tests.mjs` covering subtree `move`/`reorder` cycle guards, JSON+XML relationship/boundary/summary round-trips, OOXML `.xlsx` round-trip verification, multimodal MCP image blocks, and skill frontmatter compliance.
+
 ## [2.0.2] - 2026-12-22
 
 ### Security & Hardening

@@ -7,8 +7,16 @@ import { basename, dirname, extname, isAbsolute, join, resolve as resolvePath } 
 import { fileURLToPath } from 'node:url';
 import { SidecarApp } from 'sidecar_sdk';
 
+import { exportSheetsToXlsxBuffer } from '../../lib/converters.mjs';
 import { getFileMtimeMs, SharedViewerState, uriToPath } from '../../lib/state_store.mjs';
-import { expandUserPath, readXmindFile, stripInternalTopicMeta, writeXmindFile } from '../../lib/xmind_codec.mjs';
+import {
+  atomicWriteFileSync,
+  expandUserPath,
+  getXmindRasterThumbnails,
+  readXmindFile,
+  stripInternalTopicMeta,
+  writeXmindFile,
+} from '../../lib/xmind_codec.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const UI_HTML_PATH = join(__dirname, 'ui.html');
@@ -58,7 +66,13 @@ function buildFullPayload({ targetFile = null, workspacePaths = [], conversation
     filename: basename(chosen),
     default_output_dir: store.defaultOutputDir,
     active_sheet: activeSheet,
-    sheets: sheets.map((s) => ({ id: s.id, title: s.title, rootTopic: stripInternalTopicMeta(s.rootTopic) })),
+    sheets: sheets.map((s) => ({
+      id: s.id,
+      title: s.title,
+      rootTopic: stripInternalTopicMeta(s.rootTopic),
+      ...(s.relationships?.length ? { relationships: s.relationships } : {}),
+    })),
+    thumbnails: getXmindRasterThumbnails(chosen),
     stats,
     recent_files: recentEntries,
     discovered_files: discovered,
@@ -159,6 +173,32 @@ app.api('/api/save', (data) => {
     stats,
     recent_files: recentEntries,
     discovered_files: discovered,
+  };
+}, 'POST');
+
+app.api('/api/export-xlsx', (data) => {
+  const uiSheets = Array.isArray(data.sheets) ? data.sheets : JSON.parse(data.sheets_json || '[]');
+  if (!Array.isArray(uiSheets) || uiSheets.length === 0) {
+    throw new Error('No mind map sheets available to export.');
+  }
+  const mode = data.mode === 'testcase' ? 'testcase' : 'hierarchy';
+  const lang = data.lang || 'auto';
+  const wsPaths = (Array.isArray(data.workspaceUris) ? data.workspaceUris : []).map(uriToPath).filter(Boolean);
+  const rawPath = expandUserPath(String(data.file_path || '').trim());
+  const baseDir = rawPath ? dirname(resolvePath(rawPath)) : (wsPaths[0] || store.defaultOutputDir);
+  const stem = rawPath
+    ? basename(rawPath, extname(rawPath))
+    : String(uiSheets?.[0]?.rootTopic?.title || 'MindMap').replace(/[\\/:*?"<>|]/g, '_');
+  const suffix = mode === 'testcase' ? '_testcases.xlsx' : '.xlsx';
+  const outXlsx = resolvePath(join(baseDir, `${stem}${suffix}`));
+  const buf = exportSheetsToXlsxBuffer(uiSheets, { mode, lang });
+  atomicWriteFileSync(outXlsx, buf);
+  return {
+    status: 'success',
+    mode,
+    output_filepath: outXlsx,
+    filename: basename(outXlsx),
+    file_size: buf.length,
   };
 }, 'POST');
 

@@ -48,13 +48,13 @@
   </g>
 
   <!-- Eyebrow Pill -->
-  <rect x="210" y="48" width="357.7" height="24" rx="12" fill="#FFF1ED" stroke="#FFD5C8"/>
+  <rect x="210" y="48" width="399.2" height="24" rx="12" fill="#FFF1ED" stroke="#FFD5C8"/>
   <circle cx="224" cy="60" r="3.5" fill="#FF5F38"/>
-  <text x="235" y="64" fill="#D9381E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="10.8" font-weight="700" letter-spacing="0.5">GOOGLE ANTIGRAVITY 原生插件  ·  侧边栏画布与 MCP 服务端</text>
+  <text x="235" y="64" fill="#D9381E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="10.8" font-weight="700" letter-spacing="0.5">GOOGLE ANTIGRAVITY 原生插件  ·  侧边栏画布与 MCP 服务端  ·  v2.1</text>
 
   <!-- Main Brand Title -->
   <text x="210" y="116" fill="#0F172A" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="38" font-weight="800" letter-spacing="-0.6">Antigravity Xmind</text>
 
   <!-- Crisp Subtitle -->
-  <text x="210" y="150" fill="#475569" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="14.5" font-weight="500">零外部依赖的内置侧边栏 Xmind 思维导图可视化编辑器、无损双格式引擎与 9 项 MCP 工具集</text>
+  <text x="210" y="150" fill="#475569" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="14.5" font-weight="500">零外部依赖侧边栏 Xmind 可视化画布、多模态读图、双向 Excel 引擎与 10 项 MCP 工具集</text>
 </svg>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Comprehensive zero-dependency regression & portability test suite for Antigravity Xmind Plugin v2.0.1.
+ * @fileoverview Comprehensive zero-dependency regression & portability test suite for Antigravity Xmind Plugin v2.1.0.
  */
 
 import assert from 'node:assert/strict';
@@ -11,15 +11,19 @@ import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { analyzeSheetsStructure, applyTopicOperations } from '../lib/analyzer.mjs';
-import { convertFileToSheets, exportSheets, parseMarkdownToTopic } from '../lib/converters.mjs';
+import { convertFileToSheets, exportSheets, exportSheetsToXlsxBuffer, parseMarkdownToTopic } from '../lib/converters.mjs';
 import { scanDirForXmind, SharedViewerState } from '../lib/state_store.mjs';
 import {
   buildZipBuffer,
   escapeXml,
+  extractXmindImages,
+  formatCodeJumpHref,
+  getXmindRasterThumbnails,
   normalizeTopicInput,
   readXmindFile,
   readZipEntries,
   sanitizeHref,
+  sanitizeResourceSrc,
   stripInternalTopicMeta,
   unescapeXml,
   writeXmindFile,
@@ -29,6 +33,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolvePath(__dirname, '..');
 const tmpDir = mkdtempSync(join(tmpdir(), 'xmind-plugin-test-'));
 
+// Valid 1x1 transparent PNG
+const TINY_PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const TINY_PNG_BUF = Buffer.from(TINY_PNG_B64, 'base64');
+
 let passed = 0;
 async function test(name, fn) {
   await fn();
@@ -37,7 +45,7 @@ async function test(name, fn) {
 }
 
 try {
-  console.log('Running Antigravity Xmind Plugin v2.0.1 Regression Test Suite...\n');
+  console.log('Running Antigravity Xmind Plugin v2.1.0 Regression & Adversarial Test Suite...\n');
 
   await test('1. Bilingual (EN + 中文) multi-sheet round-trip with notes, labels, markers & href', () => {
     const file = join(tmpDir, 'bilingual.xmind');
@@ -139,6 +147,7 @@ try {
 
     const savedJson = JSON.parse(rawEntries.get('content.json').toString('utf8'));
     assert.deepEqual(savedJson[0].theme, { id: 'custom-dark-theme' }, 'Sheet theme rehydrated even after stripInternalTopicMeta');
+    assert.equal(savedJson[0].relationships.length, 1, 'Sheet relationships rehydrated when omitted on UI wire');
     assert.equal(savedJson[0].rootTopic.structureClass, 'org.xmind.ui.logic.right');
     assert.equal(savedJson[0].rootTopic.titleUnedited, undefined, 'titleUnedited cleared after rename');
     assert.equal(savedJson[0].rootTopic.notes.plain.content, 'Updated fresh note');
@@ -162,7 +171,7 @@ try {
               <labels><label>v8</label></labels>
               <children><topics type="attached">
                 <topic id="ch1" branch="folded"><title>Legacy Child</title></topic>
-              </children></topics>
+              </topics></children>
             </topic>
           </sheet>
         </xmap-content>`,
@@ -248,12 +257,9 @@ tags:
       },
     ];
 
-    // Match via `>` when child contains `/`
     applyTopicOperations(sheets, [
       { action: 'add_child', target_path: '核心逻辑 > 女性角色的拆解（捐卵者/代孕者/委托者）', topics: [{ title: '三重身份张力' }] },
-      // Match via `/` greedy segment re-joining even when child contains `/`!
       { action: 'set_notes', target_path: '核心逻辑/女性角色的拆解（捐卵者/代孕者/委托者）', notes: '关键备注' },
-      // Match via direct exact title containing `→`
       { action: 'set_labels', target_path: '去家庭化转向 → 离散延伸', labels: ['重点'] },
     ]);
 
@@ -287,17 +293,15 @@ tags:
     const fileA = join(wsDir, 'aaa_archive', 'old_0.xmind');
     const fileB = newestPath;
 
-    // Conv A opens fileA in UI
     store.recordUiSelection(fileA, { conversationId: 'conv-A' });
     const revBefore = store.loadRaw().mcp_revision;
-    // Conv B manually switches to fileB in UI
     store.recordUiSelection(fileB, { conversationId: 'conv-B' });
     assert.equal(store.loadRaw().mcp_revision, revBefore, 'UI file click in conv-B must not bump global mcp_revision');
     assert.equal(store.resolveTargetFile({ conversationId: 'conv-A' }), fileA, 'conv-A must keep fileA without hijacking');
     assert.equal(store.resolveTargetFile({ conversationId: 'conv-B' }), fileB, 'conv-B must see fileB');
   });
 
-  await test('7. End-to-end MCP STDIO server integration (double-root guard & max_depth filtering)', async () => {
+  await test('7. End-to-end MCP STDIO server v2.1.0 integration (10 tools, multimodal vision & xlsx export)', async () => {
     const proc = spawn(
       process.execPath,
       [join(PLUGIN_ROOT, 'bin', 'mcp_server.mjs'), `--data-dir=${join(tmpDir, 'data')}`, `--default-output-dir=${tmpDir}`],
@@ -336,16 +340,25 @@ tags:
 
     try {
       const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
-      assert.equal(init.result.serverInfo.version, '2.0.2');
+      assert.equal(init.result.serverInfo.version, '2.1.0');
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
-      // LLM double-root mistake guard test
+      const listed = await rpc('tools/list', {});
+      const publicTools = listed.result.tools.filter((t) => !t.name.startsWith('app_'));
+      assert.equal(publicTools.length, 10, 'Expected 10 public MCP tools in v2.1.0');
+
+      // LLM double-root mistake guard test + code_file normalization
       const mapOut = join(tmpDir, 'mcp_e2e.xmind');
       const createRes = await rpc('tools/call', {
         name: 'create_mind_map',
         arguments: {
           title: 'MCP Root',
-          topics_json: JSON.stringify({ title: 'MCP Root', children: [{ title: 'Branch 1', children: [{ title: 'Leaf' }] }] }),
+          topics_json: JSON.stringify({
+            title: 'MCP Root',
+            children: [
+              { id: 'b1', title: 'Branch 1', code_file: '/workspace/src/index.ts', code_line: 17, children: [{ title: 'Leaf' }] },
+            ],
+          }),
           output_path: mapOut,
         },
       });
@@ -353,13 +366,13 @@ tags:
       const createData = JSON.parse(createRes.result.content[0].text);
       assert.equal(createData.data.total_nodes, 3, 'Duplicate root wrapper in topics_json must be unwrapped');
 
-      // Fire 5 concurrent back-to-back mutations in a single burst to verify serialized RPC queue prevents lost updates
+      // Fire 5 concurrent back-to-back mutations in a single burst
       const burstPromises = Array.from({ length: 5 }, (_, idx) =>
         rpc('tools/call', {
           name: 'update_mind_map',
           arguments: {
             file_path: mapOut,
-            operations_json: JSON.stringify([{ action: 'add_child', target_path: 'Branch 1', topics: [{ title: `Concurrent ${idx}` }] }]),
+            operations_json: JSON.stringify([{ action: 'add_child', target_path: 'Branch 1', topics: [{ title: `Concurrent ${idx}`, markers: ['priority-1'] }] }]),
           },
         })
       );
@@ -371,7 +384,57 @@ tags:
         arguments: { file_path: mapOut, max_depth: 1 },
       });
       const readData = JSON.parse(shallowRead.result.content[0].text);
-      assert.equal(readData.data.structure.children[0].truncated_children_count, 6, '1 original leaf + 5 concurrent children must all survive');
+      assert.equal(readData.data.structure.children[0].truncated_children_count, 6);
+      assert.equal(readData.data.structure.children[0].href, 'vscode://file/workspace/src/index.ts:17');
+
+      // Export QA testcase_xlsx over MCP
+      const xlsxOut = join(tmpDir, 'mcp_testcases.xlsx');
+      const expRes = await rpc('tools/call', {
+        name: 'export_xmind',
+        arguments: { file_path: mapOut, format: 'testcase_xlsx', output_filepath: xlsxOut, lang: 'en' },
+      });
+      assert.equal(expRes.result.isError, false);
+      assert.equal(existsSync(xlsxOut), true);
+
+      // End-to-end multimodal extract_xmind_images over MCP
+      const imgMapPath = join(tmpDir, 'mcp_vision.xmind');
+      writeFileSync(
+        imgMapPath,
+        buildZipBuffer({
+          'content.json': JSON.stringify([
+            {
+              id: 's1',
+              class: 'sheet',
+              title: 'Paper Notes',
+              rootTopic: {
+                id: 'r1',
+                class: 'topic',
+                title: 'Transformer Paper',
+                children: {
+                  attached: [
+                    {
+                      id: 'fig1',
+                      class: 'topic',
+                      title: 'Figure 1 Architecture',
+                      image: { src: 'xap:resources/fig1.png', width: 420, height: 300 },
+                    },
+                  ],
+                },
+              },
+            },
+          ]),
+          'resources/fig1.png': TINY_PNG_BUF,
+        })
+      );
+      const visRes = await rpc('tools/call', {
+        name: 'extract_xmind_images',
+        arguments: { file_path: imgMapPath, include_vision_blocks: true },
+      });
+      assert.equal(visRes.result.isError, false);
+      assert.equal(visRes.result.content.length, 2, 'Expected 1 JSON metadata block + 1 MCP multimodal image block');
+      assert.equal(visRes.result.content[1].type, 'image');
+      assert.equal(visRes.result.content[1].mimeType, 'image/png');
+      assert.equal(visRes.result.content[1].data, TINY_PNG_B64);
     } finally {
       proc.stdin.end();
     }
@@ -394,13 +457,21 @@ tags:
     walkAudit(PLUGIN_ROOT);
   });
 
-  await test('9. Adversarial security: XSS href blocking, href deletion persistence, XML entity overflow & prototype pollution', () => {
+  await test('9. Adversarial security: XSS href blocking, vscode:// traversal blocking, XML entity overflow & prototype pollution', () => {
     // Scheme allowlist
     assert.equal(sanitizeHref('javascript:alert(1)'), '');
     assert.equal(sanitizeHref('DATA:text/html,<script>alert(1)</script>'), '');
     assert.equal(sanitizeHref('file:///etc/passwd'), '');
+    assert.equal(sanitizeHref('vscode://file/../etc/passwd:10'), '', 'vscode://file path traversal must be blocked');
+    assert.equal(sanitizeHref('vscode://malicious.extension/run?cmd=rm'), '', 'Non-file vscode:// authority must be blocked');
     assert.equal(sanitizeHref('https://antigravity.google/docs'), 'https://antigravity.google/docs');
     assert.equal(sanitizeHref('xmind:#topic_abc_123'), 'xmind:#topic_abc_123');
+    assert.equal(formatCodeJumpHref('/workspace/app/main.ts', 88, 4), 'vscode://file/workspace/app/main.ts:88:4');
+    assert.equal(sanitizeHref('vscode://file/workspace/app/main.ts:88:4'), 'vscode://file/workspace/app/main.ts:88:4');
+
+    // Resource path traversal blocking
+    assert.equal(sanitizeResourceSrc('xap:resources/../../etc/passwd'), '');
+    assert.equal(sanitizeResourceSrc('xap:resources/diagram_01.png'), 'xap:resources/diagram_01.png');
 
     // Out-of-range & surrogate numeric XML entities must never throw RangeError
     assert.doesNotThrow(() => unescapeXml('&#xFFFFFFFF; &#999999999; &#xD800; &#0; &amp;lt;'));
@@ -417,7 +488,7 @@ tags:
     const linkFile = join(tmpDir, 'href_delete.xmind');
     writeXmindFile(linkFile, [{ id: 's1', title: 'S1', rootTopic: { id: 'r1', title: 'Root', href: 'https://old.example.com' } }]);
     const wire = stripInternalTopicMeta(readXmindFile(linkFile).sheets[0].rootTopic);
-    delete wire.href; // User cleared URL in Inspector
+    delete wire.href;
     writeXmindFile(linkFile, [{ id: 's1', title: 'S1', rootTopic: wire }]);
     assert.equal(readXmindFile(linkFile).sheets[0].rootTopic.href, undefined, 'Deleted href must not resurrect');
   });
@@ -446,6 +517,243 @@ tags:
           `JavaScript syntax error in ${rel} inline script #${i}`
         );
       }
+    }
+  });
+
+  await test('12. v2.1 Subtree `move` (with cycle & root guards), `reorder`, `set_markers` & `set_href` code links', () => {
+    const sheets = [
+      {
+        id: 's1',
+        title: 'Arch',
+        rootTopic: {
+          id: 'root',
+          title: 'Platform',
+          children: [
+            {
+              id: 'legacy',
+              title: 'Legacy Monolith',
+              children: [
+                { id: 'auth', title: 'Auth Module', children: [{ id: 'jwt', title: 'JWT Verifier', children: [] }] },
+              ],
+            },
+            {
+              id: 'core',
+              title: 'Core Services',
+              children: [
+                { id: 'billing', title: 'Billing', children: [] },
+                { id: 'notify', title: 'Notifications', children: [] },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+
+    // Cycle guard: moving `auth` into its own child `jwt` must throw
+    assert.throws(
+      () => applyTopicOperations(sheets, [{ action: 'move', target_id: 'auth', new_parent_id: 'jwt' }]),
+      /own descendant/i
+    );
+    // Root guard: moving `root` must throw
+    assert.throws(
+      () => applyTopicOperations(sheets, [{ action: 'move', target_id: 'root', new_parent_id: 'core' }]),
+      /root\s*topic/i
+    );
+
+    // Move `auth` subtree into `Core Services` at index 0, then reorder `notify` ahead of `billing`, set markers & code link
+    applyTopicOperations(sheets, [
+      { action: 'move', target_path: 'Legacy Monolith > Auth Module', new_parent_path: 'Core Services', index: 0 },
+      { action: 'reorder', target_path: 'Core Services > Notifications', offset: -1 },
+      { action: 'set_markers', target_id: 'auth', markers: ['priority-1', 'task-half'] },
+      { action: 'set_href', target_id: 'jwt', code_file: '/workspace/src/security/jwt.ts', code_line: 64 },
+    ]);
+
+    assert.equal(sheets[0].rootTopic.children[0].children.length, 0, 'Auth moved out of Legacy Monolith');
+    assert.deepEqual(
+      sheets[0].rootTopic.children[1].children.map((c) => c.id),
+      ['auth', 'notify', 'billing'],
+      'Auth inserted at index 0 and Notifications reordered before Billing'
+    );
+    assert.deepEqual(sheets[0].rootTopic.children[1].children[0].markers, ['priority-1', 'task-half']);
+    assert.equal(sheets[0].rootTopic.children[1].children[0].children[0].href, 'vscode://file/workspace/src/security/jwt.ts:64');
+  });
+
+  await test('13. v2.1 Cross-branch `relationships`, `boundaries`, `summaries` (JSON + XML) & orphan cleanup on delete', () => {
+    const relFile = join(tmpDir, 'rich_structure.xmind');
+    const sheets = [
+      {
+        id: 's1',
+        title: 'Microservices',
+        relationships: [],
+        rootTopic: {
+          id: 'r1',
+          title: 'Order System',
+          children: [
+            { id: 'gw', title: 'API Gateway', children: [] },
+            { id: 'ord', title: 'Order Service', children: [] },
+            { id: 'inv', title: 'Inventory Service', children: [] },
+          ],
+        },
+      },
+    ];
+
+    applyTopicOperations(sheets, [
+      { action: 'add_relationship', source_path: 'API Gateway', target_path: 'Order Service', title: 'routes POST /orders' },
+      { action: 'add_relationship', source_id: 'ord', target_id: 'inv', title: 'reserves stock' },
+      { action: 'add_boundary', target_id: 'r1', start_index: 1, end_index: 2, title: 'Transactional Zone' },
+      { action: 'add_summary', target_id: 'r1', start_index: 1, end_index: 2, title: '2PC Saga Managed' },
+    ]);
+
+    writeXmindFile(relFile, sheets);
+    const parsed = readXmindFile(relFile);
+    assert.equal(parsed.sheets[0].relationships.length, 2);
+    assert.equal(parsed.sheets[0].relationships[0].title, 'routes POST /orders');
+    assert.equal(parsed.sheets[0].rootTopic.boundaries[0].title, 'Transactional Zone');
+    assert.equal(parsed.sheets[0].rootTopic.boundaries[0].range, '(1,2)');
+    assert.equal(parsed.sheets[0].rootTopic.summaries[0].title, '2PC Saga Managed');
+
+    const analysis = analyzeSheetsStructure(parsed.sheets, 'en');
+    assert.equal(analysis.stats.relationships_count, 2);
+
+    // Also verify XML-only fallback parses <relationships>, <boundaries>, and <summaries>
+    const rawZip = readZipEntries(readFileSync(relFile));
+    const xmlOnlyFile = join(tmpDir, 'rich_xml_only.xmind');
+    writeFileSync(xmlOnlyFile, buildZipBuffer({ 'content.xml': rawZip.get('content.xml') }));
+    const xmlParsed = readXmindFile(xmlOnlyFile);
+    assert.equal(xmlParsed.sourceFormat, 'xml');
+    assert.equal(xmlParsed.sheets[0].relationships.length, 2);
+    assert.equal(xmlParsed.sheets[0].rootTopic.boundaries[0].title, 'Transactional Zone');
+    assert.equal(xmlParsed.sheets[0].rootTopic.summaries[0].title, '2PC Saga Managed');
+
+    // Deleting `Inventory Service` must automatically clean up dangling `ord -> inv` relationship
+    applyTopicOperations(parsed.sheets, [{ action: 'delete', target_id: 'inv' }]);
+    assert.equal(parsed.sheets[0].relationships.length, 1);
+    assert.equal(parsed.sheets[0].relationships[0].end2Id, 'ord');
+  });
+
+  await test('14. v2.1 Pure-Node `.xlsx` Excel exporter (`hierarchy` & smart `testcase` QA modes)', () => {
+    const qaSheets = [
+      {
+        id: 's1',
+        title: '支付中心测试',
+        rootTopic: {
+          id: 'r',
+          title: '支付中心 V2',
+          children: [
+            {
+              id: 'm1',
+              title: '优惠券结算',
+              children: [
+                {
+                  id: 'sc1',
+                  title: '并发与幂等防重',
+                  children: [
+                    {
+                      id: 'tc1',
+                      title: '同一订单双端并发点击支付仅扣款一次',
+                      markers: ['priority-1'],
+                      notes: '核心资损防线',
+                      children: [
+                        { id: 'p1', title: '前置条件：用户持有满 100-20 优惠券且余额充足' },
+                        { id: 'st1', title: '操作步骤：1. App 与 Web 同时提交支付请求' },
+                        { id: 'ex1', title: '预期结果：仅一端支付成功，另一端返回幂等提示，优惠券不重复核销' },
+                      ],
+                    },
+                    {
+                      id: 'tc2',
+                      title: '过期优惠券提交结算被拦截',
+                      markers: ['priority-2'],
+                      children: [
+                        { id: 'p2', title: '前置条件：优惠券已过有效期 1 秒' },
+                        { id: 'st2', title: '操作步骤：点击确认下单' },
+                        { id: 'ex2', title: '预期结果：返回 400 错误码并刷新可用券列表' },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+
+    const tcBuf = exportSheetsToXlsxBuffer(qaSheets, { mode: 'testcase', lang: 'zh' });
+    const tcZip = readZipEntries(tcBuf);
+    assert.equal(tcZip.has('[Content_Types].xml'), true);
+    assert.equal(tcZip.has('xl/styles.xml'), true);
+    const sheet1Xml = tcZip.get('xl/worksheets/sheet1.xml').toString('utf8');
+    assert.match(sheet1Xml, /TC-001/);
+    assert.match(sheet1Xml, /TC-002/);
+    assert.match(sheet1Xml, /P0/);
+    assert.match(sheet1Xml, /P1/);
+    assert.match(sheet1Xml, /仅一端支付成功/);
+
+    const tcXlsxPath = join(tmpDir, 'qa_out.xlsx');
+    writeFileSync(tcXlsxPath, tcBuf);
+    const reimported = convertFileToSheets(tcXlsxPath);
+    assert.equal(reimported.length, 1);
+    assert.ok(reimported[0].rootTopic.children.length >= 2);
+
+    const hierBuf = exportSheetsToXlsxBuffer(qaSheets, { mode: 'hierarchy', lang: 'en' });
+    const hierSheet1 = readZipEntries(hierBuf).get('xl/worksheets/sheet1.xml').toString('utf8');
+    assert.match(hierSheet1, /Level 1/);
+    assert.match(hierSheet1, /Markers|Priority/i);
+  });
+
+  await test('15. v2.1 Embedded `.xmind` image extraction (`extractXmindImages` & `getXmindRasterThumbnails`)', () => {
+    const imgXmind = join(tmpDir, 'with_images.xmind');
+    writeFileSync(
+      imgXmind,
+      buildZipBuffer({
+        'content.json': JSON.stringify([
+          {
+            id: 's1',
+            class: 'sheet',
+            title: 'Research Map',
+            rootTopic: {
+              id: 'r1',
+              class: 'topic',
+              title: 'VLM Survey',
+              children: {
+                attached: [
+                  {
+                    id: 'n1',
+                    class: 'topic',
+                    title: 'Ablation Table Screenshot',
+                    image: { src: 'xap:resources/ablation.png', width: 800, height: 450 },
+                  },
+                ],
+              },
+            },
+          },
+        ]),
+        'resources/ablation.png': TINY_PNG_BUF,
+      })
+    );
+
+    const outImgDir = join(tmpDir, 'extracted_imgs');
+    const extracted = extractXmindImages(imgXmind, { outputDir: outImgDir, includeBase64: true });
+    assert.equal(extracted.total_images, 1);
+    assert.equal(extracted.images[0].mime_type, 'image/png');
+    assert.equal(extracted.images[0].referenced_by[0].topic_path, 'VLM Survey > Ablation Table Screenshot');
+    assert.equal(extracted.images[0].referenced_by[0].width, 800);
+    assert.equal(extracted.images[0].base64_data, TINY_PNG_B64);
+    assert.equal(existsSync(extracted.images[0].extracted_path), true);
+
+    const thumbs = getXmindRasterThumbnails(imgXmind);
+    assert.equal(thumbs['xap:resources/ablation.png'], `data:image/png;base64,${TINY_PNG_B64}`);
+  });
+
+  await test('16. Domain Skills & Core Skill YAML frontmatter and sidecar:// pill compliance audit', () => {
+    const expectedSkills = ['xmind', 'xmind-codebase-architect', 'xmind-qa-testcases', 'xmind-paper-synthesis'];
+    for (const sk of expectedSkills) {
+      const p = join(PLUGIN_ROOT, 'skills', sk, 'SKILL.md');
+      assert.equal(existsSync(p), true, `Missing skill file: ${p}`);
+      const content = readFileSync(p, 'utf8');
+      assert.match(content, new RegExp(`^---\\nname:\\s*${sk}\\n`, 'm'));
+      assert.match(content, /^description:\s*\S+/m);
+      assert.ok(content.includes('sidecar://xmind/xmind_viewer/ui.html'), `${sk}/SKILL.md must reference sidecar://xmind/xmind_viewer/ui.html`);
     }
   });
 
