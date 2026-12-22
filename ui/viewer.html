@@ -2762,7 +2762,9 @@ container holding the app. Specify either width or maxWidth, and either height o
         }),
       });
       const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || T().toastSaveFail);
+      if (!res.ok || data.error || data.status === 'error') {
+        throw new Error(data.message || data.error || T().toastSaveFail);
+      }
       state.revision = data.revision;
       if (typeof data.file_mtime === 'number') state.fileMtime = data.file_mtime;
       state.filePath = data.file_path;

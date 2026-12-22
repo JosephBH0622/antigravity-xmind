@@ -98,7 +98,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity plugin manifest (v2.2.0) & suggested prompts
+├── plugin.json                        # Antigravity plugin manifest (v2.2.1) & suggested prompts
 ├── mcp_config.json                    # Zero-dependency Node STDIO MCP configuration
 ├── assets/                            # Theme-adaptive vector mark, hero & UI diagrams
 │   ├── logo.svg
@@ -128,7 +128,8 @@ xmind/
 │   ├── xmind-paper-synthesis/SKILL.md # Academic literature synthesis & full-duplex figure embedding
 │   └── xmind-incident-rca/SKILL.md    # 5-Whys Fishbone root-cause analysis & incident timelines
 └── test/
-    └── run_tests.mjs                  # 23-suite regression & adversarial security harness
+    ├── run_tests.mjs                  # 25 regression and security test suites
+    └── image_resources.mjs            # Image preservation checks for MCP and the optional standalone CLI
 ```
 
 </details>
@@ -170,6 +171,8 @@ xmind/
 | `export_xmind` | 13-Format Exporter | Exports `.xmind` to `markdown`, `mermaid`, `json`, `opml`, `mm`, `canvas`, `tasks_md`, `xlsx`, `testcase_xlsx`, `metersphere_xlsx`, `tapd_xlsx`, `zentao_csv`, or `testlink_xml`. |
 | `list_xmind_files` | Workspace Discovery | Symlink-loop-safe, depth-bounded `.xmind` scanner with substring pattern filtering across workspace folders. |
 | `translate_xmind_titles` | Multilingual Translation | Concurrent worker-pool translation of all topic titles across sheets into `target_lang`, preserving all styles, images, and metadata. |
+
+Copies and translations retain embedded images from the source map. Visual diffs use the target map, or the working copy for Git comparisons. If an image is already missing, saving stops before overwriting the output. Use `attach_image` to supply the original file or `remove_image` to clear the broken reference.
 
 <details>
 <summary><b>🧪 Example: Surgical <code>update_mind_map</code> Move, Code-Link, Marker & Relationship Patch</b></summary>
@@ -228,7 +231,7 @@ xmind/
 
 ## 🛡️ Security Hardening & CI Verification
 
-Every parser, exporter, and UI bridge is hardened against malformed inputs and verified across **23 regression & adversarial test suites** on **Ubuntu, macOS, and Windows** via GitHub Actions:
+GitHub Actions runs **25 regression and security test suites** on Ubuntu, macOS, and Windows. The image tests check that copies, translations, and visual diffs retain the original image bytes. Translation tests run offline.
 
 - **Archive Integrity, Magic-Byte Image Verification & Resource Guards**: IEEE 802.3 CRC-32 verification, PNG/JPEG/GIF/WebP binary magic-byte validation (blocking spoofed non-image files and raw SVGs from `image_path` ingestion), zip-slip path traversal rejection, zip-bomb caps, ReDoS regex guards, and prototype-pollution defense.
 - **XSS & URI Allowlisting**: Strict `sanitizeHref` validation (`http:`, `https:`, `mailto:`, internal `xmind:#topicId`, and traversal-checked `vscode://file/<abs_path>:<line>` IDE jump links), blocking `javascript:`, `data:`, and raw `file:` schemes across HTML and SVG exports.
@@ -237,6 +240,8 @@ Every parser, exporter, and UI bridge is hardened against malformed inputs and v
 ```bash
 node test/run_tests.mjs
 ```
+
+To also test the standalone skill, set `XMIND_SKILL_DIR` to the unzipped directory containing `SKILL.md` before running the same command.
 
 ---
 

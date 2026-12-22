@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.2.0).
+ * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.2.1).
  *
  * Implements MCP JSON-RPC 2.0 over STDIO (compatible with protocol revisions 2024-11-05 through 2026-07-28),
  * exposing 12 model tools, 5 MCP-App-only UI tools, and the `ui://xmind/viewer.html` MCP App resource.
@@ -39,7 +39,7 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolvePath(__dirname, '..');
-const PLUGIN_VERSION = '2.2.0';
+const PLUGIN_VERSION = '2.2.1';
 const APP_URI = 'ui://xmind/viewer.html';
 const MAX_STDIO_FRAME_BYTES = 32 * 1024 * 1024;
 const WIN_RESERVED_NAMES = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
@@ -874,9 +874,9 @@ async function handleToolCall(name, args = {}) {
       const srcPath = resolveUserFilePath(args.file_path);
       const outPath = args.output_path ? resolveOutputXmindPath(args.output_path) : srcPath;
       const ops = typeof args.operations_json === 'string' ? JSON.parse(args.operations_json) : args.operations_json;
-      const { sheets } = readXmindFile(srcPath);
+      const { sheets, archiveEntries } = readXmindFile(srcPath, { retainArchive: true });
       const applied = applyTopicOperations(sheets, ops, Number(args.sheet_index) || 0);
-      const stats = writeXmindFile(outPath, sheets);
+      const stats = writeXmindFile(outPath, sheets, { archiveEntries });
       store.recordFile(outPath);
       return textToolResult({
         status: 'success',
@@ -931,50 +931,44 @@ async function handleToolCall(name, args = {}) {
 
     if (name === 'diff_mind_maps') {
       let baseSheets;
-      let targetSheets;
       let baseLabel;
-      let targetLabel;
+      if (!args.git_ref && !args.target_file_path) {
+        throw new Error('diff_mind_maps requires either `target_file_path` or `git_ref`.');
+      }
+      const targetPath = resolveUserFilePath(args.target_file_path || args.base_file_path);
 
       if (args.git_ref) {
         const gitRef = String(args.git_ref).trim();
         if (!/^[A-Za-z0-9._/~^-]+$/.test(gitRef) || gitRef.startsWith('-')) {
           throw new Error(`Invalid git_ref "${gitRef}".`);
         }
-        const workingPath = resolveUserFilePath(args.target_file_path || args.base_file_path);
-        const repoRoot = execFileSync('git', ['-C', dirname(workingPath), 'rev-parse', '--show-toplevel'], {
+        const repoRoot = execFileSync('git', ['-C', dirname(targetPath), 'rev-parse', '--show-toplevel'], {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
         }).trim();
-        const relPosix = relativePath(repoRoot, workingPath).replace(/\\/g, '/');
+        const relPosix = relativePath(repoRoot, targetPath).replace(/\\/g, '/');
         const gitBuf = execFileSync('git', ['-C', repoRoot, 'show', `${gitRef}:${relPosix}`], {
           maxBuffer: 100 * 1024 * 1024,
           stdio: ['ignore', 'pipe', 'pipe'],
         });
         const tmpGitDir = mkdtempSync(join(tmpdir(), 'xmind-git-diff-'));
-        const tmpGitFile = join(tmpGitDir, basename(workingPath));
+        const tmpGitFile = join(tmpGitDir, basename(targetPath));
         try {
           writeFileSync(tmpGitFile, gitBuf);
           baseSheets = readXmindFile(tmpGitFile).sheets;
         } finally {
           rmSync(tmpGitDir, { recursive: true, force: true });
         }
-        targetSheets = readXmindFile(workingPath).sheets;
         baseLabel = `${gitRef}:${relPosix}`;
-        targetLabel = workingPath;
       } else {
-        if (!args.target_file_path) {
-          throw new Error('diff_mind_maps requires either `target_file_path` or `git_ref`.');
-        }
-        const basePath = resolveUserFilePath(args.base_file_path);
-        const targetPath = resolveUserFilePath(args.target_file_path);
-        baseSheets = readXmindFile(basePath).sheets;
-        targetSheets = readXmindFile(targetPath).sheets;
-        baseLabel = basePath;
-        targetLabel = targetPath;
+        baseLabel = resolveUserFilePath(args.base_file_path);
+        baseSheets = readXmindFile(baseLabel).sheets;
       }
 
       const wantVisualFile = Boolean(args.output_diff_path && String(args.output_diff_path).trim());
-      const diffReport = diffSheets(baseSheets, targetSheets, {
+      // Visual reviews annotate the target, including the working copy for Git diffs.
+      const target = readXmindFile(targetPath, { retainArchive: wantVisualFile });
+      const diffReport = diffSheets(baseSheets, target.sheets, {
         lang: args.lang || 'auto',
         buildDiffSheets: wantVisualFile,
       });
@@ -982,7 +976,7 @@ async function handleToolCall(name, args = {}) {
       let savedDiffPath = null;
       if (wantVisualFile && Array.isArray(diffReport.diff_sheets)) {
         savedDiffPath = resolveOutputXmindPath(args.output_diff_path, 'diff_review');
-        writeXmindFile(savedDiffPath, diffReport.diff_sheets);
+        writeXmindFile(savedDiffPath, diffReport.diff_sheets, { archiveEntries: target.archiveEntries });
         store.recordFile(savedDiffPath);
       }
 
@@ -991,7 +985,7 @@ async function handleToolCall(name, args = {}) {
         status: 'success',
         data: {
           base: baseLabel,
-          target: targetLabel,
+          target: targetPath,
           ...cleanReport,
           ...(savedDiffPath
             ? {
@@ -1185,9 +1179,9 @@ async function handleToolCall(name, args = {}) {
       if (existsSync(outPath) && !args.overwrite) {
         throw new Error(`Target file already exists: ${outPath}. Pass overwrite=true to replace it.`);
       }
-      const { sheets } = readXmindFile(srcPath);
+      const { sheets, archiveEntries } = readXmindFile(srcPath, { retainArchive: true });
       const trStats = await translateSheetsConcurrently(sheets, targetLang, 6);
-      const stats = writeXmindFile(outPath, sheets);
+      const stats = writeXmindFile(outPath, sheets, { archiveEntries });
       store.recordFile(outPath);
       return textToolResult({
         status: 'success',

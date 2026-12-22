@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.2.1] - 2026-12-22
+
+### Fixed
+- Updates saved to a new file and translated maps now retain embedded images and attachments from the source archive. Visual diffs use the target map, including the working copy for Git comparisons. Existing output files cannot supply stale images.
+- Saving stops before overwriting a file if a topic still references a missing image. Reattach or remove the missing image before retrying.
+
+### Tests
+- Added offline MCP and standalone CLI coverage for image copies, translations, and review maps, plus checks for legacy XML, shared images, and failed saves.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added

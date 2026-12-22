@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Comprehensive 23-suite zero-dependency regression, interoperability & adversarial security test harness
- * for Antigravity Xmind Plugin v2.2.0.
+ * @fileoverview Comprehensive 25-suite zero-dependency regression, interoperability & adversarial security test harness
+ * for Antigravity Xmind Plugin v2.2.1.
  */
 
 import assert from 'node:assert/strict';
@@ -53,6 +53,7 @@ import {
   unescapeXml,
   writeXmindFile,
 } from '../lib/xmind_codec.mjs';
+import { checkImageCopies, checkImageIntegrity } from './image_resources.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolvePath(__dirname, '..');
@@ -69,8 +70,66 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
+async function withMcp(run, { mockTranslation = false } = {}) {
+  // Only the translation suite needs a deterministic, offline response.
+  const mock = `
+    globalThis.fetch = async url => {
+      const title = new URL(url).searchParams.get('q');
+      return Response.json([[[title === 'Before' ? 'Translated' : title]]]);
+    };
+  `;
+  const proc = spawn(
+    process.execPath,
+    [
+      ...(mockTranslation ? ['--import', 'data:text/javascript,' + encodeURIComponent(mock)] : []),
+      join(PLUGIN_ROOT, 'bin', 'mcp_server.mjs'),
+      `--data-dir=${join(tmpDir, 'data')}`, `--default-output-dir=${tmpDir}`,
+    ],
+    { stdio: ['pipe', 'pipe', 'pipe'] }
+  );
+
+  const pending = new Map();
+  let buf = '';
+  proc.stdout.setEncoding('utf8');
+  proc.stdout.on('data', (chunk) => {
+    buf += chunk;
+    let idx;
+    while ((idx = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (pending.has(msg.id)) {
+        pending.get(msg.id)(msg);
+        pending.delete(msg.id);
+      }
+    }
+  });
+
+  let seq = 1;
+  const rpc = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const id = seq++;
+      const timer = setTimeout(() => reject(new Error(`Timeout on ${method}`)), 8000);
+      pending.set(id, (res) => {
+        clearTimeout(timer);
+        resolve(res);
+      });
+      proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+
+  try {
+    const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
+    assert.equal(init.result.serverInfo.version, JSON.parse(readFileSync(join(PLUGIN_ROOT, 'plugin.json'), 'utf8')).version);
+    proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    await run(rpc);
+  } finally {
+    proc.stdin.end();
+  }
+}
+
 try {
-  console.log('Running Antigravity Xmind Plugin v2.2.0 Regression & Adversarial Test Suite (23 Suites)...\n');
+  console.log('Running Antigravity Xmind Plugin v2.2.1 Regression & Adversarial Test Suite...\n');
 
   await test('1. Bilingual (EN + 中文) multi-sheet round-trip with notes, labels, markers & href', () => {
     const file = join(tmpDir, 'bilingual.xmind');
@@ -325,51 +384,11 @@ tags:
     assert.equal(store.resolveTargetFile({ conversationId: 'conv-B' }), fileB, 'conv-B must see fileB');
   });
 
-  await test('7. End-to-end MCP STDIO server v2.2.0 integration (12 tools, subtree zoom, search, diff & multimodal vision)', async () => {
-    const proc = spawn(
-      process.execPath,
-      [join(PLUGIN_ROOT, 'bin', 'mcp_server.mjs'), `--data-dir=${join(tmpDir, 'data')}`, `--default-output-dir=${tmpDir}`],
-      { stdio: ['pipe', 'pipe', 'pipe'] }
-    );
-
-    const pending = new Map();
-    let buf = '';
-    proc.stdout.setEncoding('utf8');
-    proc.stdout.on('data', (chunk) => {
-      buf += chunk;
-      let idx;
-      while ((idx = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, idx).trim();
-        buf = buf.slice(idx + 1);
-        if (!line) continue;
-        const msg = JSON.parse(line);
-        if (pending.has(msg.id)) {
-          pending.get(msg.id)(msg);
-          pending.delete(msg.id);
-        }
-      }
-    });
-
-    let seq = 1;
-    const rpc = (method, params = {}) =>
-      new Promise((resolve, reject) => {
-        const id = seq++;
-        const timer = setTimeout(() => reject(new Error(`Timeout on ${method}`)), 8000);
-        pending.set(id, (res) => {
-          clearTimeout(timer);
-          resolve(res);
-        });
-        proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-      });
-
-    try {
-      const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
-      assert.equal(init.result.serverInfo.version, '2.2.0');
-      proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
-
+  await test('7. End-to-end MCP STDIO server v2.2.1 integration (12 tools, subtree zoom, search, diff & multimodal vision)', async () => {
+    await withMcp(async (rpc) => {
       const listed = await rpc('tools/list', {});
       const publicTools = listed.result.tools.filter((t) => !t.name.startsWith('app_'));
-      assert.equal(publicTools.length, 12, 'Expected 12 public MCP tools in v2.2.0');
+      assert.equal(publicTools.length, 12, 'Expected 12 public MCP tools');
 
       const diskPng = join(tmpDir, 'arch_embed.png');
       writeFileSync(diskPng, TINY_PNG_BUF);
@@ -476,9 +495,7 @@ tags:
       });
       assert.equal(metaOnlyRes.result.isError, false);
       assert.equal(metaOnlyRes.result.content.length, 1, 'include_vision_blocks=false must omit image blocks');
-    } finally {
-      proc.stdin.end();
-    }
+    });
   });
 
   await test('8. Portability audit: zero hardcoded user home paths across plugin files', () => {
@@ -1113,6 +1130,18 @@ tags:
     assert.equal(sheets.length, 1);
     assert.throws(() => applyTopicOperations(sheets, [{ action: 'delete_sheet', target_sheet_index: 0 }]), /last|at least one|cannot delete/i);
   });
+
+  await test('24. Preserve embedded images on MCP Save As, translation, visual diff and Git HEAD diff', () =>
+    withMcp((rpc) => checkImageCopies(join(tmpDir, 'mcp-images'), TINY_PNG_BUF, { rpc }), { mockTranslation: true }));
+
+  await test('25. Legacy image snapshot, mixed edits and missing-resource protection', () =>
+    checkImageIntegrity(join(tmpDir, 'image-integrity'), TINY_PNG_BUF));
+
+  if (process.env.XMIND_SKILL_DIR) {
+    const cli = resolvePath(process.env.XMIND_SKILL_DIR, 'scripts', 'xmind_cli.mjs');
+    await test('Standalone skill: preserve images on CLI update, translate and diff', () =>
+      checkImageCopies(join(tmpDir, 'cli-images'), TINY_PNG_BUF, { cli }));
+  }
 
   console.log(`\nAll ${passed} regression, interoperability & adversarial security test suites passed!`);
 } finally {

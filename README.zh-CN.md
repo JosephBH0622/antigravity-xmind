@@ -98,7 +98,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.2.0）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.2.1）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── assets/                            # 深浅色自适应矢量图标、头图、特性卡片与架构图
 │   ├── logo.svg
@@ -128,7 +128,8 @@ xmind/
 │   ├── xmind-paper-synthesis/SKILL.md # 学术论文精读、多文献流派综述与多模态配图读写技能
 │   └── xmind-incident-rca/SKILL.md    # 线上故障复盘、5-Whys 鱼骨根因分析与时间轴回溯技能
 └── test/
-    └── run_tests.mjs                  # 覆盖 23 大测试套件的回归与安全对抗测试集
+    ├── run_tests.mjs                  # 25 组回归与安全测试
+    └── image_resources.mjs            # MCP 与独立 CLI 的图片资源回归测试
 ```
 
 </details>
@@ -170,6 +171,8 @@ xmind/
 | `export_xmind` | 13&nbsp;格&#8288;式&#8288;逆&#8288;向&#8288;导&#8288;出 | 导出为 `markdown`、`mermaid`、`json`、`opml`、`mm`、`canvas`、`tasks_md`、`xlsx`、`testcase_xlsx`、`metersphere_xlsx`、`tapd_xlsx`、`zentao_csv` 或 `testlink_xml`。 |
 | `list_xmind_files` | 工&#8288;作&#8288;区&#8288;导&#8288;图&#8288;检&#8288;索 | 防符号链接死循环、深度可控的 `.xmind` 目录扫描器，支持按文件名关键字快速过滤。 |
 | `translate_xmind_titles` | 多&#8288;语&#8288;言&#8288;并&#8288;发&#8288;翻&#8288;译 | 6 协程并发翻译整张 `.xmind` 所有画布节点标题至目标语言，无损保留全部图片、布局、主题与元数据。 |
+
+另存和翻译会保留源导图的内嵌图片。差异评审图使用目标导图中的图片，Git 对比时使用工作区版本。如果源文件里已经缺图，插件会在覆盖目标文件前停止保存。可用 `attach_image` 重新附上原图，或用 `remove_image` 移除失效引用。
 
 <details>
 <summary><b>🧪 进阶示例：<code>update_mind_map</code> 子树跨分支迁移、源码行号绑定、优先级标记与虚线关联</b></summary>
@@ -228,7 +231,7 @@ xmind/
 
 ## 🛡️ 安全加固与持续集成验证
 
-核心编解码器、多模态图片管线、结构化 Diff 引擎与侧边栏前端通过 **23 大回归与安全对抗测试套件**，并在 GitHub Actions 的 **Ubuntu、macOS、Windows** 三大系统矩阵上持续验证：
+GitHub Actions 在 Ubuntu、macOS 和 Windows 上运行 25 组回归与安全测试。图片测试逐字节核对另存、翻译和差异评审图中的图片。翻译测试离线运行。
 
 - **归档完整性、魔数图片校验与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、PNG/JPEG/GIF/WebP 二进制文件头魔数强校验（拦截伪装敏感文件与裸 SVG 脚本写入 `resources/*`）、路径穿越拦截、压缩炸弹上限保护、正则 ReDoS 防护以及原型链污染防护。
 - **XSS 与超链接白名单过滤**：严格执行 `sanitizeHref` 协议白名单（允许 `http:`、`https:`、`mailto:`、导图内跨画布 `xmind:#topicId` 以及防目录穿越的 `vscode://file/<abs_path>:<line>` 源码跳转链接），彻底阻断 `javascript:`、`data:` 与裸 `file:` 注入。
@@ -237,6 +240,8 @@ xmind/
 ```bash
 node test/run_tests.mjs
 ```
+
+如需同时测试独立技能包，请先将环境变量 `XMIND_SKILL_DIR` 设为解压后含有 `SKILL.md` 的目录，再运行同一条命令。
 
 ---
 
