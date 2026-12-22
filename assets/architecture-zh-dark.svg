@@ -16,56 +16,59 @@
   <rect x="2" y="2" width="1076" height="300" rx="18" fill="#12141C" stroke="#2A2E3D" stroke-width="1.4"/>
   <rect x="4" y="4" width="1072" height="296" rx="16" fill="url(#archGrid)"/>
   <text x="34" y="28" fill="#64748B" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8">零依赖端到端协同架构</text>
-  <path d="M 188 84 V 52 H 922 V 80" stroke="#FF5F38" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrCoral)"/>
+  <path d="M 180 84 V 52 H 956 V 80" stroke="#FF5F38" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrCoral)"/>
   <rect x="388.7" y="40" width="302.6" height="23" rx="11.5" fill="#2B1B1B" stroke="#6B2D24"/>
   <text x="540" y="55.2" text-anchor="middle" fill="#FF8B6E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="10.8" font-weight="600">点击对话内 sidecar:// 胶囊直接唤醒右侧边栏对应导图</text>
-  <path d="M 922 220 V 258 H 140 V 224" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrViolet)"/>
+  <path d="M 956 220 V 258 H 132 V 224" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrViolet)"/>
   <rect x="368.1" y="246" width="343.7" height="23" rx="11.5" fill="#211B34" stroke="#4C357D"/>
   <text x="540" y="261.2" text-anchor="middle" fill="#C4B5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="10.8" font-weight="600">画布选中分支 →『引用到对话』或『AI 扩展节点』双向闭环协同</text>
-  <line x1="250" y1="152.0" x2="292" y2="152.0" stroke="#64748B" stroke-width="1.6" marker-start="url(#arrMuted)" marker-end="url(#arrMuted)"/>
-  <text x="272.0" y="143.0" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8" font-weight="600">STDIO 通信</text>
-  <line x1="514" y1="152.0" x2="556" y2="152.0" stroke="#64748B" stroke-width="1.6" marker-start="url(#arrMuted)" marker-end="url(#arrMuted)"/>
-  <text x="536.0" y="143.0" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8" font-weight="600">调用核心库</text>
-  <line x1="778" y1="152.0" x2="820" y2="152.0" stroke="#64748B" stroke-width="1.6" marker-start="url(#arrMuted)" marker-end="url(#arrMuted)"/>
-  <text x="800.0" y="143.0" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8" font-weight="600">状态与热监听</text>
-  <rect x="34" y="84" width="212" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
-  <rect x="48" y="97" width="184" height="40" rx="8" fill="#2B1B1B" stroke="#6B2D24"/>
-  <text x="140.0" y="114" text-anchor="middle" fill="#FF8B6E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">Antigravity 对话端</text>
-  <text x="140.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">智能体与双语规则层</text>
-  <circle cx="56" cy="156.5" r="2.5" fill="#FF5F38"/>
-  <text x="66" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">自然语言 / 工具调用</text>
-  <circle cx="56" cy="177.5" r="2.5" fill="#FF5F38"/>
-  <text x="66" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">自动输出 sidecar:// 胶囊</text>
-  <circle cx="56" cy="198.5" r="2.5" fill="#FF5F38"/>
-  <text x="66" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">接收节点引用与扩写</text>
-  <rect x="298" y="84" width="212" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
-  <rect x="312" y="97" width="184" height="40" rx="8" fill="#152238" stroke="#264673"/>
-  <text x="404.0" y="114" text-anchor="middle" fill="#93C5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">xmind_mcp 服务端</text>
-  <text x="404.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">STDIO JSON-RPC 2.0</text>
-  <circle cx="320" cy="156.5" r="2.5" fill="#2563EB"/>
-  <text x="330" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">9 项核心导图工具</text>
-  <circle cx="320" cy="177.5" r="2.5" fill="#2563EB"/>
-  <text x="330" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">4 项前端桥接接口</text>
-  <circle cx="320" cy="198.5" r="2.5" fill="#2563EB"/>
-  <text x="330" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">纯 Node 零第三方依赖</text>
-  <rect x="562" y="84" width="212" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
-  <rect x="576" y="97" width="184" height="40" rx="8" fill="#122923" stroke="#1E5947"/>
-  <text x="668.0" y="114" text-anchor="middle" fill="#6EE7B7" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">核心引擎层 (lib/)</text>
-  <text x="668.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">编解码 · 转换 · 状态库</text>
-  <circle cx="584" cy="156.5" r="2.5" fill="#10B981"/>
-  <text x="594" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">ZIP CRC-32 与原子落盘</text>
-  <circle cx="584" cy="177.5" r="2.5" fill="#10B981"/>
-  <text x="594" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">兼容 JSON 与 Xmind 8</text>
-  <circle cx="584" cy="198.5" r="2.5" fill="#10B981"/>
-  <text x="594" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">7 种文档格式互转</text>
-  <rect x="826" y="84" width="212" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
-  <rect x="840" y="97" width="184" height="40" rx="8" fill="#211B34" stroke="#4C357D"/>
-  <text x="932.0" y="114" text-anchor="middle" fill="#C4B5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">Xmind 侧边栏画布</text>
-  <text x="932.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">右侧边栏 · 全屏工作台</text>
-  <circle cx="848" cy="156.5" r="2.5" fill="#7C3AED"/>
-  <text x="858" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">EN / 中文 原位画布编辑</text>
-  <circle cx="848" cy="177.5" r="2.5" fill="#7C3AED"/>
-  <text x="858" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">按对话 ID 独立记忆</text>
-  <circle cx="848" cy="198.5" r="2.5" fill="#7C3AED"/>
-  <text x="858" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">mtime 磁盘实时热同步</text>
+  <line x1="227" y1="152.0" x2="298" y2="152.0" stroke="#64748B" stroke-width="1.6" marker-start="url(#arrMuted)" marker-end="url(#arrMuted)"/>
+  <rect x="239.5" y="129.0" width="47.0" height="17" rx="4.5" fill="#161922" stroke="#2A2E3D" stroke-width="0.9"/>
+  <text x="263.0" y="140.8" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.6" font-weight="600">STDIO</text>
+  <line x1="505" y1="152.0" x2="576" y2="152.0" stroke="#64748B" stroke-width="1.6" marker-start="url(#arrMuted)" marker-end="url(#arrMuted)"/>
+  <rect x="517.5" y="129.0" width="46.9" height="17" rx="4.5" fill="#161922" stroke="#2A2E3D" stroke-width="0.9"/>
+  <text x="541.0" y="140.8" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.6" font-weight="600">核心库</text>
+  <line x1="783" y1="152.0" x2="854" y2="152.0" stroke="#64748B" stroke-width="1.6" marker-start="url(#arrMuted)" marker-end="url(#arrMuted)"/>
+  <rect x="795.5" y="129.0" width="46.9" height="17" rx="4.5" fill="#161922" stroke="#2A2E3D" stroke-width="0.9"/>
+  <text x="819.0" y="140.8" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.6" font-weight="600">热同步</text>
+  <rect x="26" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
+  <rect x="40" y="97" width="168" height="40" rx="8" fill="#2B1B1B" stroke="#6B2D24"/>
+  <text x="124.0" y="114" text-anchor="middle" fill="#FF8B6E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">Antigravity 对话端</text>
+  <text x="124.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">智能体与双语规则层</text>
+  <circle cx="48" cy="156.5" r="2.5" fill="#FF5F38"/>
+  <text x="58" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">自然语言 / 工具调用</text>
+  <circle cx="48" cy="177.5" r="2.5" fill="#FF5F38"/>
+  <text x="58" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">输出 sidecar:// 胶囊</text>
+  <circle cx="48" cy="198.5" r="2.5" fill="#FF5F38"/>
+  <text x="58" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">接收引用与节点扩写</text>
+  <rect x="304" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
+  <rect x="318" y="97" width="168" height="40" rx="8" fill="#152238" stroke="#264673"/>
+  <text x="402.0" y="114" text-anchor="middle" fill="#93C5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">xmind_mcp 服务端</text>
+  <text x="402.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">STDIO JSON-RPC 2.0</text>
+  <circle cx="326" cy="156.5" r="2.5" fill="#2563EB"/>
+  <text x="336" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">9 项核心导图工具</text>
+  <circle cx="326" cy="177.5" r="2.5" fill="#2563EB"/>
+  <text x="336" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">4 项前端桥接接口</text>
+  <circle cx="326" cy="198.5" r="2.5" fill="#2563EB"/>
+  <text x="336" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">纯 Node 零外部依赖</text>
+  <rect x="582" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
+  <rect x="596" y="97" width="168" height="40" rx="8" fill="#122923" stroke="#1E5947"/>
+  <text x="680.0" y="114" text-anchor="middle" fill="#6EE7B7" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">核心引擎层 (lib/)</text>
+  <text x="680.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">编解码 · 转换 · 状态库</text>
+  <circle cx="604" cy="156.5" r="2.5" fill="#10B981"/>
+  <text x="614" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">ZIP CRC-32 原子落盘</text>
+  <circle cx="604" cy="177.5" r="2.5" fill="#10B981"/>
+  <text x="614" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">兼容 JSON 与 Xmind 8</text>
+  <circle cx="604" cy="198.5" r="2.5" fill="#10B981"/>
+  <text x="614" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">7 种文档格式互转</text>
+  <rect x="860" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
+  <rect x="874" y="97" width="168" height="40" rx="8" fill="#211B34" stroke="#4C357D"/>
+  <text x="958.0" y="114" text-anchor="middle" fill="#C4B5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">Xmind 侧边栏画布</text>
+  <text x="958.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">右侧边栏 · 全屏工作台</text>
+  <circle cx="882" cy="156.5" r="2.5" fill="#7C3AED"/>
+  <text x="892" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">EN / 中文 原位编辑</text>
+  <circle cx="882" cy="177.5" r="2.5" fill="#7C3AED"/>
+  <text x="892" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">按对话 ID 独立隔离</text>
+  <circle cx="882" cy="198.5" r="2.5" fill="#7C3AED"/>
+  <text x="892" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">mtime 实时热同步</text>
 </svg>

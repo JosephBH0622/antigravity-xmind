@@ -12,8 +12,8 @@
 
 [![Release](https://img.shields.io/github/v/release/JosephBH0622/antigravity-xmind?style=flat-square&logo=github&logoColor=white&label=Release&labelColor=1e293b&color=ff5f38)](https://github.com/JosephBH0622/antigravity-xmind/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/JosephBH0622/antigravity-xmind/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=1e293b&color=10b981)](https://github.com/JosephBH0622/antigravity-xmind/actions/workflows/ci.yml)
-[![Zero Deps](https://img.shields.io/badge/Dependencies-Zero_(Pure_Node)-2563eb?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1e293b)](#architecture)
-[![Platform](https://img.shields.io/badge/Platform-macOS_%7C_Linux_%7C_Windows-475569?style=flat-square&labelColor=1e293b)](#quick-start)
+[![Zero Deps](https://img.shields.io/badge/Deps-Zero-2563eb?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1e293b)](#architecture)
+[![Platform](https://img.shields.io/badge/OS-macOS_%7C_Linux_%7C_Win-475569?style=flat-square&labelColor=1e293b)](#quick-start)
 [![Bilingual](https://img.shields.io/badge/i18n-EN_%7C_%E4%B8%AD%E6%96%87-7c3aed?style=flat-square&labelColor=1e293b)](#highlights)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0d9488?style=flat-square&labelColor=1e293b)](./LICENSE)
 
@@ -200,13 +200,13 @@ xmind/
 
 | 快&#8288;捷&#8288;键&nbsp;/&nbsp;手&#8288;势 | 功能说明 |
 | :--- | :--- |
-| <kbd>双击节点</kbd> / <kbd>F2</kbd> | 在画布节点上直接开启原位编辑框修改标题，<kbd>Enter</kbd> 确认生效、<kbd>Esc</kbd> 取消还原 |
+| <kbd>双击</kbd>&nbsp;/&nbsp;<kbd>F2</kbd> | 在画布节点上直接开启原位编辑框修改标题，<kbd>Enter</kbd> 确认生效、<kbd>Esc</kbd> 取消还原 |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | 按空间左右侧与层级父子逻辑，在父节点、子节点与同级分支间丝滑键盘导航 |
 | <kbd>Tab</kbd> | 为当前选中节点新增子主题（自动展开折叠分支并立即进入原位标题输入状态） |
 | <kbd>Enter</kbd> | 在当前选中节点旁新增同级主题（中心根节点下自动降级为新增一级主分支） |
 | <kbd>Delete</kbd>&nbsp;/&nbsp;<kbd>Backspace</kbd> | 安全删除当前选中的节点及其子分支（中心根节点受保护不可误删） |
 | <kbd>Space</kbd>&nbsp;/&nbsp;`+N`&nbsp;徽&#8288;章 | 一键折叠或展开当前节点的下级子分支，并在节点尾部显示折叠子节点数量胶囊 |
-| `滚轮缩放` / `拖拽画布` | 以鼠标光标所在位置为中心平滑无级缩放（`22%` – `280%`）及画布自由拖拽平移 |
+| <kbd>滚轮</kbd>&nbsp;/&nbsp;<kbd>拖拽</kbd> | 以鼠标光标所在位置为中心平滑无级缩放（`22%` – `280%`）及画布自由拖拽平移 |
 | <kbd>0</kbd> | 一键自适应计算整张思维导图边界，自动缩放并居中对齐至侧边栏可视窗口 |
 | <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> | 多步撤销结构、重命名与增删编辑操作（单次会话最高保留 35 步完整历史快照） |
 | <kbd>Ctrl/⌘</kbd> + <kbd>S</kbd> | 原子无损保存当前所有画布修改回本地 `.xmind` 文件，完整保留原桌面端附件资源、主题样式与图标标记 |
