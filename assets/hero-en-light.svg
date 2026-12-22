@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 212" width="1080" height="212" fill="none">
+  <defs>
+    <linearGradient id="hBg" x1="0" y1="0" x2="1080" y2="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFF7F5"/>
+    </linearGradient>
+    <linearGradient id="hIcon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF7448"/>
+      <stop offset="52%" stop-color="#F54832"/>
+      <stop offset="100%" stop-color="#C91D26"/>
+    </linearGradient>
+    <radialGradient id="hGlowCoral" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(180 106) scale(260 150)">
+      <stop offset="0%" stop-color="#FF5F38" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#FF5F38" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hGlowViolet" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(900 96) scale(240 140)">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hDots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="1" fill="#94A3B8" fill-opacity="0.24"/>
+    </pattern>
+    <filter id="hIconSh" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#E62E2D" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="1076" height="208" rx="20" fill="url(#hBg)" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="4" y="4" width="1072" height="204" rx="18" fill="url(#hDots)"/>
+  <rect x="4" y="4" width="1072" height="204" rx="18" fill="url(#hGlowCoral)"/>
+  <rect x="4" y="4" width="1072" height="204" rx="18" fill="url(#hGlowViolet)"/>
+
+  <!-- Tactile Squircle Icon Lockup (Left of Center or Centered Horizontal Lockup) -->
+  <g filter="url(#hIconSh)" transform="translate(72, 52)">
+    <rect width="108" height="108" rx="27" fill="url(#hIcon)"/>
+    <rect x="1" y="1" width="106" height="106" rx="26" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.5"/>
+    <path d="M27 32 C42 32, 44 54, 54 54 C64 54, 66 32, 81 32" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M27 76 C42 76, 44 54, 54 54 C64 54, 66 76, 81 76" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="26" cy="32" r="7.5" fill="#FFFFFF"/>
+    <circle cx="26" cy="32" r="3.2" fill="#E9382C"/>
+    <circle cx="82" cy="32" r="7.5" fill="#FFFFFF"/>
+    <circle cx="82" cy="32" r="3.2" fill="#E9382C"/>
+    <circle cx="26" cy="76" r="7.5" fill="#FFFFFF"/>
+    <circle cx="26" cy="76" r="3.2" fill="#E9382C"/>
+    <circle cx="82" cy="76" r="7.5" fill="#FFFFFF"/>
+    <circle cx="82" cy="76" r="3.2" fill="#E9382C"/>
+    <circle cx="54" cy="54" r="10.8" fill="#FFFFFF"/>
+    <circle cx="54" cy="54" r="4.6" fill="#E9382C"/>
+  </g>
+
+  <!-- Eyebrow Pill -->
+  <rect x="210" y="48" width="376.6" height="24" rx="12" fill="#FFF1ED" stroke="#FFD5C8"/>
+  <circle cx="224" cy="60" r="3.5" fill="#FF5F38"/>
+  <text x="235" y="64" fill="#D9381E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="10.8" font-weight="700" letter-spacing="0.5">GOOGLE ANTIGRAVITY PLUGIN  ·  SIDE PANE &amp; MCP SERVER</text>
+
+  <!-- Main Brand Title -->
+  <text x="210" y="116" fill="#0F172A" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="38" font-weight="800" letter-spacing="-0.6">Antigravity Xmind</text>
+
+  <!-- Crisp Subtitle -->
+  <text x="210" y="150" fill="#475569" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="14.5" font-weight="500">Interactive mind map canvas, lossless Xmind codec &amp; 9 zero-dependency MCP tools (EN / 中文)</text>
+</svg>

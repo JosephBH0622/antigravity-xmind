@@ -1,17 +1,21 @@
+<a id="top"></a>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-zh-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-zh-light.svg" />
+    <img alt="Antigravity Xmind — 零依赖内置侧边栏 Xmind 思维导图可视化编辑器与 MCP 服务端" src="./assets/hero-zh-light.svg" width="100%" />
+  </picture>
+</p>
+
 <div align="center">
 
-<img src="./assets/logo.svg" width="84" height="84" alt="Antigravity Xmind 插件图标" />
-
-# Antigravity Xmind 思维导图插件
-
-**面向 Google Antigravity 的零依赖内置侧边栏 Xmind 可视化编辑器与全功能 MCP 服务端**
-
-[![最新版本](https://img.shields.io/github/v/release/JosephBH0622/antigravity-xmind?style=flat-square&label=Release&color=FF5F38)](https://github.com/JosephBH0622/antigravity-xmind/releases)
-[![CI 状态](https://img.shields.io/github/actions/workflow/status/JosephBH0622/antigravity-xmind/ci.yml?branch=main&style=flat-square&label=CI&color=16A34A)](https://github.com/JosephBH0622/antigravity-xmind/actions/workflows/ci.yml)
-[![零外部依赖](https://img.shields.io/badge/Dependencies-Zero-2563EB?style=flat-square)](#architecture)
-[![跨平台支持](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-475569?style=flat-square)](#quick-start)
-[![中英双语](https://img.shields.io/badge/Bilingual-EN%20%7C%20%E4%B8%AD%E6%96%87-7C3AED?style=flat-square)](#highlights)
-[![开源协议: MIT](https://img.shields.io/badge/License-MIT-0D9488?style=flat-square)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/JosephBH0622/antigravity-xmind?style=flat-square&logo=github&logoColor=white&label=Release&labelColor=1e293b&color=ff5f38)](https://github.com/JosephBH0622/antigravity-xmind/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/JosephBH0622/antigravity-xmind/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=1e293b&color=10b981)](https://github.com/JosephBH0622/antigravity-xmind/actions/workflows/ci.yml)
+[![Zero Deps](https://img.shields.io/badge/Dependencies-Zero_(Pure_Node)-2563eb?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1e293b)](#architecture)
+[![Platform](https://img.shields.io/badge/Platform-macOS_%7C_Linux_%7C_Windows-475569?style=flat-square&labelColor=1e293b)](#quick-start)
+[![Bilingual](https://img.shields.io/badge/i18n-EN_%7C_%E4%B8%AD%E6%96%87-7c3aed?style=flat-square&labelColor=1e293b)](#highlights)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0d9488?style=flat-square&labelColor=1e293b)](./LICENSE)
 
 [English](./README.md) · **简体中文**
 
@@ -19,13 +23,11 @@
 
 </div>
 
-<br />
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/preview-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/preview-light.svg" />
-    <img alt="Antigravity Xmind 侧边栏可视化查看器与 MCP 工具集预览" src="./assets/preview-light.svg" width="100%" />
+    <img alt="Antigravity Xmind 侧边栏可视化查看器与对话胶囊联动界面预览" src="./assets/preview-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -33,50 +35,23 @@
 
 <a id="highlights"></a>
 
-## 核心亮点
+## ✨ 核心亮点
 
-<table>
-  <tr>
-    <td width="100%" valign="top">
-      <p></p>
-      <p><strong>⚡ 对话胶囊一键直达侧边栏（<code>sidecar://</code>）</strong></p>
-      <p>每次创建、局部修改、格式转换或读取 <code>.xmind</code> 导图后，AI 回复均会自动附上可点击的 <code>[🧠 导图.xmind](sidecar://xmind/xmind_viewer/ui.html)</code> 胶囊按钮。点击即可直接在右侧边栏（或左侧全屏工作台）渲染导图，支持按对话 ID 独立记忆文件并实时热同步磁盘修改。</p>
-      <p></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <p></p>
-      <p><strong>🌐 中英双语画布原位编辑与 AI 协同</strong></p>
-      <p>顶栏一键切换 <code>EN / 中文</code> 界面并自动跟随深色/浅色主题。内置<b>左右平衡导图</b>、<b>右侧逻辑图</b>、<b>层级大纲</b>三种视图，支持折叠分支搜索跳转（<code>1/N</code>）、双击原位改名、导出高清矢量 <code>SVG</code>，以及<b>引用到对话</b>与 <b>AI 扩展节点</b>。</p>
-      <p></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <p></p>
-      <p><strong>🛡️ Xmind 桌面端无损往返兼容</strong></p>
-      <p>纯 Node 自研 ZIP 与双格式编解码引擎同时支持现代 Xmind（<code>content.json</code>）与经典 Xmind 8（<code>content.xml</code>）。在侧边栏保存或通过 <code>update_mind_map</code> 局部修改时，<b>完整保留原文件中的附件资源（<code>resources/*</code>）、主题样式、图标标记、关联连线与自由主题</b>。</p>
-      <p></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <p></p>
-      <p><strong>🧩 零外部依赖 · 9 项 MCP 工具 · 7 种导入格式</strong></p>
-      <p>100% 基于 Antigravity 内置 Node 运行时（<code>node:zlib</code>）构建，在 <b>macOS、Linux、Windows</b> 上无需安装 Python、<code>uv</code> 或执行 <code>npm install</code>。支持将 <code>.md</code>、<code>.docx</code>、<code>.xlsx</code>、<code>.csv</code>、<code>.tsv</code>、<code>.html</code>、<code>.txt</code> 一键转换为 <code>.xmind</code>。</p>
-      <p></p>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/features-zh-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/features-zh-light.svg" />
+    <img alt="Antigravity Xmind 四大核心能力：对话胶囊直达侧边栏、中英双语原位画布编辑器、Xmind 桌面端无损往返兼容、零外部依赖 9 项 MCP 工具与 7 种格式导入" src="./assets/features-zh-light.svg" width="100%" />
+  </picture>
+</p>
 
 ---
 
 <a id="quick-start"></a>
 
-## 一键安装
+## 🚀 一键安装
 
-直接克隆至 Antigravity 全局插件目录即可开箱使用，**无需编译、无需安装任何第三方依赖**：
+直接克隆至 Antigravity 全局插件目录即可开箱即用——**无需编译、无需安装 Python / `uv`、无需执行 `npm install`**：
 
 **macOS / Linux**
 
@@ -91,28 +66,30 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 ```
 
 > [!TIP]
-> **即装即用自动发现：** 克隆完成后，Antigravity 会自动加载 `xmind_mcp` 服务端、`xmind/xmind_viewer` 右侧边栏与全局视图、`xmind` 专属技能以及 `sidecar://` 双语响应规则。你可以直接在对话中试试：
-> - *“帮我梳理一份大模型 RAG 系统架构思维导图，并在侧边栏打开。”*
-> - *“把工作区里的 `./docs/项目规划.md` 转换成 `.xmind` 思维导图。”*
-> - *“分析 `./研究方案.xmind` 的分支结构均衡度，并在『实验设计』下补充消融实验子节点。”*
+> **零配置自动发现：** 克隆完成后，Antigravity 会自动注册 `xmind_mcp` 服务端、`xmind/xmind_viewer` 右侧边栏与全局全屏视图、`xmind` 专属技能以及 `sidecar://` 双语响应规则。
+
+### 开箱提示词示例
+
+| 常见场景 | 对话指令示例 |
+| :--- | :--- |
+| **从零构建并预览** | `“帮我梳理一份大模型 RAG 系统多画布架构思维导图，并在右侧边栏打开。”` |
+| **文档一键转导图** | `“把工作区里的 ./docs/项目规划.md（或 报告.docx / 指标.xlsx）转换成 Xmind 导图。”` |
+| **结构诊断与重构** | `“分析 ./研究方案.xmind 的分支均衡度，并把过密节点拆分为清晰的子模块。”` |
+| **多语言导图翻译** | `“把 ./architecture.xmind 所有节点翻译为简体中文，另存为 ./architecture.zh.xmind。”` |
 
 ---
 
 <a id="architecture"></a>
 
-## 系统架构
+## 🏗️ 系统架构与数据流
 
-```mermaid
-flowchart LR
-    Chat["Antigravity 对话智能体"] -->|"JSON-RPC 2.0 (STDIO)"| MCP["xmind_mcp 服务端 (9 项工具)"]
-    Chat -.->|"点击 sidecar:// 胶囊"| UI["Xmind Viewer 侧边栏与全屏画布"]
-    MCP --> Core["零依赖核心引擎 (lib/)"]
-    Core -->|"CRC-32 校验 + 原子写入"| File[(".xmind 归档文件 (JSON & XML)")]
-    Core <-->|"按对话隔离同步"| State[("viewer_state.json")]
-    State <-->|"mtime 与版本号监听"| Sidecar["Sidecar 宿主进程 (main.mjs)"]
-    Sidecar <-->|"双向 RPC 通信"| UI
-    UI -.->|"引用到对话 / AI 扩展节点"| Chat
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-zh-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/architecture-zh-light.svg" />
+    <img alt="Antigravity Xmind 零依赖端到端双向协同架构流程图" src="./assets/architecture-zh-light.svg" width="100%" />
+  </picture>
+</p>
 
 <details>
 <summary><b>📂 项目目录结构说明</b></summary>
@@ -123,10 +100,12 @@ flowchart LR
 xmind/
 ├── plugin.json                        # Antigravity 插件清单与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
-├── assets/
-│   ├── logo.svg                       # 插件高清矢量图标
-│   ├── preview-dark.svg               # GitHub 深色模式自适应产品界面预览图
-│   └── preview-light.svg              # GitHub 浅色模式自适应产品界面预览图
+├── assets/                            # 深浅色自适应矢量图标、头图、特性卡片与架构图
+│   ├── logo.svg
+│   ├── hero-{en,zh}-{light,dark}.svg
+│   ├── preview-{light,dark}.svg
+│   ├── features-{en,zh}-{light,dark}.svg
+│   └── architecture-{en,zh}-{light,dark}.svg
 ├── bin/
 │   └── mcp_server.mjs                 # JSON-RPC 2.0 MCP 服务端与 MCP App 桥接层
 ├── lib/
@@ -154,7 +133,7 @@ xmind/
 
 <a id="formats"></a>
 
-## 多格式互转矩阵
+## 🔄 多格式互转矩阵
 
 | 转&#8288;换&#8288;方&#8288;向 | 支&#8288;持&#8288;格&#8288;式 | 层级解析与元数据映射机制 |
 | :--- | :--- | :--- |
@@ -169,7 +148,7 @@ xmind/
 
 <a id="mcp-tools"></a>
 
-## MCP 工具全集（`xmind_mcp`）
+## 🛠️ MCP 工具全集（`xmind_mcp`）
 
 | 工&#8288;具&#8288;名&#8288;称 | 核&#8288;心&#8288;用&#8288;途 | 功能细节 |
 | :--- | :--- | :--- |
@@ -184,17 +163,9 @@ xmind/
 | `translate_xmind_titles` | 多&#8288;语&#8288;言&#8288;导&#8288;图&#8288;克&#8288;隆 | 按词典映射批量翻译整张 `.xmind` 所有画布节点标题（可选含备注），输出全新双语/译文导图文件。 |
 
 <details>
-<summary><b>🧪 进阶示例：<code>update_mind_map</code> 局部增量更新 JSON 与常用指令</b></summary>
+<summary><b>🧪 进阶示例：<code>update_mind_map</code> 按路径精准局部增量修改 JSON</b></summary>
 
 <br />
-
-**常用自然语言指令示例：**
-
-- `“读取 ./产品路线图.xmind，诊断各分支是否均衡，并帮我把过密的节点拆分为子模块。”`
-- `“把 ./会议纪要.docx 转换为 Xmind 思维导图，并在侧边栏打开。”`
-- `“将 ./architecture.xmind 所有节点翻译为简体中文，另存为 ./architecture.zh.xmind。”`
-
-**按路径精准增量修改（`update_mind_map` 参数示例）：**
 
 ```json
 {
@@ -225,34 +196,32 @@ xmind/
 
 <a id="shortcuts"></a>
 
-## 侧边栏交互与快捷键
+## ⌨️ 画布交互与快捷键
 
-| 快捷键&#8288; / &#8288;手势 | 功能说明 |
+| 快&#8288;捷&#8288;键&nbsp;/&nbsp;手&#8288;势 | 功能说明 |
 | :--- | :--- |
-| `双击节点` / `F2` | 在画布节点上直接开启原位编辑框修改标题，`Enter` 确认生效、`Esc` 取消还原 |
-| `↑` `↓` `←` `→` | 按空间左右侧与层级父子逻辑，在父节点、子节点与同级分支间丝滑键盘导航 |
-| `Tab` | 为当前选中节点新增子主题（自动展开折叠分支并立即进入原位标题输入状态） |
-| `Enter` | 在当前选中节点旁新增同级主题（中心根节点下自动降级为新增一级主分支） |
-| `Delete` / `Backspace` | 安全删除当前选中的节点及其子分支（中心根节点受保护不可误删） |
-| `Space` / `点击数字徽章` | 一键折叠或展开当前节点的下级子分支，并在节点尾部显示折叠子节点数量胶囊 |
+| <kbd>双击节点</kbd> / <kbd>F2</kbd> | 在画布节点上直接开启原位编辑框修改标题，<kbd>Enter</kbd> 确认生效、<kbd>Esc</kbd> 取消还原 |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | 按空间左右侧与层级父子逻辑，在父节点、子节点与同级分支间丝滑键盘导航 |
+| <kbd>Tab</kbd> | 为当前选中节点新增子主题（自动展开折叠分支并立即进入原位标题输入状态） |
+| <kbd>Enter</kbd> | 在当前选中节点旁新增同级主题（中心根节点下自动降级为新增一级主分支） |
+| <kbd>Delete</kbd>&nbsp;/&nbsp;<kbd>Backspace</kbd> | 安全删除当前选中的节点及其子分支（中心根节点受保护不可误删） |
+| <kbd>Space</kbd>&nbsp;/&nbsp;`+N`&nbsp;徽&#8288;章 | 一键折叠或展开当前节点的下级子分支，并在节点尾部显示折叠子节点数量胶囊 |
 | `滚轮缩放` / `拖拽画布` | 以鼠标光标所在位置为中心平滑无级缩放（`22%` – `280%`）及画布自由拖拽平移 |
-| `0` | 一键自适应计算整张思维导图边界，自动缩放并居中对齐至侧边栏可视窗口 |
-| `Ctrl/⌘ + Z` | 多步撤销结构、重命名与增删编辑操作（单次会话最高保留 35 步完整历史快照） |
-| `Ctrl/⌘ + S` | 原子无损保存当前所有画布修改回本地 `.xmind` 文件，完整保留原桌面端附件资源、主题样式与图标标记 |
+| <kbd>0</kbd> | 一键自适应计算整张思维导图边界，自动缩放并居中对齐至侧边栏可视窗口 |
+| <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> | 多步撤销结构、重命名与增删编辑操作（单次会话最高保留 35 步完整历史快照） |
+| <kbd>Ctrl/⌘</kbd> + <kbd>S</kbd> | 原子无损保存当前所有画布修改回本地 `.xmind` 文件，完整保留原桌面端附件资源、主题样式与图标标记 |
 
 ---
 
 <a id="testing"></a>
 
-## 安全加固与自动化测试
+## 🛡️ 安全加固与持续集成验证
 
 核心编解码器与侧边栏前端针对异常压缩包与跨平台边界场景进行了系统性安全加固，并通过 GitHub Actions 在 **Ubuntu、macOS、Windows** 三大系统持续集成验证：
 
-- **归档完整性与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、路径穿越拦截（Zip-Slip 防护）、压缩炸弹文件数与解压体积上限保护（`2,500` 条目 / `80 MB`）、原型链污染防护以及 250 层显式栈迭代深度保护。
+- **归档完整性与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、路径穿越拦截（Zip-Slip 防护）、压缩炸弹条目数与解压体积上限保护（`2,500` 条目 / `80 MB`）、原型链污染防护以及 250 层显式栈迭代深度保护。
 - **XSS 与超链接白名单过滤**：严格执行 `sanitizeHref` 协议白名单（仅允许 `http:`、`https:`、`mailto:` 及导图内跨画布跳转 `xmind:#topicId`），彻底阻断 `javascript:` / `data:` 注入。
 - **跨平台原子落盘**：采用兼容 Windows 文件锁的临时文件原子替换写入机制（`atomicWriteFileSync`），杜绝并发读写导致 `.xmind` 损坏。
-
-在本地运行完整 11 项回归与对抗测试套件：
 
 ```bash
 node test/run_tests.mjs
@@ -260,6 +229,8 @@ node test/run_tests.mjs
 
 ---
 
-## 开源许可
+<div align="center">
 
-本项目基于 [MIT License](./LICENSE) 开源许可发布，由 [Joseph_OY](https://github.com/JosephBH0622) 设计与维护。
+基于 [MIT License](./LICENSE) 开源许可发布 · 由 [Joseph_OY](https://github.com/JosephBH0622) 设计与维护 · [↑ 返回顶部](#top)
+
+</div>
