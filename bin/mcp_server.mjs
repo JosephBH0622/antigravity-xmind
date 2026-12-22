@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, extname, isAbsolute, join, relative as relativePath, resolve as resolvePath } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -942,12 +942,15 @@ async function handleToolCall(name, args = {}) {
         if (!/^[A-Za-z0-9._/~^-]+$/.test(gitRef) || gitRef.startsWith('-')) {
           throw new Error(`Invalid git_ref "${gitRef}".`);
         }
-        const repoRoot = execFileSync('git', ['-C', dirname(targetPath), 'rev-parse', '--show-toplevel'], {
+        // Let Git resolve the worktree prefix. An OS path alias or short name
+        // can otherwise make the file look as if it were outside the repository.
+        const workDir = dirname(targetPath);
+        const prefix = execFileSync('git', ['-C', workDir, 'rev-parse', '--show-prefix'], {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
-        }).trim();
-        const relPosix = relativePath(repoRoot, targetPath).replace(/\\/g, '/');
-        const gitBuf = execFileSync('git', ['-C', repoRoot, 'show', `${gitRef}:${relPosix}`], {
+        }).replace(/\r?\n$/, '');
+        const relPosix = prefix + basename(targetPath);
+        const gitBuf = execFileSync('git', ['-C', workDir, 'show', `${gitRef}:${relPosix}`], {
           maxBuffer: 100 * 1024 * 1024,
           stdio: ['ignore', 'pipe', 'pipe'],
         });

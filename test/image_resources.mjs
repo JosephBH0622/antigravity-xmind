@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { applyTopicOperations } from '../lib/analyzer.mjs';
@@ -79,6 +79,7 @@ export async function checkImageCopies(dir, png, { rpc, cli }) {
   async function call(name, args) {
     const res = await rpc('tools/call', { name, arguments: args });
     assert.equal(res.result?.isError, false, res.error?.message ?? res.result?.content[0]?.text);
+    return JSON.parse(res.result.content[0].text);
   }
   const ops = JSON.stringify([{ action: 'rename', target_id: 'r1', title: 'After' }]);
   if (cli) {
@@ -125,12 +126,22 @@ export async function checkImageCopies(dir, png, { rpc, cli }) {
 
   if (!cli) {
     const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    const folder = '评审 maps';
+    mkdirSync(join(dir, folder));
+    const tracked = join(dir, folder, 'old.xmind');
+    writeFileSync(tracked, readFileSync(stale));
     git('init');
-    git('add', 'old.xmind');
+    git('add', folder + '/old.xmind');
     git('-c', 'user.name=Tester', '-c', 'user.email=test@example.com', 'commit', '-m', 'baseline');
-    writeFileSync(stale, original);
+    writeFileSync(tracked, original);
+    // Git resolves directory aliases, including macOS /var and Windows short paths.
+    const alias = join(dir, '..', 'maps-alias');
+    symlinkSync(dir, alias, process.platform === 'win32' ? 'junction' : 'dir');
     const gitReview = join(dir, 'git-review.xmind');
-    await call('diff_mind_maps', { base_file_path: stale, git_ref: 'HEAD', output_diff_path: gitReview, lang: 'en' });
+    const diff = await call('diff_mind_maps', {
+      base_file_path: join(alias, folder, 'old.xmind'), git_ref: 'HEAD', output_diff_path: gitReview, lang: 'en',
+    });
+    assert.equal(diff.data.base, 'HEAD:' + folder + '/old.xmind');
     assert.match(assertImages(gitReview, png).title, /CHANGED.*Before/);
   }
 }
