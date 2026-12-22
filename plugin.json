@@ -1,7 +1,7 @@
 {
   "name": "xmind",
   "displayName": "Xmind",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Interactive Xmind (.xmind) Side Pane Canvas & zero-dependency MCP toolkit (EN/中文): create, surgically edit & move branches, render markers/relationships/summaries/images, link nodes to source code, extract embedded images for multimodal AI, and convert Markdown/Word/Excel/HTML/CSV ↔ Xmind & QA Test-Case Excel.",
   "author": {
     "name": "Joseph_OY",

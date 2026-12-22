@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.1.1] - 2026-12-22
+
+### Fixed
+- **UI Relationship Deletion Persistence**: Fixed `applyPayload` and Inspector relationship removal in `sidecars/xmind_viewer/ui.html` (and `ui/viewer.html`) so deleting the last cross-branch relationship sends an explicit `relationships: []` array and never resurrects old relationships from disk during `rehydrateSheetsFromExisting`.
+- **Inspector Draft Input Preservation**: Preserved un-applied draft edits in Title, Labels, URL, and Notes fields when toggling marker chips, adding/removing relationships, or reordering siblings in the Side Pane Inspector.
+- **Balanced Layout Boundary/Summary Side Partitioning & Unclipped `SVG`/`PNG`/`Fit` Bounds**: Partitioned central-topic boundaries and summaries by left/right branch side in Balanced layout so boxes never draw across the root node, expanded stage bounds to include high relationship Bezier arcs and summary pills, and enforced uniform aspect-ratio scaling on `>8192px` Retina `PNG` exports.
+- **Recursive `code_file` + `code_line` Normalization & Clean `content.json`**: Moved `code_file`/`code_line`/`code_column` → `vscode://file/...` normalization into `normalizeTopicInput` so nested `add_child` and `add_sibling` topics work at all depths without leaking transient `code_file` keys into `content.json`.
+- **MCP `extract_xmind_images` Aliases & Duplicate-Root Metadata Preservation**: Added `include_vision_blocks` and `max_images` (`0–30`) support to `extract_xmind_images`, and preserved root `id`, `notes`, `labels`, `markers`, `boundaries`, and `summaries` when `create_mind_map` unwraps a duplicate root wrapper in `topics_json`.
+- **Move Destination Guard, Boundary/Summary Range Clamping & Legacy XML Floating Topics**: Required an explicit destination parent on `move` (preventing accidental root moves on field typos), clamped/cleared parent boundary & summary ranges on child move/delete, preserved `_detached: true` on legacy Xmind 8 `<topics type="detached">`, hardened Sidecar Windows reserved filename sanitization, and added `.gitattributes` (`eol=lf`) + CRLF-safe Windows CI tests (17 test suites).
+
 ## [2.1.0] - 2026-12-22
 
 ### Added

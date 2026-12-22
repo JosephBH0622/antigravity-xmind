@@ -340,21 +340,25 @@ tags:
 
     try {
       const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
-      assert.equal(init.result.serverInfo.version, '2.1.0');
+      assert.equal(init.result.serverInfo.version, '2.1.1');
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
       const listed = await rpc('tools/list', {});
       const publicTools = listed.result.tools.filter((t) => !t.name.startsWith('app_'));
-      assert.equal(publicTools.length, 10, 'Expected 10 public MCP tools in v2.1.0');
+      assert.equal(publicTools.length, 10, 'Expected 10 public MCP tools in v2.1.1');
 
-      // LLM double-root mistake guard test + code_file normalization
+      // LLM double-root mistake guard test + root metadata preservation + code_file normalization
       const mapOut = join(tmpDir, 'mcp_e2e.xmind');
       const createRes = await rpc('tools/call', {
         name: 'create_mind_map',
         arguments: {
           title: 'MCP Root',
           topics_json: JSON.stringify({
+            id: 'explicit-root-id',
             title: 'MCP Root',
+            notes: 'Preserved root note',
+            labels: ['RootTag'],
+            markers: ['priority-1'],
             children: [
               { id: 'b1', title: 'Branch 1', code_file: '/workspace/src/index.ts', code_line: 17, children: [{ title: 'Leaf' }] },
             ],
@@ -384,6 +388,9 @@ tags:
         arguments: { file_path: mapOut, max_depth: 1 },
       });
       const readData = JSON.parse(shallowRead.result.content[0].text);
+      assert.equal(readData.data.structure.id, 'explicit-root-id', 'Unwrapped duplicate root must keep its ID & metadata');
+      assert.equal(readData.data.structure.notes, 'Preserved root note');
+      assert.deepEqual(readData.data.structure.labels, ['RootTag']);
       assert.equal(readData.data.structure.children[0].truncated_children_count, 6);
       assert.equal(readData.data.structure.children[0].href, 'vscode://file/workspace/src/index.ts:17');
 
@@ -435,6 +442,14 @@ tags:
       assert.equal(visRes.result.content[1].type, 'image');
       assert.equal(visRes.result.content[1].mimeType, 'image/png');
       assert.equal(visRes.result.content[1].data, TINY_PNG_B64);
+
+      // Verify include_vision_blocks: false suppresses multimodal image blocks cleanly
+      const metaOnlyRes = await rpc('tools/call', {
+        name: 'extract_xmind_images',
+        arguments: { file_path: imgMapPath, include_vision_blocks: false },
+      });
+      assert.equal(metaOnlyRes.result.isError, false);
+      assert.equal(metaOnlyRes.result.content.length, 1, 'include_vision_blocks=false must omit image blocks');
     } finally {
       proc.stdin.end();
     }
@@ -745,16 +760,137 @@ tags:
     assert.equal(thumbs['xap:resources/ablation.png'], `data:image/png;base64,${TINY_PNG_B64}`);
   });
 
-  await test('16. Domain Skills & Core Skill YAML frontmatter and sidecar:// pill compliance audit', () => {
+  await test('16. Domain Skills & Core Skill YAML frontmatter and sidecar:// pill compliance audit (CRLF-safe)', () => {
     const expectedSkills = ['xmind', 'xmind-codebase-architect', 'xmind-qa-testcases', 'xmind-paper-synthesis'];
     for (const sk of expectedSkills) {
       const p = join(PLUGIN_ROOT, 'skills', sk, 'SKILL.md');
       assert.equal(existsSync(p), true, `Missing skill file: ${p}`);
       const content = readFileSync(p, 'utf8');
-      assert.match(content, new RegExp(`^---\\nname:\\s*${sk}\\n`, 'm'));
+      assert.match(content, new RegExp(`^\\uFEFF?---\\r?\\nname:\\s*${sk}\\r?\\n`, 'm'));
       assert.match(content, /^description:\s*\S+/m);
       assert.ok(content.includes('sidecar://xmind/xmind_viewer/ui.html'), `${sk}/SKILL.md must reference sidecar://xmind/xmind_viewer/ui.html`);
     }
+  });
+
+  await test('17. v2.1.1 Bug-fix regressions: UI relationship deletion persistence, recursive code_file, move guard & range clamping', () => {
+    // 17a. UI clearing the last relationship (`relationships: []`) must NOT resurrect old disk relationships on save
+    const relDelFile = join(tmpDir, 'rel_delete_persist.xmind');
+    writeXmindFile(relDelFile, [
+      {
+        id: 's1',
+        title: 'S1',
+        relationships: [{ id: 'rel-old', end1Id: 'a', end2Id: 'b', title: 'Old Link' }],
+        rootTopic: {
+          id: 'r1',
+          title: 'Root',
+          children: [
+            { id: 'a', title: 'Node A', children: [] },
+            { id: 'b', title: 'Node B', children: [] },
+          ],
+        },
+      },
+    ]);
+    const loadedForUi = readXmindFile(relDelFile);
+    writeXmindFile(relDelFile, [
+      {
+        id: 's1',
+        title: 'S1',
+        relationships: [], // User deleted last relationship in Inspector
+        rootTopic: stripInternalTopicMeta(loadedForUi.sheets[0].rootTopic),
+      },
+    ]);
+    assert.equal(readXmindFile(relDelFile).sheets[0].relationships, undefined, 'Deleted UI relationship must not resurrect from disk');
+
+    // 17b. Recursive `code_file` + `code_line` in nested `add_child` & `add_sibling` without leaking `code_file` into content.json
+    const codeLeakFile = join(tmpDir, 'no_code_file_leak.xmind');
+    const codeSheets = [{ id: 's1', title: 'Code', rootTopic: { id: 'r1', title: 'Repo', children: [{ id: 'm1', title: 'Mod 1', children: [] }] } }];
+    applyTopicOperations(codeSheets, [
+      {
+        action: 'add_child',
+        target_id: 'm1',
+        topics: [
+          {
+            title: 'Parent Handler',
+            code_file: '/repo/src/handler.ts',
+            code_line: 10,
+            children: [{ title: 'Nested Helper', code_file: '/repo/src/helper.ts', code_line: 99 }],
+          },
+        ],
+      },
+      {
+        action: 'add_sibling',
+        target_id: 'm1',
+        topic: { title: 'Mod 2', code_file: '/repo/src/mod2.ts', code_line: 5 },
+      },
+    ]);
+    writeXmindFile(codeLeakFile, codeSheets);
+    const rawContentJson = readZipEntries(readFileSync(codeLeakFile)).get('content.json').toString('utf8');
+    assert.equal(rawContentJson.includes('"code_file"'), false, 'Transient code_file must never leak into content.json');
+    const reparsedCode = readXmindFile(codeLeakFile);
+    assert.equal(
+      reparsedCode.sheets[0].rootTopic.children[0].children[0].children[0].href,
+      'vscode://file/repo/src/helper.ts:99',
+      'Nested child code_file must convert to vscode://file/...'
+    );
+    assert.equal(
+      reparsedCode.sheets[0].rootTopic.children[1].href,
+      'vscode://file/repo/src/mod2.ts:5',
+      'add_sibling topic.code_file must convert to vscode://file/...'
+    );
+
+    // 17c. `move` without destination must throw; `move` / `delete` clamps or clears parent boundary/summary ranges
+    const rangeSheets = [
+      {
+        id: 's1',
+        title: 'Ranges',
+        rootTopic: {
+          id: 'r',
+          title: 'Root',
+          children: [
+            {
+              id: 'p1',
+              title: 'Group 1',
+              boundaries: [{ id: 'b1', range: '(0,2)', title: 'Span 3' }],
+              summaries: [{ id: 'sm1', range: '(1,2)', topicId: 'st1', title: 'Tail Summary' }],
+              children: [
+                { id: 'c0', title: 'C0', children: [] },
+                { id: 'c1', title: 'C1', children: [] },
+                { id: 'c2', title: 'C2', children: [] },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+    assert.throws(
+      () => applyTopicOperations(rangeSheets, [{ action: 'move', target_id: 'c2' }]),
+      /new_parent_id or new_parent_path/i
+    );
+    applyTopicOperations(rangeSheets, [{ action: 'move', target_id: 'c2', new_parent_path: '/' }]);
+    assert.equal(rangeSheets[0].rootTopic.children[0].boundaries[0].range, '(0,1)', 'Boundary range clamped after child move');
+    assert.equal(rangeSheets[0].rootTopic.children[0].summaries[0].range, '(1,1)', 'Summary range clamped after child move');
+
+    // 17d. Legacy XML `<topics type="detached">` preserves `_detached: true`
+    const xmlDetachedFile = join(tmpDir, 'xml_detached.xmind');
+    writeFileSync(
+      xmlDetachedFile,
+      buildZipBuffer({
+        'content.xml': `<?xml version="1.0" encoding="UTF-8"?>
+          <xmap-content version="2.0">
+            <sheet id="s1"><title>XML Sheet</title>
+              <topic id="r1"><title>Root</title>
+                <children>
+                  <topics type="attached"><topic id="a1"><title>Attached</title></topic></topics>
+                  <topics type="detached"><topic id="f1"><title>Floating</title></topic></topics>
+                </children>
+              </topic>
+            </sheet>
+          </xmap-content>`,
+      })
+    );
+    const xmlDetParsed = readXmindFile(xmlDetachedFile);
+    assert.equal(xmlDetParsed.sheets[0].rootTopic.children[0]._detached, undefined);
+    assert.equal(xmlDetParsed.sheets[0].rootTopic.children[1]._detached, true, 'XML detached topic must retain _detached=true');
   });
 
   console.log(`\nAll ${passed} regression & adversarial test suites passed!`);

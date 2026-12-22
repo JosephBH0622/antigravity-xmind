@@ -98,7 +98,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.1.0）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.1.1）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── assets/                            # 深浅色自适应矢量图标、头图、特性卡片与架构图
 │   ├── logo.svg
@@ -127,7 +127,7 @@ xmind/
 │   ├── xmind-qa-testcases/SKILL.md    # 6 维 MECE 测试用例设计与禅道/Jira/PingCode Excel 导出技能
 │   └── xmind-paper-synthesis/SKILL.md # 学术论文精读、多文献流派综述与多模态配图解析技能
 └── test/
-    └── run_tests.mjs                  # 覆盖 16 大测试套件的回归与安全对抗测试集
+    └── run_tests.mjs                  # 覆盖 17 大测试套件的回归与安全对抗测试集
 ```
 
 </details>
@@ -222,7 +222,7 @@ xmind/
 
 ## 🛡️ 安全加固与持续集成验证
 
-核心编解码器、Excel 导出引擎与侧边栏前端通过 **16 大回归与安全对抗测试套件**，并在 GitHub Actions 的 **Ubuntu、macOS、Windows** 三大系统矩阵上持续验证：
+核心编解码器、Excel 导出引擎与侧边栏前端通过 **17 大回归与安全对抗测试套件**，并在 GitHub Actions 的 **Ubuntu、macOS、Windows** 三大系统矩阵上持续验证：
 
 - **归档完整性与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、路径穿越拦截（覆盖 ZIP 条目与 `xap:resources/*` 图片引用）、压缩炸弹条目数与解压体积上限保护（`2,500` 条目 / `80 MB`）、原型链污染防护以及显式栈深度上限保护。
 - **XSS 与超链接白名单过滤**：严格执行 `sanitizeHref` 协议白名单（允许 `http:`、`https:`、`mailto:`、导图内跨画布 `xmind:#topicId` 以及防目录穿越的 `vscode://file/<abs_path>:<line>` 源码跳转链接），彻底阻断 `javascript:`、`data:` 与裸 `file:` 注入。

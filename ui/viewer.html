@@ -1090,12 +1090,12 @@ container holding the app. Specify either width or maxWidth, and either height o
     return { lines, width: Math.ceil(Math.min(maxW, maxLineW)) };
   }
 
-  function toast(msg, isError = false) {
+  function toast(msg, isError = false, durationMs = 2600) {
     const el = document.getElementById('toast');
     el.textContent = msg;
     el.className = `toast show ${isError ? 'error' : ''}`;
     clearTimeout(el._timer);
-    el._timer = setTimeout(() => { el.className = 'toast'; }, 2500);
+    el._timer = setTimeout(() => { el.className = 'toast'; }, durationMs);
   }
 
   function syncTabTitle() {
@@ -1198,7 +1198,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         id: String(s.id || uid()),
         title: String(s.title || `${T().sheetPrefix} ${idx + 1}`),
         rootTopic: normalizeTopic(s.rootTopic || s),
-        ...(Array.isArray(s.relationships) && s.relationships.length ? { relationships: s.relationships } : {}),
+        relationships: Array.isArray(s.relationships) ? s.relationships : [],
       }));
       state.activeSheet = Math.min(payload.active_sheet || 0, state.sheets.length - 1);
       state.selectedId = state.sheets[state.activeSheet].rootTopic.id;
@@ -1244,6 +1244,7 @@ container holding the app. Specify either width or maxWidth, and either height o
   const H_GAP = 48;
   const V_GAP = 14;
   let latestBoxes = [];
+  let latestStageBounds = null;
 
   function buildBox(node, parent, depth, branchIndex, dir, queryLower, forceExpandIds) {
     const fontSize = depth === 0 ? 16 : depth === 1 ? 14 : 13;
@@ -1384,11 +1385,15 @@ container holding the app. Specify either width or maxWidth, and either height o
     }
     state.needsFit = false;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const b of latestBoxes) {
-      minX = Math.min(minX, b.x - 32);
-      minY = Math.min(minY, b.y - 24);
-      maxX = Math.max(maxX, b.x + b.w + 32);
-      maxY = Math.max(maxY, b.y + b.h + 24);
+    if (latestStageBounds) {
+      ({ minX, minY, maxX, maxY } = latestStageBounds);
+    } else {
+      for (const b of latestBoxes) {
+        minX = Math.min(minX, b.x - 32);
+        minY = Math.min(minY, b.y - 24);
+        maxX = Math.max(maxX, b.x + b.w + 32);
+        maxY = Math.max(maxY, b.y + b.h + 24);
+      }
     }
     const pad = 42;
     const scaleX = (rect.width - pad * 2) / Math.max(120, maxX - minX);
@@ -1431,53 +1436,67 @@ container holding the app. Specify either width or maxWidth, and either height o
     const edges = [];
     const relsSvg = [];
     const nodes = [];
+    let sMinX = Infinity, sMinY = Infinity, sMaxX = -Infinity, sMaxY = -Infinity;
+    const expandStage = (x1, y1, x2, y2) => {
+      if (x1 < sMinX) sMinX = x1;
+      if (y1 < sMinY) sMinY = y1;
+      if (x2 > sMaxX) sMaxX = x2;
+      if (y2 > sMaxY) sMaxY = y2;
+    };
 
     for (const b of latestBoxes) {
+      expandStage(b.x - 28, b.y - 18, b.x + b.w + 28, b.y + b.h + 18);
       const color = b.depth === 0 ? '#FF5F38' : BRANCH_COLORS[Math.abs(b.branchIndex) % BRANCH_COLORS.length];
 
-      // Boundaries (`外框`) & Summaries (`概要`) around visible child ranges
+      // Boundaries (`外框`) & Summaries (`概要`) around visible child ranges (partitioned by side in balanced view)
       if (b.children.length > 0) {
         const maxChildIdx = b.children.length - 1;
         if (Array.isArray(b.node.boundaries)) {
           for (const bd of b.node.boundaries) {
             const [rs, re] = parseRangePair(bd.range, maxChildIdx);
-            const slice = b.children.slice(rs, re + 1);
-            if (!slice.length) continue;
-            let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
-            for (const sb of slice) {
-              const lim = subtreeBounds(sb);
-              bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
-              bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
+            const rawSlice = b.children.slice(rs, re + 1);
+            const sideSlices = [rawSlice.filter((sb) => sb.dir !== -1), rawSlice.filter((sb) => sb.dir === -1)].filter((g) => g.length > 0);
+            for (const slice of sideSlices) {
+              let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
+              for (const sb of slice) {
+                const lim = subtreeBounds(sb);
+                bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
+                bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
+              }
+              expandStage(bx1 - 16, by1 - (bd.title ? 30 : 16), bx2 + 16, by2 + 16);
+              boundariesSvg.push(
+                `<rect x="${bx1 - 10}" y="${by1 - 10}" width="${bx2 - bx1 + 20}" height="${by2 - by1 + 20}" rx="11" fill="${color}" fill-opacity="0.06" stroke="${color}" stroke-width="1.4" stroke-dasharray="5 3"/>` +
+                (bd.title ? `<text x="${bx1 - 4}" y="${by1 - 14}" font-size="11" font-weight="600" fill="${color}">${escapeHtml(bd.title)}</text>` : '')
+              );
             }
-            boundariesSvg.push(
-              `<rect x="${bx1 - 10}" y="${by1 - 10}" width="${bx2 - bx1 + 20}" height="${by2 - by1 + 20}" rx="11" fill="${color}" fill-opacity="0.06" stroke="${color}" stroke-width="1.4" stroke-dasharray="5 3"/>` +
-              (bd.title ? `<text x="${bx1 - 4}" y="${by1 - 14}" font-size="11" font-weight="600" fill="${color}">${escapeHtml(bd.title)}</text>` : '')
-            );
           }
         }
         if (Array.isArray(b.node.summaries)) {
           for (const sm of b.node.summaries) {
             const [rs, re] = parseRangePair(sm.range, maxChildIdx);
-            const slice = b.children.slice(rs, re + 1);
-            if (!slice.length) continue;
-            let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
-            for (const sb of slice) {
-              const lim = subtreeBounds(sb);
-              bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
-              bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
+            const rawSlice = b.children.slice(rs, re + 1);
+            const sideSlices = [rawSlice.filter((sb) => sb.dir !== -1), rawSlice.filter((sb) => sb.dir === -1)].filter((g) => g.length > 0);
+            for (const slice of sideSlices) {
+              let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
+              for (const sb of slice) {
+                const lim = subtreeBounds(sb);
+                bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
+                bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
+              }
+              const dir = slice[0].dir || 1;
+              const syMid = (by1 + by2) / 2;
+              const sxEdge = dir === 1 ? bx2 + 12 : bx1 - 12;
+              const sxTip = dir === 1 ? sxEdge + 12 : sxEdge - 12;
+              const sumLabel = String(sm.title || 'Summary');
+              const sumW = Math.min(180, Math.max(58, sumLabel.length * 9 + 20));
+              const pillX = dir === 1 ? sxTip + 4 : sxTip - 4 - sumW;
+              expandStage(Math.min(bx1, pillX) - 8, Math.min(by1, syMid - 14) - 6, Math.max(bx2, pillX + sumW) + 8, Math.max(by2, syMid + 14) + 6);
+              boundariesSvg.push(
+                `<path d="M ${sxEdge - dir * 5} ${by1 - 2} L ${sxEdge} ${by1 - 2} L ${sxEdge} ${by2 + 2} L ${sxEdge - dir * 5} ${by2 + 2} M ${sxEdge} ${syMid} L ${sxTip} ${syMid}" fill="none" stroke="${color}" stroke-width="1.6"/>` +
+                `<rect x="${pillX}" y="${syMid - 12}" width="${sumW}" height="24" rx="6" fill="var(--node-bg)" stroke="${color}" stroke-width="1.4"/>` +
+                `<text x="${pillX + sumW / 2}" y="${syMid + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg-primary)">${escapeHtml(sumLabel)}</text>`
+              );
             }
-            const dir = slice[0].dir || 1;
-            const syMid = (by1 + by2) / 2;
-            const sxEdge = dir === 1 ? bx2 + 12 : bx1 - 12;
-            const sxTip = dir === 1 ? sxEdge + 12 : sxEdge - 12;
-            const sumLabel = String(sm.title || 'Summary');
-            const sumW = Math.min(180, Math.max(58, sumLabel.length * 9 + 20));
-            const pillX = dir === 1 ? sxTip + 4 : sxTip - 4 - sumW;
-            boundariesSvg.push(
-              `<path d="M ${sxEdge - dir * 5} ${by1 - 2} L ${sxEdge} ${by1 - 2} L ${sxEdge} ${by2 + 2} L ${sxEdge - dir * 5} ${by2 + 2} M ${sxEdge} ${syMid} L ${sxTip} ${syMid}" fill="none" stroke="${color}" stroke-width="1.6"/>` +
-              `<rect x="${pillX}" y="${syMid - 12}" width="${sumW}" height="24" rx="6" fill="var(--node-bg)" stroke="${color}" stroke-width="1.4"/>` +
-              `<text x="${pillX + sumW / 2}" y="${syMid + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg-primary)">${escapeHtml(sumLabel)}</text>`
-            );
           }
         }
       }
@@ -1589,13 +1608,17 @@ container holding the app. Specify either width or maxWidth, and either height o
         const y2 = b2.y + (b2.y >= b1.y ? 0 : b2.h);
         const mx = (x1 + x2) / 2 + (y2 - y1) * 0.16;
         const my = (y1 + y2) / 2 - Math.abs(x2 - x1) * 0.18 - 22;
+        const apexX = 0.25 * x1 + 0.5 * mx + 0.25 * x2;
+        const apexY = 0.25 * y1 + 0.5 * my + 0.25 * y2;
+        expandStage(Math.min(x1, x2, apexX) - 20, Math.min(y1, y2, apexY) - 20, Math.max(x1, x2, apexX) + 20, Math.max(y1, y2, apexY) + 20);
         relsSvg.push(
           `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="#F97316" stroke-width="1.8" stroke-dasharray="5 3.5" marker-end="url(#rel-arrow)"/>`
         );
         if (rel.title) {
-          const lx = 0.25 * x1 + 0.5 * mx + 0.25 * x2;
-          const ly = 0.25 * y1 + 0.5 * my + 0.25 * y2;
+          const lx = apexX;
+          const ly = apexY;
           const lw = Math.min(180, Math.max(44, rel.title.length * 8 + 16));
+          expandStage(lx - lw / 2 - 8, ly - 16, lx + lw / 2 + 8, ly + 16);
           relsSvg.push(
             `<rect x="${(lx - lw / 2).toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="${lw}" height="20" rx="10" fill="var(--bg-primary)" stroke="#F97316" stroke-width="1.2"/>` +
             `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#F97316">${escapeHtml(rel.title)}</text>`
@@ -1603,6 +1626,8 @@ container holding the app. Specify either width or maxWidth, and either height o
         }
       }
     }
+
+    latestStageBounds = Number.isFinite(sMinX) ? { minX: sMinX, minY: sMinY, maxX: sMaxX, maxY: sMaxY } : null;
 
     const defsSvg = `<defs><marker id="rel-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F97316"/></marker></defs>`;
     stage.innerHTML = `${defsSvg}<g class="boundaries">${boundariesSvg.join('')}</g><g class="edges">${edges.join('')}</g><g class="rels">${relsSvg.join('')}</g><g class="nodes">${nodes.join('')}</g>`;
@@ -1819,14 +1844,21 @@ container holding the app. Specify either width or maxWidth, and either height o
     const stage = document.getElementById('mindmap-stage');
     if (!stage || !latestBoxes.length) return null;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const b of latestBoxes) {
-      minX = Math.min(minX, b.x - 96);
-      minY = Math.min(minY, b.y - 68);
-      maxX = Math.max(maxX, b.x + b.w + 130);
-      maxY = Math.max(maxY, b.y + b.h + 68);
+    if (latestStageBounds) {
+      minX = Math.floor(latestStageBounds.minX - 24);
+      minY = Math.floor(latestStageBounds.minY - 24);
+      maxX = Math.ceil(latestStageBounds.maxX + 24);
+      maxY = Math.ceil(latestStageBounds.maxY + 24);
+    } else {
+      for (const b of latestBoxes) {
+        minX = Math.min(minX, b.x - 96);
+        minY = Math.min(minY, b.y - 68);
+        maxX = Math.max(maxX, b.x + b.w + 130);
+        maxY = Math.max(maxY, b.y + b.h + 68);
+      }
     }
-    const w = Math.ceil(maxX - minX);
-    const h = Math.ceil(maxY - minY);
+    const w = Math.max(1, Math.ceil(maxX - minX));
+    const h = Math.max(1, Math.ceil(maxY - minY));
     const tempWrap = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     tempWrap.innerHTML = stage.innerHTML;
     tempWrap.querySelectorAll('.sel-halo, .collapse-dot').forEach((el) => el.remove());
@@ -1855,10 +1887,10 @@ container holding the app. Specify either width or maxWidth, and either height o
   function exportPngFile() {
     const built = buildStandaloneSvgString();
     if (!built) return;
-    const scale = 2;
+    const scale = Math.min(2, 8192 / Math.max(1, built.width), 8192 / Math.max(1, built.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.min(8192, built.width * scale);
-    canvas.height = Math.min(8192, built.height * scale);
+    canvas.width = Math.max(1, Math.round(built.width * scale));
+    canvas.height = Math.max(1, Math.round(built.height * scale));
     const ctx = canvas.getContext('2d');
     const img = new Image();
     const blob = new Blob([built.svgDoc], { type: 'image/svg+xml;charset=utf-8' });
@@ -1901,10 +1933,27 @@ container holding the app. Specify either width or maxWidth, and either height o
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Export failed');
-      toast(T().toastExportedXlsx(data.filename || data.output_filepath));
+      toast(T().toastExportedXlsx(data.output_filepath || data.filename), false, 4200);
     } catch (err) {
       toast(`${err.message || err}`, true);
     }
+  }
+
+  function clampUiParentRanges(parentNode) {
+    const len = (parentNode?.children || []).length;
+    if (len === 0) {
+      delete parentNode.boundaries;
+      delete parentNode.summaries;
+      return;
+    }
+    const maxIdx = len - 1;
+    const clampArr = (arr) =>
+      arr.map((it) => {
+        const [a, b] = parseRangePair(it.range, maxIdx);
+        return { ...it, range: `(${a},${b})` };
+      });
+    if (Array.isArray(parentNode.boundaries)) parentNode.boundaries = clampArr(parentNode.boundaries);
+    if (Array.isArray(parentNode.summaries)) parentNode.summaries = clampArr(parentNode.summaries);
   }
 
   function isSelfOrDescendant(node, candidateId) {
@@ -1927,6 +1976,7 @@ container holding the app. Specify either width or maxWidth, and either height o
 
     pushUndo();
     src.parent.children.splice(src.index, 1);
+    clampUiParentRanges(src.parent);
     dst.node.children = dst.node.children || [];
     dst.node.collapsed = false;
     dst.node.children.push(src.node);
@@ -1997,6 +2047,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     collectIds(found.node);
     const sibs = found.parent.children;
     sibs.splice(found.index, 1);
+    clampUiParentRanges(found.parent);
     if (Array.isArray(sheet.relationships) && deletedIds.size > 0) {
       sheet.relationships = sheet.relationships.filter((r) => !deletedIds.has(r.end1Id) && !deletedIds.has(r.end2Id));
     }
@@ -2304,7 +2355,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     document.getElementById('btn-add-sheet')?.addEventListener('click', () => {
       pushUndo();
       const idx = state.sheets.length + 1;
-      const ns = { id: uid(), title: `${t.sheetPrefix} ${idx}`, rootTopic: { id: uid(), title: `${t.centralTopicPrefix} ${idx}`, children: [] } };
+      const ns = { id: uid(), title: `${t.sheetPrefix} ${idx}`, relationships: [], rootTopic: { id: uid(), title: `${t.centralTopicPrefix} ${idx}`, children: [] } };
       state.sheets.push(ns);
       state.activeSheet = state.sheets.length - 1;
       state.selectedId = ns.rootTopic.id;
@@ -2387,19 +2438,39 @@ container holding the app. Specify either width or maxWidth, and either height o
       </div>
     `;
 
+    // Preserve any un-applied draft edits typed in the Inspector inputs before sub-actions re-render the panel
+    const syncDraftInputs = () => {
+      const tEl = document.getElementById('insp-title');
+      const lEl = document.getElementById('insp-labels');
+      const hEl = document.getElementById('insp-href');
+      const nEl = document.getElementById('insp-notes');
+      if (tEl) n.title = tEl.value.trim() || t.untitledTopic;
+      if (lEl) {
+        const nextL = lEl.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+        n.labels = nextL.length ? nextL : undefined;
+      }
+      if (hEl) {
+        const rawH = hEl.value.trim();
+        if (!rawH) n.href = undefined;
+        else if (sanitizeHref(rawH)) n.href = sanitizeHref(rawH);
+      }
+      if (nEl) n.notes = nEl.value.trim() || undefined;
+    };
+
     document.getElementById('btn-close-insp')?.addEventListener('click', () => {
       state.showInspector = false;
       renderInspector();
       renderToolbar();
     });
-    document.getElementById('btn-move-up')?.addEventListener('click', () => reorderSelectedSibling(-1));
-    document.getElementById('btn-move-down')?.addEventListener('click', () => reorderSelectedSibling(1));
+    document.getElementById('btn-move-up')?.addEventListener('click', () => { syncDraftInputs(); reorderSelectedSibling(-1); });
+    document.getElementById('btn-move-down')?.addEventListener('click', () => { syncDraftInputs(); reorderSelectedSibling(1); });
 
     panel.querySelectorAll('[data-marker-id]').forEach((chip) => {
       chip.addEventListener('click', () => {
         const mid = chip.dataset.markerId;
         const grp = chip.dataset.markerGroup;
         pushUndo();
+        syncDraftInputs();
         let next = (n.markers || []).map((m) => String(typeof m === 'string' ? m : m?.markerId || '')).filter(Boolean);
         if (next.includes(mid)) {
           next = next.filter((x) => x !== mid);
@@ -2419,8 +2490,8 @@ container holding the app. Specify either width or maxWidth, and either height o
     panel.querySelectorAll('[data-del-rel]').forEach((b) => {
       b.addEventListener('click', () => {
         pushUndo();
+        syncDraftInputs();
         sheet.relationships = (sheet.relationships || []).filter((r) => r.id !== b.dataset.delRel);
-        if (!sheet.relationships.length) delete sheet.relationships;
         state.dirty = true;
         renderMainBody(false);
         renderInspector();
@@ -2433,6 +2504,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       if (!targetVal) return;
       const lbl = document.getElementById('insp-rel-title')?.value?.trim() || '';
       pushUndo();
+      syncDraftInputs();
       sheet.relationships = sheet.relationships || [];
       sheet.relationships.push({ id: uid(), end1Id: n.id, end2Id: targetVal, ...(lbl ? { title: lbl } : {}) });
       state.dirty = true;
@@ -2523,6 +2595,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       state.sheets = [{
         id: uid(),
         title: `${t.sheetPrefix} 1`,
+        relationships: [],
         rootTopic: {
           id: uid(),
           title: titleVal,

@@ -98,7 +98,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity plugin manifest (v2.1.0) & suggested prompts
+├── plugin.json                        # Antigravity plugin manifest (v2.1.1) & suggested prompts
 ├── mcp_config.json                    # Zero-dependency Node STDIO MCP configuration
 ├── assets/                            # Theme-adaptive vector mark, hero & UI diagrams
 │   ├── logo.svg
@@ -127,7 +127,7 @@ xmind/
 │   ├── xmind-qa-testcases/SKILL.md    # 6-dimension MECE QA test design & testcase_xlsx export
 │   └── xmind-paper-synthesis/SKILL.md # Academic literature synthesis & multimodal figure vision
 └── test/
-    └── run_tests.mjs                  # 16-suite regression & adversarial security harness
+    └── run_tests.mjs                  # 17-suite regression & adversarial security harness
 ```
 
 </details>
@@ -222,7 +222,7 @@ xmind/
 
 ## 🛡️ Security Hardening & CI Verification
 
-Every parser, exporter, and UI bridge is hardened against malformed inputs and verified across **16 regression & adversarial test suites** on **Ubuntu, macOS, and Windows** via GitHub Actions:
+Every parser, exporter, and UI bridge is hardened against malformed inputs and verified across **17 regression & adversarial test suites** on **Ubuntu, macOS, and Windows** via GitHub Actions:
 
 - **Archive Integrity & Resource Guards**: IEEE 802.3 CRC-32 verification, zip-slip path traversal rejection (across both ZIP entries and `xap:resources/*` image refs), zip-bomb entry/byte caps (`2,500` entries / `80 MB`), prototype-pollution defense, and iterative depth bounds.
 - **XSS & URI Allowlisting**: Strict `sanitizeHref` validation (`http:`, `https:`, `mailto:`, internal `xmind:#topicId`, and traversal-checked `vscode://file/<abs_path>:<line>` IDE jump links), blocking `javascript:`, `data:`, and raw `file:` schemes across HTML and SVG exports.

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.0.0).
+ * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.1.1).
  *
  * Implements MCP JSON-RPC 2.0 over STDIO (compatible with protocol revisions 2024-11-05 through 2026-07-28),
- * exposing 9 model tools, 3 MCP-App-only UI tools, and the `ui://xmind/viewer.html` MCP App resource.
+ * exposing 10 model tools, 5 MCP-App-only UI tools, and the `ui://xmind/viewer.html` MCP App resource.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,7 +29,7 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolvePath(__dirname, '..');
-const PLUGIN_VERSION = '2.1.0';
+const PLUGIN_VERSION = '2.1.1';
 const APP_URI = 'ui://xmind/viewer.html';
 const MAX_STDIO_FRAME_BYTES = 32 * 1024 * 1024;
 const WIN_RESERVED_NAMES = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
@@ -422,6 +422,16 @@ const TOOLS = [
           default: true,
           description: 'When true, attaches raster images directly as MCP `image` content blocks for multimodal inspection.',
         },
+        include_vision_blocks: {
+          type: 'boolean',
+          default: true,
+          description: 'Alias for `return_multimodal_images`. Set false to return JSON metadata only.',
+        },
+        max_images: {
+          type: 'integer',
+          default: 12,
+          description: 'Maximum number of inline multimodal image blocks to attach (0–30, default 12).',
+        },
       },
       required: ['file_path'],
     },
@@ -601,6 +611,7 @@ async function handleToolCall(name, args = {}) {
           ...(Array.isArray(s.relationships) ? { relationships: normalizeRelationships(s.relationships) } : {}),
         }));
       } else {
+        let unwrappedRoot = null;
         let rawTopics = [];
         if (args.topics_json !== undefined && args.topics_json !== null && String(args.topics_json).trim() !== '') {
           const parsed = typeof args.topics_json === 'string' ? JSON.parse(args.topics_json) : args.topics_json;
@@ -609,7 +620,7 @@ async function handleToolCall(name, args = {}) {
           } else if (parsed && typeof parsed === 'object') {
             const childArr = parsed.children || parsed.topics || parsed.subtopics || parsed.nodes || parsed.items;
             if (Array.isArray(childArr) && String(parsed.title || '').trim() === title) {
-              rawTopics = childArr;
+              unwrappedRoot = normalizeTopicInput(parsed, title);
             } else {
               rawTopics = [parsed];
             }
@@ -625,10 +636,10 @@ async function handleToolCall(name, args = {}) {
           {
             id: newId(),
             title: String(args.sheet_title || defaultSheetTitle),
-            rootTopic: {
+            rootTopic: unwrappedRoot || {
               id: newId(),
               title,
-              children: rawTopics.map((t) => normalizeTopicInput(enrichCodeLinks(t))),
+              children: rawTopics.map((t) => normalizeTopicInput(t)),
             },
             ...(rels.length ? { relationships: rels } : {}),
           },
@@ -807,10 +818,11 @@ async function handleToolCall(name, args = {}) {
 
     if (name === 'extract_xmind_images') {
       const srcPath = resolveUserFilePath(args.file_path);
-      const returnMultimodal = args.return_multimodal_images !== false;
+      const returnMultimodal = args.return_multimodal_images !== false && args.include_vision_blocks !== false;
+      const maxImages = Number.isInteger(args.max_images) ? Math.max(0, Math.min(30, args.max_images)) : 12;
       const extracted = extractXmindImages(srcPath, {
         outputDir: args.output_dir || null,
-        includeBase64: returnMultimodal,
+        includeBase64: returnMultimodal && maxImages > 0,
       });
 
       const metaImages = extracted.images.map(({ base64_data, ...rest }) => rest);
@@ -831,8 +843,8 @@ async function handleToolCall(name, args = {}) {
         },
       ];
 
-      if (returnMultimodal) {
-        for (const img of extracted.images.slice(0, 12)) {
+      if (returnMultimodal && maxImages > 0) {
+        for (const img of extracted.images.slice(0, maxImages)) {
           if (img.base64_data) {
             contentBlocks.push({
               type: 'image',

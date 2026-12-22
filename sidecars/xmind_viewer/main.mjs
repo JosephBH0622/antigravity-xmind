@@ -20,6 +20,19 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const UI_HTML_PATH = join(__dirname, 'ui.html');
+const WIN_RESERVED_NAMES = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+
+function sanitizeFilename(title, fallback = 'MindMap') {
+  let clean = String(title || fallback)
+    .trim()
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/[. ]+$/g, '')
+    .slice(0, 96);
+  if (!clean) clean = fallback;
+  if (WIN_RESERVED_NAMES.test(clean)) clean = `_${clean}`;
+  return clean;
+}
 
 const store = new SharedViewerState();
 
@@ -146,7 +159,7 @@ app.api('/api/save', (data) => {
 
   if (!rawPath) {
     const baseDir = wsPaths[0] || store.defaultOutputDir;
-    const safeTitle = String(uiSheets?.[0]?.rootTopic?.title || 'MindMap').replace(/[\\/:*?"<>|]/g, '_');
+    const safeTitle = sanitizeFilename(uiSheets?.[0]?.rootTopic?.title, 'MindMap');
     rawPath = join(baseDir, `${safeTitle}.xmind`);
   } else if (!isAbsolute(rawPath)) {
     const baseDir = wsPaths[0] || store.defaultOutputDir;
@@ -186,9 +199,10 @@ app.api('/api/export-xlsx', (data) => {
   const wsPaths = (Array.isArray(data.workspaceUris) ? data.workspaceUris : []).map(uriToPath).filter(Boolean);
   const rawPath = expandUserPath(String(data.file_path || '').trim());
   const baseDir = rawPath ? dirname(resolvePath(rawPath)) : (wsPaths[0] || store.defaultOutputDir);
-  const stem = rawPath
-    ? basename(rawPath, extname(rawPath))
-    : String(uiSheets?.[0]?.rootTopic?.title || 'MindMap').replace(/[\\/:*?"<>|]/g, '_');
+  const stem = sanitizeFilename(
+    rawPath ? basename(rawPath, extname(rawPath)) : uiSheets?.[0]?.rootTopic?.title,
+    'MindMap'
+  );
   const suffix = mode === 'testcase' ? '_testcases.xlsx' : '.xlsx';
   const outXlsx = resolvePath(join(baseDir, `${stem}${suffix}`));
   const buf = exportSheetsToXlsxBuffer(uiSheets, { mode, lang });
