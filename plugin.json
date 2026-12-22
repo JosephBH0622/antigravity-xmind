@@ -1,0 +1,21 @@
+{
+  "name": "xmind",
+  "displayName": "Xmind",
+  "version": "2.0.2",
+  "description": "Interactive Xmind (.xmind) mind map Side Pane Viewer & zero-dependency MCP toolkit (EN/中文): create, read, surgically edit, analyze, translate, and convert Markdown/Word/Excel/HTML/CSV ↔ Xmind.",
+  "author": {
+    "name": "Joseph_OY",
+    "url": "https://github.com/JosephBH0622"
+  },
+  "homepage": "https://github.com/JosephBH0622/antigravity-xmind#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JosephBH0622/antigravity-xmind.git"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Create a structured Xmind mind map for this project and open it in the side pane",
+    "Convert a Markdown or Word document in my workspace into an .xmind mind map",
+    "围绕当前项目生成一份结构清晰的 Xmind 思维导图并在侧边栏打开"
+  ]
+}

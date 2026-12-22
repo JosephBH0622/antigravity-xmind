@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mcp": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/bin/mcp_server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ],
+      "env": {
+        "XMIND_PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

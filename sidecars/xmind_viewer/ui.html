@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Xmind Viewer</title>
+<script src="/preload.js"></script>
+<style>
+  :root {
+    --bg-primary: var(--background, #ffffff);
+    --bg-secondary: var(--sidebar, var(--card, #f6f8fa));
+    --bg-tertiary: var(--secondary, #eef1f5);
+    --fg-primary: var(--foreground, #18181b);
+    --fg-secondary: var(--muted-foreground, #52525b);
+    --fg-tertiary: var(--placeholder, #71717a);
+    --border-primary: var(--card-border, var(--border, rgba(128, 128, 138, 0.24)));
+    --node-bg: var(--card, var(--background, #ffffff));
+    --node-main-bg: var(--secondary, #f8fafc);
+    --dot-grid: rgba(128, 128, 138, 0.18);
+    --accent: #ff5f38;
+    --accent-hover: #e84b25;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-primary);
+    color: var(--fg-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 13px;
+    user-select: none;
+  }
+
+  #app-shell { display: flex; flex-direction: column; width: 100%; height: 100vh; }
+
+  #topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-primary);
+    z-index: 12;
+  }
+
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  #filestrip {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-primary);
+    overflow-x: auto;
+    white-space: nowrap;
+    z-index: 11;
+  }
+  .strip-label { font-size: 11px; color: var(--fg-tertiary); margin-right: 2px; flex-shrink: 0; }
+  .file-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--fg-secondary);
+    font-size: 11.5px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .file-chip:hover { border-color: var(--accent); color: var(--fg-primary); }
+  .file-chip.active {
+    background: rgba(255, 95, 56, 0.14);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  #update-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 12px;
+    background: rgba(255, 95, 56, 0.14);
+    border-bottom: 1px solid var(--accent);
+    font-size: 12px;
+    z-index: 11;
+  }
+
+  .file-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--fg-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: 225px;
+  }
+  .file-btn:hover { border-color: var(--accent); }
+  .file-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xmind-dot { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); flex-shrink: 0; }
+  .dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
+  .caret { color: var(--fg-tertiary); font-size: 11px; }
+
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg-tertiary);
+    padding: 2px;
+    border-radius: 7px;
+    border: 1px solid var(--border-primary);
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--fg-secondary);
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .seg-btn.active {
+    background: var(--bg-primary);
+    color: var(--fg-primary);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  }
+
+  .search-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    padding-right: 3px;
+  }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search-box input {
+    width: 112px;
+    padding: 4px 6px 4px 8px;
+    border: none;
+    background: transparent;
+    color: var(--fg-primary);
+    font-size: 12px;
+    outline: none;
+    transition: width 0.15s;
+  }
+  .search-box input:focus { width: 146px; }
+  .search-count {
+    font-size: 11px;
+    color: var(--fg-tertiary);
+    font-variant-numeric: tabular-nums;
+    padding: 0 3px;
+  }
+
+  button { font-family: inherit; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.55; cursor: default; }
+
+  .btn-ghost {
+    background: var(--bg-primary);
+    color: var(--fg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-ghost:hover, .btn-ghost.active { border-color: var(--accent); color: var(--accent); }
+  .btn-ghost:disabled { opacity: 0.4; cursor: default; border-color: var(--border-primary); color: var(--fg-tertiary); }
+
+  .lang-btn { font-weight: 600; font-size: 11.5px; padding: 4px 7px; min-width: 34px; }
+
+  .btn-danger {
+    background: transparent;
+    color: #ef4444;
+    border: 1px solid #ef4444;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.12); }
+
+  .btn-mini {
+    background: var(--bg-primary);
+    color: var(--fg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .btn-mini:hover { color: var(--fg-primary); border-color: var(--accent); }
+  .btn-mini.accent { color: var(--accent); border-color: rgba(255,95,56,0.5); font-weight: 600; }
+
+  .icon-mini {
+    background: transparent;
+    border: none;
+    color: var(--fg-secondary);
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .icon-mini:hover { background: var(--bg-tertiary); color: var(--fg-primary); }
+
+  #workspace-area { position: relative; flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+  #canvas-viewport {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    background-color: var(--bg-primary);
+    background-image: radial-gradient(var(--dot-grid) 1.15px, transparent 1.15px);
+    background-size: 20px 20px;
+  }
+  #canvas-viewport.grabbing { cursor: grabbing; }
+  #mindmap-svg { width: 100%; height: 100%; display: block; }
+  .topic-node { cursor: pointer; }
+  .toggle-btn, .badge-action { cursor: pointer; }
+  .collapse-dot { opacity: 0.4; transition: opacity 0.15s; }
+  .collapse-dot:hover { opacity: 1; }
+
+  #inline-editor {
+    display: none;
+    position: absolute;
+    z-index: 25;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 2px solid var(--accent);
+    background: var(--bg-primary);
+    color: var(--fg-primary);
+    font-family: inherit;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    outline: none;
+    min-width: 110px;
+  }
+
+  #outline-pane {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 48px;
+    user-select: text;
+  }
+  .outline-container { max-width: 820px; margin: 0 auto; }
+  .outline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .outline-row:hover { background: var(--bg-secondary); }
+  .outline-row.selected { background: var(--bg-tertiary); outline: 1.5px solid var(--accent); }
+  .outline-row.matched { background: rgba(245, 158, 11, 0.18); }
+  .outline-caret { border: none; background: transparent; color: var(--fg-secondary); cursor: pointer; width: 18px; padding: 0; font-size: 12px; }
+  .outline-bullet { width: 7px; height: 7px; border-radius: 50%; margin: 0 5px; flex-shrink: 0; }
+  .outline-title { font-size: 13.5px; color: var(--fg-primary); }
+  .outline-title.root-title { font-size: 17px; font-weight: 700; }
+  .outline-link { font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .outline-link:hover { text-decoration: underline; }
+  .outline-note {
+    font-size: 12px;
+    color: var(--fg-secondary);
+    background: var(--bg-secondary);
+    border-left: 2.5px solid var(--accent);
+    padding: 4px 8px;
+    margin: 2px 0 6px;
+    border-radius: 0 4px 4px 0;
+    white-space: pre-wrap;
+  }
+  .tag-pill { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 95, 56, 0.15); color: var(--accent); font-weight: 500; }
+  .collapsed-pill { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--bg-tertiary); color: var(--fg-secondary); }
+
+  #inspector {
+    display: none;
+    flex-direction: column;
+    width: 268px;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border-primary);
+    z-index: 15;
+  }
+  .insp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-primary);
+  }
+  .insp-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .field-label { font-size: 11.5px; color: var(--fg-secondary); font-weight: 500; }
+  .field-input, .field-textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--fg-primary);
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .field-input:focus, .field-textarea:focus { border-color: var(--accent); }
+  .insp-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .insp-hint { font-size: 11px; color: var(--fg-tertiary); line-height: 1.45; margin-top: 6px; }
+
+  #welcome-pane { display: none; flex: 1; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+  .welcome-box { max-width: 450px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .welcome-logo {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, #ff5f38, #e62e2d);
+    color: #fff; font-weight: 800; font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .welcome-box h2 { margin: 4px 0 0; font-size: 18px; }
+  .welcome-box p { margin: 0; color: var(--fg-secondary); line-height: 1.5; }
+  .welcome-actions { display: flex; gap: 8px; margin-top: 6px; }
+  .welcome-recent { width: 100%; text-align: left; margin-top: 14px; }
+
+  #bottombar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-primary);
+    font-size: 12px;
+    z-index: 12;
+  }
+  .sheet-tabs {
+    display: flex; align-items: center; gap: 4px;
+    overflow-x: auto; max-width: 55%; white-space: nowrap;
+  }
+  .bottom-controls, .zoom-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .sheet-tab {
+    border: 1px solid transparent; background: transparent; color: var(--fg-secondary);
+    padding: 2px 9px; border-radius: 5px; font-size: 12px; cursor: pointer; flex-shrink: 0;
+  }
+  .sheet-tab.active {
+    background: var(--bg-primary); color: var(--fg-primary); border-color: var(--border-primary); font-weight: 600;
+  }
+  .meta-count { color: var(--fg-tertiary); font-size: 11.5px; margin-left: 4px; flex-shrink: 0; }
+  #zoom-readout { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; color: var(--fg-secondary); font-size: 11.5px; }
+
+  #file-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.44);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-card {
+    width: 100%; max-width: 520px; background: var(--bg-primary);
+    border: 1px solid var(--border-primary); border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.26); overflow: hidden;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-primary); font-weight: 600;
+  }
+  .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .path-open-row { display: flex; gap: 6px; }
+  .path-open-row .field-input { flex: 1; }
+  .modal-row-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .file-list-label { font-size: 11.5px; color: var(--fg-tertiary); font-weight: 600; margin-bottom: 4px; }
+  .file-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .file-row {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    width: 100%; padding: 7px 10px; border-radius: 7px;
+    border: 1px solid var(--border-primary); background: var(--bg-secondary);
+    color: var(--fg-primary); cursor: pointer; text-align: left;
+  }
+  .file-row:hover, .file-row.current { border-color: var(--accent); }
+  .file-row-name { font-weight: 600; font-size: 12.5px; }
+  .file-row-path { font-size: 11px; color: var(--fg-tertiary); word-break: break-all; }
+  .empty-list { color: var(--fg-tertiary); font-size: 12px; padding: 12px 4px; }
+
+  .toast {
+    position: fixed; bottom: 42px; left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--fg-primary); color: var(--bg-primary);
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; opacity: 0; pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s; z-index: 80;
+  }
+  .toast.show { opacity: 0.95; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #dc2626; color: #fff; }
+
+  .spinner {
+    width: 24px; height: 24px; border: 2.5px solid var(--border-primary);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 600px) {
+    #inspector {
+      position: absolute; right: 0; top: 0; bottom: 0; width: 240px;
+      box-shadow: -6px 0 20px rgba(0,0,0,0.2);
+    }
+  }
+</style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="topbar"></div>
+    <div id="filestrip"></div>
+    <div id="update-banner"></div>
+    <div id="workspace-area">
+      <div id="canvas-viewport">
+        <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
+          <g id="mindmap-stage"></g>
+        </svg>
+        <input id="inline-editor" type="text" autocomplete="off" />
+      </div>
+      <div id="outline-pane"></div>
+      <div id="welcome-pane"></div>
+      <div id="inspector"></div>
+    </div>
+    <div id="bottombar"></div>
+  </div>
+  <div id="file-modal"></div>
+  <div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform || '');
+  const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl+';
+
+  const I18N = {
+    en: {
+      untitledFile: 'Untitled.xmind',
+      untitledTopic: 'Untitled Topic',
+      newSubtopic: 'New Subtopic',
+      newSibling: 'New Topic',
+      newMindMap: 'New Mind Map',
+      sheetPrefix: 'Sheet',
+      centralTopicPrefix: 'Central Topic',
+      branchPrefix: 'Main Topic',
+      chooseOrNew: 'Open / New .xmind',
+      unsavedChanges: 'Unsaved changes',
+      viewBalanced: 'Map',
+      viewRight: 'Logic',
+      viewOutline: 'Outline',
+      searchPlaceholder: 'Search topics...',
+      nextMatchTip: 'Next match (Enter)',
+      addChild: '+ Subtopic',
+      addChildTip: 'Add child topic (Tab)',
+      addSibling: '+ Sibling',
+      addSiblingTip: 'Add sibling topic (Enter)',
+      notesLabels: 'Details',
+      notesLabelsTip: 'Edit topic notes, labels & URL',
+      copyMd: 'Copy MD',
+      copyMdTip: 'Copy entire mind map as Markdown outline',
+      exportSvg: 'SVG',
+      exportSvgTip: 'Export mind map as vector SVG',
+      undo: 'Undo',
+      undoTip: `Undo (${MOD_KEY}Z)`,
+      save: 'Save',
+      saving: 'Saving...',
+      saveTip: `Save to .xmind (${MOD_KEY}S)`,
+      langToggle: '中文',
+      langToggleTip: 'Switch interface language to Chinese (切换为中文)',
+      stripLabel: 'Maps:',
+      remoteUpdated: 'Updated in chat or disk:',
+      loadLatest: 'Reload Latest',
+      nodesCount: (n) => `${n} nodes`,
+      addSheetTip: 'Add new sheet',
+      attachChat: 'Attach to Chat',
+      attachChatTip: 'Attach selected topic subtree to chat composer',
+      aiExpand: 'AI Expand',
+      aiExpandTip: 'Ask AI in chat to expand the selected topic',
+      expandAll: 'Expand All',
+      level2: 'Level 2',
+      fitView: 'Fit',
+      inspHeader: 'Topic Details',
+      fieldTitle: 'Topic Title',
+      fieldLabels: 'Labels (comma-separated)',
+      fieldLabelsPh: 'e.g. Core, P0',
+      fieldHref: 'Link URL',
+      fieldHrefPh: 'https://...',
+      fieldNotes: 'Notes',
+      fieldNotesPh: 'Add detailed notes for this topic...',
+      applyBtn: 'Apply',
+      deleteNodeBtn: 'Delete',
+      inspHint: `Double-click any node on canvas to rename · Arrow keys navigate · Tab child · Enter sibling · ${MOD_KEY}S save`,
+      modalNewTitle: 'Create New Xmind Mind Map',
+      modalOpenTitle: 'Open or Create .xmind Mind Map',
+      centralTopicLabel: 'Central Topic Title',
+      savePathLabel: 'Save Path (optional; defaults to active workspace)',
+      savePathPh: 'e.g. Roadmap.xmind',
+      backToList: 'Back',
+      createAndSave: 'Create & Save',
+      openPathPh: 'Enter absolute path to .xmind file...',
+      openBtn: 'Open',
+      newMapBtn: '+ New Map',
+      recentWorkspaceLabel: 'Workspace & Recent .xmind Files',
+      emptyFiles: 'No .xmind files found in workspace yet. Click "+ New Map" or ask the AI in chat to generate one.',
+      loadingText: 'Loading Xmind mind map...',
+      welcomeDesc: 'Click any .xmind pill in chat to preview, navigate, and edit mind maps right in the side pane.',
+      welcomeOpenBtn: 'Open Existing .xmind',
+      toastUndone: 'Undid last change',
+      toastLoadFail: 'Failed to load mind map',
+      toastSaved: (f) => `Saved: ${f}`,
+      toastSaveFail: 'Save failed',
+      toastCopiedMd: 'Copied Markdown outline to clipboard',
+      toastCopyFail: 'Clipboard copy failed',
+      toastExportedSvg: 'Exported vector SVG',
+      toastRootNoDelete: 'Central topic cannot be deleted',
+      toastNodeUpdated: 'Topic details updated',
+      toastInvalidUrl: 'Invalid URL scheme (only http://, https://, mailto:, or xmind:#id allowed)',
+      toastJumpedTopic: (t) => `Jumped to "${t}"`,
+      confirmDiscard: 'You have unsaved edits on the current mind map. Discard changes and continue?',
+      toastAttached: (t) => `Attached "${t}" to chat input`,
+      toastSentExpand: 'Sent expansion request to chat',
+      attachCommentHeader: (t) => `Regarding Xmind topic "${t}":\n`,
+      expandPromptWithFile: (p, t) =>
+        `Please read the Xmind file ${p}, expand the topic "${t}" with deeper, well-structured subtopics using update_mind_map, save it, and include the side pane viewer pill link.`,
+      expandPromptNoFile: (t) =>
+        `Please brainstorm and build a detailed Xmind mind map around "${t}", save it as an .xmind file, and include the side pane viewer pill link.`,
+    },
+    zh: {
+      untitledFile: '未命名思维导图.xmind',
+      untitledTopic: '未命名主题',
+      newSubtopic: '新子主题',
+      newSibling: '新同级主题',
+      newMindMap: '新建思维导图',
+      sheetPrefix: '画布',
+      centralTopicPrefix: '中心主题',
+      branchPrefix: '分支主题',
+      chooseOrNew: '选择或新建 .xmind',
+      unsavedChanges: '有未保存修改',
+      viewBalanced: '导图',
+      viewRight: '逻辑图',
+      viewOutline: '大纲',
+      searchPlaceholder: '搜索节点...',
+      nextMatchTip: '跳转到下一处匹配 (Enter)',
+      addChild: '+ 子节点',
+      addChildTip: '添加子节点 (Tab)',
+      addSibling: '+ 同级',
+      addSiblingTip: '添加同级节点 (Enter)',
+      notesLabels: '详情',
+      notesLabelsTip: '编辑节点备注、标签与超链接',
+      copyMd: '复制MD',
+      copyMdTip: '复制整张导图为 Markdown 大纲',
+      exportSvg: 'SVG',
+      exportSvgTip: '导出高清 SVG 矢量图',
+      undo: '撤销',
+      undoTip: `撤销 (${MOD_KEY}Z)`,
+      save: '保存',
+      saving: '保存中...',
+      saveTip: `写回 .xmind 文件 (${MOD_KEY}S)`,
+      langToggle: 'EN',
+      langToggleTip: '切换界面语言为英文 (Switch to English)',
+      stripLabel: '导图切换:',
+      remoteUpdated: '导图已在外部或对话中更新：',
+      loadLatest: '加载最新',
+      nodesCount: (n) => `${n} 节点`,
+      addSheetTip: '新增画布',
+      attachChat: '引用到对话',
+      attachChatTip: '将当前选中节点及子分支引用到聊天输入框',
+      aiExpand: 'AI 扩展节点',
+      aiExpandTip: '让 AI 深入拆解当前选中的分支',
+      expandAll: '全展开',
+      level2: '二级',
+      fitView: '适应',
+      inspHeader: '节点详情',
+      fieldTitle: '主题标题',
+      fieldLabels: '标签（逗号分隔）',
+      fieldLabelsPh: '例如：核心, P0',
+      fieldHref: '超链接 (URL)',
+      fieldHrefPh: 'https://...',
+      fieldNotes: '备注 (Notes)',
+      fieldNotesPh: '添加节点详细说明...',
+      applyBtn: '应用',
+      deleteNodeBtn: '删除节点',
+      inspHint: `双击画布节点直接原位改名 · 方向键切换节点 · Tab 子节点 · Enter 同级 · ${MOD_KEY}S 保存`,
+      modalNewTitle: '新建 Xmind 思维导图',
+      modalOpenTitle: '打开或新建 .xmind 思维导图',
+      centralTopicLabel: '中心主题名称',
+      savePathLabel: '保存路径（可选，留空默认保存到当前工作区）',
+      savePathPh: '例如：项目规划.xmind',
+      backToList: '返回列表',
+      createAndSave: '立即创建并保存',
+      openPathPh: '输入 .xmind 文件绝对路径...',
+      openBtn: '打开',
+      newMapBtn: '+ 新建导图',
+      recentWorkspaceLabel: '工作区与最近访问的 .xmind 文件',
+      emptyFiles: '当前工作区暂无 .xmind 文件，可点击「+ 新建导图」或在对话中让我生成。',
+      loadingText: '正在加载 Xmind 思维导图...',
+      welcomeDesc: '在对话中点击 .xmind 胶囊链接即可直接在此侧边栏实时预览、导航与交互编辑。',
+      welcomeOpenBtn: '打开已有 .xmind',
+      toastUndone: '已撤销上一步修改',
+      toastLoadFail: '加载导图失败',
+      toastSaved: (f) => `已保存：${f}`,
+      toastSaveFail: '保存失败',
+      toastCopiedMd: '已复制 Markdown 大纲到剪贴板',
+      toastCopyFail: '复制失败，请检查剪贴板权限',
+      toastExportedSvg: '已导出 SVG 矢量图',
+      toastRootNoDelete: '中心主题不能删除',
+      toastNodeUpdated: '节点详情已更新',
+      toastInvalidUrl: '不支持的链接协议（仅允许 http://、https://、mailto: 或 xmind:#节点ID）',
+      toastJumpedTopic: (t) => `已跳转至「${t}」`,
+      confirmDiscard: '当前导图有未保存的修改，确定放弃修改并继续吗？',
+      toastAttached: (t) => `已将「${t}」添加到对话输入框`,
+      toastSentExpand: '已发送节点扩展请求到当前对话',
+      attachCommentHeader: (t) => `围绕 Xmind 节点「${t}」：\n`,
+      expandPromptWithFile: (p, t) =>
+        `请使用 update_mind_map 工具在 Xmind 文件 ${p} 中围绕节点「${t}」深入拆解并补充更丰富的子主题层级，保存后附上侧边栏查看胶囊链接。`,
+      expandPromptNoFile: (t) =>
+        `请围绕主题「${t}」帮我深化详细的思维导图分支，保存为 .xmind 文件并附上侧边栏查看胶囊链接。`,
+    },
+  };
+
+  const BRANCH_COLORS = [
+    '#FF5F38', '#2563EB', '#16A34A', '#9333EA',
+    '#D97706', '#0891B2', '#DB2777', '#4F46E5'
+  ];
+
+  const sc = window.sidecar || null;
+  const apiFetch = sc && typeof sc.fetch === 'function' ? sc.fetch.bind(sc) : window.fetch.bind(window);
+
+  function detectDefaultLang() {
+    const nav = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+    return nav.startsWith('zh') ? 'zh' : 'en';
+  }
+
+  function getUrlParams() {
+    const raw = (typeof window.__ANTIGRAVITY_SIDECAR_SEARCH__ === 'string' && window.__ANTIGRAVITY_SIDECAR_SEARCH__)
+      ? window.__ANTIGRAVITY_SIDECAR_SEARCH__
+      : (window.location.search || '');
+    const q = raw && !raw.startsWith('?') ? '?' + raw : raw;
+    return new URLSearchParams(q);
+  }
+
+  function uid() {
+    return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
+  }
+
+  function countSubtree(n) {
+    let c = 0;
+    for (const ch of (n.children || [])) c += 1 + countSubtree(ch);
+    return c;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function sanitizeHref(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^xmind:#[A-Za-z0-9_-]+$/i.test(s)) return s;
+    try {
+      const u = new URL(s);
+      const p = u.protocol.toLowerCase();
+      if (p === 'http:' || p === 'https:' || p === 'mailto:') return s;
+    } catch {}
+    return '';
+  }
+
+  function jumpToInternalTopic(targetId) {
+    for (let sIdx = 0; sIdx < state.sheets.length; sIdx++) {
+      const root = state.sheets[sIdx].rootTopic;
+      const ancestors = [];
+      function findPath(node) {
+        if (node.id === targetId) return node;
+        for (const ch of node.children || []) {
+          ancestors.push(node);
+          const hit = findPath(ch);
+          if (hit) return hit;
+          ancestors.pop();
+        }
+        return null;
+      }
+      const targetNode = findPath(root);
+      if (targetNode) {
+        ancestors.forEach((a) => { a.collapsed = false; });
+        state.activeSheet = sIdx;
+        state.selectedId = targetNode.id;
+        renderAll(false);
+        requestAnimationFrame(() => centerOnNodeId(targetNode.id));
+        toast(T().toastJumpedTopic(targetNode.title));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function openExternalUrl(href) {
+    const safe = sanitizeHref(href);
+    if (!safe) return;
+    if (/^xmind:#/i.test(safe)) {
+      jumpToInternalTopic(safe.slice(7));
+      return;
+    }
+    if (sc?.ui?.openExternal) {
+      sc.ui.openExternal(safe);
+    } else {
+      window.open(safe, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  const state = {
+    lang: detectDefaultLang(),
+    revision: -1,
+    fileMtime: 0,
+    pendingRemoteFile: null,
+    workspaceUris: [],
+    filePath: null,
+    filename: '',
+    defaultOutputDir: '',
+    sheets: [],
+    activeSheet: 0,
+    selectedId: null,
+    inlineEditingId: null,
+    layout: 'balanced',
+    searchQuery: '',
+    searchMatches: [],
+    searchMatchIdx: 0,
+    dirty: false,
+    saving: false,
+    loading: true,
+    showInspector: false,
+    showFileModal: false,
+    newMapMode: false,
+    recentFiles: [],
+    discoveredFiles: [],
+    panX: 0,
+    panY: 0,
+    scale: 1,
+    needsFit: false,
+    loadSeq: 0,
+    undoStack: [],
+  };
+
+  function T() {
+    return I18N[state.lang] || I18N.en;
+  }
+
+  async function toggleLanguage() {
+    commitInlineEdit(true);
+    state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    renderAll(false);
+    try {
+      await apiFetch('/api/lang', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang: state.lang }),
+      });
+    } catch {}
+  }
+
+  const measureCanvas = document.createElement('canvas');
+  const measureCtx = measureCanvas.getContext('2d');
+
+  function measureWrappedLines(text, fontSize, fontWeight, maxW) {
+    measureCtx.font = `${fontWeight} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+    const rawLines = String(text || T().untitledTopic).split('\n');
+    const lines = [];
+    let maxLineW = 48;
+    for (const raw of rawLines) {
+      if (!raw) { lines.push(''); continue; }
+      let cur = '';
+      for (const ch of raw) {
+        const next = cur + ch;
+        if (measureCtx.measureText(next).width > maxW && cur.length > 0) {
+          lines.push(cur);
+          maxLineW = Math.max(maxLineW, measureCtx.measureText(cur).width);
+          cur = ch;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) {
+        lines.push(cur);
+        maxLineW = Math.max(maxLineW, measureCtx.measureText(cur).width);
+      }
+    }
+    if (!lines.length) lines.push(T().untitledTopic);
+    return { lines, width: Math.ceil(Math.min(maxW, maxLineW)) };
+  }
+
+  function toast(msg, isError = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast show ${isError ? 'error' : ''}`;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.className = 'toast'; }, 2500);
+  }
+
+  function syncTabTitle() {
+    if (sc?.ui?.setTabTitle) {
+      sc.ui.setTabTitle(state.sheets.length && state.filename ? `Xmind · ${state.filename}` : null);
+    }
+  }
+
+  function pushUndo() {
+    if (!state.sheets.length) return;
+    const snap = JSON.stringify({ sheets: state.sheets, activeSheet: state.activeSheet });
+    if (state.undoStack[state.undoStack.length - 1] !== snap) {
+      state.undoStack.push(snap);
+      if (state.undoStack.length > 35) state.undoStack.shift();
+    }
+  }
+
+  function undo() {
+    if (!state.undoStack.length) return;
+    const snap = JSON.parse(state.undoStack.pop());
+    state.sheets = snap.sheets;
+    state.activeSheet = Math.min(snap.activeSheet, state.sheets.length - 1);
+    state.dirty = true;
+    renderAll(false);
+    toast(T().toastUndone);
+  }
+
+  function currentSheet() {
+    return state.sheets[state.activeSheet] || null;
+  }
+
+  function findNodeAndParent(root, id, parent = null) {
+    if (!id || !root) return null;
+    if (root.id === id) return { node: root, parent, index: -1 };
+    const children = root.children || [];
+    for (let i = 0; i < children.length; i++) {
+      if (children[i].id === id) return { node: children[i], parent: root, index: i };
+      const found = findNodeAndParent(children[i], id, root);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function normalizeTopic(raw) {
+    const childrenRaw = Array.isArray(raw?.children)
+      ? raw.children
+      : Array.isArray(raw?.children?.attached)
+      ? raw.children.attached
+      : [];
+    const notesStr = typeof raw?.notes === 'string' ? raw.notes : (raw?.notes?.plain?.content || '');
+    const labelsArr = Array.isArray(raw?.labels) ? raw.labels.map(String) : [];
+    const markersArr = Array.isArray(raw?.markers) ? raw.markers : undefined;
+    const hrefStr = sanitizeHref(raw?.href) || undefined;
+    return {
+      id: String(raw?.id || uid()),
+      title: String(raw?.title ?? T().untitledTopic),
+      notes: notesStr || undefined,
+      labels: labelsArr.length ? labelsArr : undefined,
+      markers: markersArr,
+      href: hrefStr,
+      _detached: raw?._detached === true ? true : undefined,
+      collapsed: Boolean(raw?.collapsed),
+      children: childrenRaw.map(normalizeTopic),
+    };
+  }
+
+  function applyPayload(payload) {
+    state.loading = false;
+    state.pendingRemoteFile = null;
+    if (payload.ui_lang === 'en' || payload.ui_lang === 'zh') {
+      state.lang = payload.ui_lang;
+      document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    }
+    if (typeof payload.revision === 'number') state.revision = payload.revision;
+    if (typeof payload.file_mtime === 'number') state.fileMtime = payload.file_mtime;
+    if (payload.default_output_dir) state.defaultOutputDir = payload.default_output_dir;
+    if (Array.isArray(payload.recent_files)) state.recentFiles = payload.recent_files;
+    if (Array.isArray(payload.discovered_files)) state.discoveredFiles = payload.discovered_files;
+
+    if (payload.status === 'error' || payload.mode === 'error') {
+      toast(payload.message || T().toastLoadFail, true);
+      renderAll(false);
+      return;
+    }
+
+    if (Array.isArray(payload.sheets) && payload.sheets.length > 0) {
+      const sameFile = state.filePath && state.filePath === payload.file_path;
+      state.filePath = payload.file_path || null;
+      state.filename = payload.filename || (state.filePath ? state.filePath.split(/[\\/]/).pop() : T().untitledFile);
+      state.sheets = payload.sheets.map((s, idx) => ({
+        id: String(s.id || uid()),
+        title: String(s.title || `${T().sheetPrefix} ${idx + 1}`),
+        rootTopic: normalizeTopic(s.rootTopic || s),
+      }));
+      state.activeSheet = Math.min(payload.active_sheet || 0, state.sheets.length - 1);
+      state.selectedId = state.sheets[state.activeSheet].rootTopic.id;
+      state.dirty = false;
+      state.undoStack = [];
+      syncTabTitle();
+      renderAll(!sameFile);
+    } else {
+      state.sheets = [];
+      state.filePath = null;
+      state.fileMtime = 0;
+      syncTabTitle();
+      renderAll(false);
+    }
+  }
+
+  // Compute search matches & ancestor force-expand set so folded branches never hide search hits!
+  function computeSearchIndex(root, queryLower) {
+    const matchedIds = [];
+    const forceExpandIds = new Set();
+    if (!queryLower || !root) return { matchedIds, forceExpandIds };
+
+    function walk(node) {
+      const selfHit =
+        node.title.toLowerCase().includes(queryLower) ||
+        (node.notes || '').toLowerCase().includes(queryLower) ||
+        (node.labels || []).some((l) => l.toLowerCase().includes(queryLower)) ||
+        (node.href || '').toLowerCase().includes(queryLower);
+      if (selfHit) matchedIds.push(node.id);
+      let descHit = false;
+      for (const ch of node.children || []) {
+        if (walk(ch)) descHit = true;
+      }
+      if (descHit) forceExpandIds.add(node.id);
+      return selfHit || descHit;
+    }
+    walk(root);
+    return { matchedIds, forceExpandIds };
+  }
+
+  // Layout engine
+  const H_GAP_ROOT = 68;
+  const H_GAP = 48;
+  const V_GAP = 14;
+  let latestBoxes = [];
+
+  function buildBox(node, parent, depth, branchIndex, dir, queryLower, forceExpandIds) {
+    const fontSize = depth === 0 ? 16 : depth === 1 ? 14 : 13;
+    const fontWeight = depth === 0 ? 700 : depth === 1 ? 600 : 400;
+    const maxTextW = depth === 0 ? 260 : 230;
+    const padX = depth === 0 ? 22 : depth === 1 ? 16 : 13;
+    const padY = depth === 0 ? 13 : depth === 1 ? 9 : 7;
+    const lineH = Math.round(fontSize * 1.38);
+
+    const { lines, width } = measureWrappedLines(node.title, fontSize, fontWeight, maxTextW);
+    const badgeExtra = (node.notes ? 18 : 0) + (node.href ? 18 : 0) + (node.labels?.length ? 18 : 0);
+    const w = width + padX * 2 + badgeExtra;
+    const h = lines.length * lineH + padY * 2;
+
+    const matched = queryLower.length > 0 && (
+      node.title.toLowerCase().includes(queryLower) ||
+      (node.notes || '').toLowerCase().includes(queryLower) ||
+      (node.labels || []).some((l) => l.toLowerCase().includes(queryLower)) ||
+      (node.href || '').toLowerCase().includes(queryLower)
+    );
+
+    const rawChildren = node.children || [];
+    const isCollapsed = Boolean(node.collapsed) && depth > 0 && !forceExpandIds.has(node.id);
+    const hiddenCount = isCollapsed ? countSubtree(node) : 0;
+
+    const box = { node, parent, depth, branchIndex, dir, x: 0, y: 0, w, h, lines, subtreeH: h, children: [], hiddenCount, matched };
+    if (!isCollapsed && rawChildren.length > 0) {
+      box.children = rawChildren.map((ch, idx) =>
+        buildBox(ch, box, depth + 1, depth === 0 ? idx : branchIndex, dir, queryLower, forceExpandIds)
+      );
+      const childrenTotalH = box.children.reduce((a, c) => a + c.subtreeH, 0) + V_GAP * (box.children.length - 1);
+      box.subtreeH = Math.max(h, childrenTotalH);
+    }
+    return box;
+  }
+
+  function positionSubtree(box, centerY, startX) {
+    box.y = centerY - box.h / 2;
+    box.x = box.dir === 1 ? startX : startX - box.w;
+    if (!box.children.length) return;
+    const totalH = box.children.reduce((a, c) => a + c.subtreeH, 0) + V_GAP * (box.children.length - 1);
+    let cursorY = centerY - totalH / 2;
+    const gap = box.depth === 0 ? H_GAP_ROOT : H_GAP;
+    const nextStartX = box.dir === 1 ? box.x + box.w + gap : box.x - gap;
+    for (const ch of box.children) {
+      positionSubtree(ch, cursorY + ch.subtreeH / 2, nextStartX);
+      cursorY += ch.subtreeH + V_GAP;
+    }
+  }
+
+  function computeMindMapLayout(root, forceExpandIds) {
+    const q = state.searchQuery.trim().toLowerCase();
+    const topChildren = root.children || [];
+    const rootMeasured = buildBox({ ...root, children: [] }, null, 0, -1, 1, q, forceExpandIds);
+
+    if (state.layout === 'right' || topChildren.length <= 1) {
+      const fullRoot = buildBox(root, null, 0, -1, 1, q, forceExpandIds);
+      positionSubtree(fullRoot, 0, -fullRoot.w / 2);
+      const all = [];
+      const walk = (b) => { all.push(b); b.children.forEach(walk); };
+      walk(fullRoot);
+      return all;
+    }
+
+    const rightCount = Math.ceil(topChildren.length / 2);
+    const rightBoxes = [];
+    const leftBoxes = [];
+    topChildren.forEach((ch, idx) => {
+      const dir = idx < rightCount ? 1 : -1;
+      const b = buildBox(ch, rootMeasured, 1, idx, dir, q, forceExpandIds);
+      if (dir === 1) rightBoxes.push(b); else leftBoxes.push(b);
+    });
+
+    rootMeasured.x = -rootMeasured.w / 2;
+    rootMeasured.y = -rootMeasured.h / 2;
+    rootMeasured.children = [...rightBoxes, ...leftBoxes];
+
+    const placeSide = (boxes, dir) => {
+      if (!boxes.length) return;
+      const totalH = boxes.reduce((a, c) => a + c.subtreeH, 0) + V_GAP * (boxes.length - 1);
+      let cursorY = -totalH / 2;
+      const startX = dir === 1 ? rootMeasured.x + rootMeasured.w + H_GAP_ROOT : rootMeasured.x - H_GAP_ROOT;
+      for (const b of boxes) {
+        positionSubtree(b, cursorY + b.subtreeH / 2, startX);
+        cursorY += b.subtreeH + V_GAP;
+      }
+    };
+    placeSide(rightBoxes, 1);
+    placeSide(leftBoxes, -1);
+
+    const all = [rootMeasured];
+    const walk = (b) => { all.push(b); b.children.forEach(walk); };
+    rightBoxes.forEach(walk);
+    leftBoxes.forEach(walk);
+    return all;
+  }
+
+  function applyTransform() {
+    const g = document.getElementById('mindmap-stage');
+    if (g) g.setAttribute('transform', `translate(${state.panX.toFixed(1)}, ${state.panY.toFixed(1)}) scale(${state.scale.toFixed(3)})`);
+    const z = document.getElementById('zoom-readout');
+    if (z) z.textContent = `${Math.round(state.scale * 100)}%`;
+    positionInlineEditor();
+  }
+
+  function centerOnNodeId(nodeId) {
+    if (!nodeId) return;
+    if (state.layout === 'outline') {
+      const el = document.querySelector(`.outline-row[data-node-id="${CSS.escape(nodeId)}"]`);
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    const viewport = document.getElementById('canvas-viewport');
+    const box = latestBoxes.find((b) => b.node.id === nodeId);
+    if (!viewport || !box) return;
+    const rect = viewport.getBoundingClientRect();
+    const targetScale = Math.max(0.75, state.scale);
+    state.scale = targetScale;
+    state.panX = rect.width / 2 - (box.x + box.w / 2) * targetScale;
+    state.panY = rect.height / 2 - (box.y + box.h / 2) * targetScale;
+    applyTransform();
+  }
+
+  function fitToViewport() {
+    const viewport = document.getElementById('canvas-viewport');
+    if (!viewport || !latestBoxes.length) return;
+    const rect = viewport.getBoundingClientRect();
+    if (rect.width < 20 || rect.height < 20) {
+      state.needsFit = true;
+      return;
+    }
+    state.needsFit = false;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const b of latestBoxes) {
+      minX = Math.min(minX, b.x - 32);
+      minY = Math.min(minY, b.y - 24);
+      maxX = Math.max(maxX, b.x + b.w + 32);
+      maxY = Math.max(maxY, b.y + b.h + 24);
+    }
+    const pad = 42;
+    const scaleX = (rect.width - pad * 2) / Math.max(120, maxX - minX);
+    const scaleY = (rect.height - pad * 2) / Math.max(80, maxY - minY);
+    const nextScale = Math.max(0.2, Math.min(1.25, Math.min(scaleX, scaleY)));
+    state.scale = nextScale;
+    state.panX = rect.width / 2 - ((minX + maxX) / 2) * nextScale;
+    state.panY = rect.height / 2 - ((minY + maxY) / 2) * nextScale;
+    applyTransform();
+  }
+
+  function renderMindMapSVG(autoFit, forceExpandIds) {
+    const sheet = currentSheet();
+    const stage = document.getElementById('mindmap-stage');
+    if (!sheet || !stage) return;
+    latestBoxes = computeMindMapLayout(sheet.rootTopic, forceExpandIds);
+
+    const edges = [];
+    const nodes = [];
+
+    for (const b of latestBoxes) {
+      const color = b.depth === 0 ? '#FF5F38' : BRANCH_COLORS[Math.abs(b.branchIndex) % BRANCH_COLORS.length];
+      if (b.parent) {
+        const p = b.parent;
+        const sx = b.dir === 1 ? p.x + p.w : p.x;
+        const sy = p.y + p.h / 2;
+        const tx = b.dir === 1 ? b.x : b.x + b.w;
+        const ty = b.y + b.h / 2;
+        const dx = (tx - sx) * 0.48;
+        edges.push(`<path d="M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}" fill="none" stroke="${color}" stroke-width="${b.depth === 1 ? 2.6 : 1.8}" stroke-opacity="0.84" stroke-linecap="round"/>`);
+      }
+
+      const isSelected = state.selectedId === b.node.id;
+      const isRoot = b.depth === 0;
+      const isMain = b.depth === 1;
+      const rx = isRoot ? 12 : isMain ? 9 : 7;
+
+      const fill = isRoot ? '#FF5F38' : isMain ? 'var(--node-main-bg)' : 'var(--node-bg)';
+      const textFill = isRoot ? '#FFFFFF' : 'var(--fg-primary)';
+      const stroke = b.matched ? '#F59E0B' : (isRoot ? (isSelected ? 'var(--fg-primary)' : '#E0431E') : color);
+      const strokeW = b.matched ? 3 : (isSelected ? 2.6 : isMain ? 1.8 : 1.3);
+
+      const fontSize = isRoot ? 16 : isMain ? 14 : 13;
+      const fontWeight = isRoot ? 700 : isMain ? 600 : 400;
+      const lineH = Math.round(fontSize * 1.38);
+      const padX = isRoot ? 22 : isMain ? 16 : 13;
+      const startTextY = b.y + (b.h - b.lines.length * lineH) / 2 + fontSize * 0.88;
+
+      const tspans = b.lines.map((ln, i) => `<tspan x="${b.x + padX}" y="${(startTextY + i * lineH).toFixed(1)}">${escapeHtml(ln)}</tspan>`).join('');
+
+      let badges = '';
+      let badgeRightX = b.x + b.w - 10;
+      const cy = b.y + b.h / 2;
+      const badgeColor = isRoot ? '#FFFFFF' : color;
+
+      if (b.node.href) {
+        badges += `<g class="badge-action" data-href="${escapeHtml(b.node.href)}"><title>${escapeHtml(b.node.href)}</title><circle cx="${badgeRightX - 5}" cy="${cy}" r="6.5" fill="${badgeColor}" fill-opacity="0.18"/><text x="${badgeRightX - 5}" y="${cy + 3.5}" text-anchor="middle" font-size="10" fill="${badgeColor}">↗</text></g>`;
+        badgeRightX -= 16;
+      }
+      if (b.node.notes) {
+        badges += `<g class="badge-action" data-note-id="${escapeHtml(b.node.id)}"><title>${escapeHtml(b.node.notes)}</title><rect x="${badgeRightX - 10}" y="${cy - 5.5}" width="10" height="11" rx="2" fill="${badgeColor}" fill-opacity="0.85"/><line x1="${badgeRightX - 8}" y1="${cy - 2}" x2="${badgeRightX - 2}" y2="${cy - 2}" stroke="${isRoot ? '#FF5F38' : '#FFF'}" stroke-width="1.2"/><line x1="${badgeRightX - 8}" y1="${cy + 1.5}" x2="${badgeRightX - 3.5}" y2="${cy + 1.5}" stroke="${isRoot ? '#FF5F38' : '#FFF'}" stroke-width="1.2"/></g>`;
+        badgeRightX -= 15;
+      }
+      if (b.node.labels?.length) {
+        badges += `<g><title>${escapeHtml(b.node.labels.join(', '))}</title><circle cx="${badgeRightX - 4}" cy="${cy}" r="4" fill="${badgeColor}" opacity="0.65"/></g>`;
+      }
+
+      let collapseBtn = '';
+      if (!isRoot && (b.node.children?.length || 0) > 0) {
+        const btnX = b.dir === 1 ? b.x + b.w + 10 : b.x - 10;
+        collapseBtn = b.hiddenCount > 0
+          ? `<g class="toggle-btn" data-toggle-id="${escapeHtml(b.node.id)}"><rect x="${btnX - 12}" y="${cy - 9}" width="24" height="18" rx="9" fill="${color}"/><text x="${btnX}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">${b.hiddenCount}</text></g>`
+          : `<g class="toggle-btn collapse-dot" data-toggle-id="${escapeHtml(b.node.id)}"><circle cx="${btnX}" cy="${cy}" r="7.5" fill="var(--bg-primary)" stroke="${color}" stroke-width="1.6"/><line x1="${btnX - 3.5}" y1="${cy}" x2="${btnX + 3.5}" y2="${cy}" stroke="${color}" stroke-width="1.6"/></g>`;
+      }
+
+      const halo = isSelected
+        ? `<rect class="sel-halo" x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}" rx="${rx + 3}" fill="none" stroke="#FF5F38" stroke-width="2" stroke-opacity="0.75"/>`
+        : '';
+
+      nodes.push(
+        `<g class="topic-node" data-node-id="${escapeHtml(b.node.id)}">
+          ${halo}
+          <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
+          <text font-size="${fontSize}" font-weight="${fontWeight}" fill="${textFill}" pointer-events="none">${tspans}</text>
+          ${badges}
+        </g>${collapseBtn}`
+      );
+    }
+
+    stage.innerHTML = `<g class="edges">${edges.join('')}</g><g class="nodes">${nodes.join('')}</g>`;
+    if (autoFit) requestAnimationFrame(fitToViewport); else applyTransform();
+  }
+
+  function startInlineEdit(nodeId) {
+    const sheet = currentSheet();
+    const found = sheet ? findNodeAndParent(sheet.rootTopic, nodeId) : null;
+    if (!found) return;
+    if (state.layout === 'outline') {
+      state.showInspector = true;
+      renderInspector();
+      renderToolbar();
+      setTimeout(() => document.getElementById('insp-title')?.focus(), 20);
+      return;
+    }
+    state.inlineEditingId = nodeId;
+    const inp = document.getElementById('inline-editor');
+    inp.value = found.node.title;
+    inp.style.display = 'block';
+    positionInlineEditor();
+    inp.focus();
+    inp.select();
+  }
+
+  function positionInlineEditor() {
+    const inp = document.getElementById('inline-editor');
+    if (!state.inlineEditingId || inp.style.display === 'none') return;
+    const box = latestBoxes.find((b) => b.node.id === state.inlineEditingId);
+    if (!box) { inp.style.display = 'none'; return; }
+    const sx = state.panX + box.x * state.scale;
+    const sy = state.panY + box.y * state.scale;
+    inp.style.left = `${Math.max(4, sx - 2)}px`;
+    inp.style.top = `${Math.max(4, sy - 2)}px`;
+    inp.style.width = `${Math.max(130, box.w * state.scale + 16)}px`;
+    inp.style.minHeight = `${Math.max(28, box.h * state.scale + 4)}px`;
+    inp.style.fontSize = `${Math.max(12, Math.round(14 * Math.min(1.3, state.scale)))}px`;
+  }
+
+  function commitInlineEdit(save) {
+    const inp = document.getElementById('inline-editor');
+    const editId = state.inlineEditingId;
+    if (!editId) return false;
+    state.inlineEditingId = null;
+    inp.style.display = 'none';
+    if (!save) return false;
+    const sheet = currentSheet();
+    const found = sheet ? findNodeAndParent(sheet.rootTopic, editId) : null;
+    if (!found) return false;
+    const nextTitle = inp.value.trim() || T().untitledTopic;
+    if (nextTitle !== found.node.title) {
+      pushUndo();
+      found.node.title = nextTitle;
+      state.dirty = true;
+      renderAll(false);
+      return true;
+    }
+    return false;
+  }
+
+  function renderOutlineHTML(node, depth, branchColor, forceExpandIds) {
+    const q = state.searchQuery.trim().toLowerCase();
+    const matched = q.length > 0 && (
+      node.title.toLowerCase().includes(q) ||
+      (node.notes || '').toLowerCase().includes(q) ||
+      (node.labels || []).some((l) => l.toLowerCase().includes(q)) ||
+      (node.href || '').toLowerCase().includes(q)
+    );
+    const isSelected = state.selectedId === node.id;
+    const hasChildren = (node.children?.length || 0) > 0;
+    const collapsed = Boolean(node.collapsed) && depth > 0 && !forceExpandIds.has(node.id);
+    const childrenHtml = hasChildren && !collapsed
+      ? `<div class="outline-children">${node.children.map((ch, idx) => renderOutlineHTML(ch, depth + 1, depth === 0 ? BRANCH_COLORS[idx % BRANCH_COLORS.length] : branchColor, forceExpandIds)).join('')}</div>`
+      : '';
+    const labelsHtml = (node.labels || []).map((l) => `<span class="tag-pill">${escapeHtml(l)}</span>`).join('');
+    const linkHtml = node.href ? `<a class="outline-link" href="${escapeHtml(node.href)}" data-ext-href="${escapeHtml(node.href)}">↗</a>` : '';
+    const notesHtml = node.notes ? `<div style="padding-left:${depth * 20 + 34}px"><div class="outline-note">${escapeHtml(node.notes)}</div></div>` : '';
+    return `<div class="outline-item">
+      <div class="outline-row ${isSelected ? 'selected' : ''} ${matched ? 'matched' : ''}" data-node-id="${escapeHtml(node.id)}" style="padding-left:${depth * 20 + 12}px">
+        ${hasChildren && depth > 0 ? `<button class="outline-caret" data-toggle-id="${escapeHtml(node.id)}">${collapsed ? '▸' : '▾'}</button>` : `<span class="outline-bullet" style="background:${branchColor}"></span>`}
+        <span class="outline-title ${depth === 0 ? 'root-title' : ''}">${escapeHtml(node.title)}</span>
+        ${labelsHtml}
+        ${linkHtml}
+        ${collapsed ? `<span class="collapsed-pill">${countSubtree(node)}</span>` : ''}
+      </div>
+      ${notesHtml}
+      ${childrenHtml}
+    </div>`;
+  }
+
+  // API calls with monotonic request sequence guard against out-of-order responses
+  async function fetchFullState(explicitFile = null) {
+    const reqId = ++state.loadSeq;
+    try {
+      const res = await apiFetch('/api/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: explicitFile, workspaceUris: state.workspaceUris, conversationId: sc?.conversationId || '' }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const payload = await res.json();
+      if (reqId !== state.loadSeq) return;
+      applyPayload(payload);
+    } catch (err) {
+      if (reqId !== state.loadSeq) return;
+      state.loading = false;
+      toast(`${T().toastLoadFail}: ${err.message || err}`, true);
+      renderAll(false);
+    }
+  }
+
+  async function loadFileByPath(filePath) {
+    if (!filePath?.trim()) return;
+    if (state.dirty && !window.confirm(T().confirmDiscard)) return;
+    const reqId = ++state.loadSeq;
+    state.loading = true;
+    state.showFileModal = false;
+    renderAll(false);
+    try {
+      const res = await apiFetch('/api/load', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file_path: filePath.trim(), workspaceUris: state.workspaceUris, conversationId: sc?.conversationId || '' }),
+      });
+      const data = await res.json();
+      if (reqId !== state.loadSeq) return;
+      if (!res.ok || data.error) throw new Error(data.error || T().toastLoadFail);
+      applyPayload(data);
+    } catch (err) {
+      if (reqId !== state.loadSeq) return;
+      state.loading = false;
+      toast(`${T().toastLoadFail}: ${err.message || err}`, true);
+      renderAll(false);
+    }
+  }
+
+  async function saveCurrentFile() {
+    if (!state.sheets.length) return;
+    commitInlineEdit(true);
+    state.saving = true;
+    renderToolbar();
+    try {
+      const res = await apiFetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file_path: state.filePath || '',
+          sheets: state.sheets,
+          active_sheet: state.activeSheet,
+          workspaceUris: state.workspaceUris,
+          conversationId: sc?.conversationId || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || T().toastSaveFail);
+      state.revision = data.revision;
+      if (typeof data.file_mtime === 'number') state.fileMtime = data.file_mtime;
+      state.filePath = data.file_path;
+      state.filename = data.filename;
+      if (Array.isArray(data.recent_files)) state.recentFiles = data.recent_files;
+      if (Array.isArray(data.discovered_files)) state.discoveredFiles = data.discovered_files;
+      state.dirty = false;
+      syncTabTitle();
+      toast(T().toastSaved(state.filename));
+    } catch (err) {
+      toast(`${T().toastSaveFail}: ${err.message || err}`, true);
+    } finally {
+      state.saving = false;
+      renderToolbar();
+      renderFileStrip();
+    }
+  }
+
+  function serializeMarkdownOutline(node, depth = 0) {
+    if (depth === 0) {
+      let md = `# ${node.title}\n`;
+      if (node.notes) md += `\n> ${node.notes}\n`;
+      for (const ch of (node.children || [])) md += '\n' + serializeMarkdownOutline(ch, 1);
+      return md;
+    }
+    if (depth === 1) {
+      let md = `## ${node.title}`;
+      if (node.labels?.length) md += ` \`${node.labels.join(', ')}\``;
+      if (node.notes) md += `\n> ${node.notes}`;
+      for (const ch of (node.children || [])) md += '\n' + serializeMarkdownOutline(ch, 2);
+      return md;
+    }
+    const pad = '  '.repeat(depth - 2);
+    let md = `${pad}- ${node.title}`;
+    if (node.labels?.length) md += ` (${node.labels.join(', ')})`;
+    if (node.notes) md += `\n${pad}  > ${node.notes}`;
+    for (const ch of (node.children || [])) md += '\n' + serializeMarkdownOutline(ch, depth + 1);
+    return md;
+  }
+
+  async function copyMarkdownOutline() {
+    const sheet = currentSheet();
+    if (!sheet) return;
+    try {
+      await navigator.clipboard.writeText(serializeMarkdownOutline(sheet.rootTopic));
+      toast(T().toastCopiedMd);
+    } catch {
+      toast(T().toastCopyFail, true);
+    }
+  }
+
+  function exportSvgFile() {
+    const stage = document.getElementById('mindmap-stage');
+    if (!stage || !latestBoxes.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const b of latestBoxes) {
+      minX = Math.min(minX, b.x - 48);
+      minY = Math.min(minY, b.y - 36);
+      maxX = Math.max(maxX, b.x + b.w + 48);
+      maxY = Math.max(maxY, b.y + b.h + 36);
+    }
+    const w = Math.ceil(maxX - minX);
+    const h = Math.ceil(maxY - minY);
+    const tempWrap = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tempWrap.innerHTML = stage.innerHTML;
+    tempWrap.querySelectorAll('.sel-halo, .collapse-dot').forEach((el) => el.remove());
+
+    const cloned = tempWrap.innerHTML
+      .replace(/var\(--node-bg\)/g, '#ffffff')
+      .replace(/var\(--node-main-bg\)/g, '#f8fafc')
+      .replace(/var\(--fg-primary\)/g, '#18181b')
+      .replace(/var\(--bg-primary\)/g, '#ffffff');
+    const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w}" height="${h}" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',sans-serif">${cloned}</svg>`;
+    const blob = new Blob([svgDoc], { type: 'image/svg+xml;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.svg';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(T().toastExportedSvg);
+  }
+
+  function addChildTopic() {
+    const sheet = currentSheet();
+    if (!sheet) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId || sheet.rootTopic.id);
+    if (!found) return;
+    pushUndo();
+    const newNode = { id: uid(), title: T().newSubtopic, children: [] };
+    found.node.children = found.node.children || [];
+    found.node.collapsed = false;
+    found.node.children.push(newNode);
+    state.selectedId = newNode.id;
+    state.dirty = true;
+    renderAll(false);
+    startInlineEdit(newNode.id);
+  }
+
+  function addSiblingTopic() {
+    const sheet = currentSheet();
+    if (!sheet || !state.selectedId) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
+    if (!found || !found.parent) { addChildTopic(); return; }
+    pushUndo();
+    const newNode = { id: uid(), title: T().newSibling, children: [] };
+    found.parent.children.splice(found.index + 1, 0, newNode);
+    state.selectedId = newNode.id;
+    state.dirty = true;
+    renderAll(false);
+    startInlineEdit(newNode.id);
+  }
+
+  function deleteSelectedTopic() {
+    const sheet = currentSheet();
+    if (!sheet || !state.selectedId) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
+    if (!found || !found.parent) { toast(T().toastRootNoDelete, true); return; }
+    pushUndo();
+    const sibs = found.parent.children;
+    sibs.splice(found.index, 1);
+    state.selectedId = (sibs[Math.min(found.index, sibs.length - 1)] || found.parent).id;
+    state.dirty = true;
+    renderAll(false);
+  }
+
+  function navigateByArrow(key) {
+    const sheet = currentSheet();
+    if (!sheet || !state.selectedId) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
+    if (!found) return;
+    const curBox = latestBoxes.find((b) => b.node.id === state.selectedId);
+    const dir = curBox ? curBox.dir : 1;
+
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      if (!found.parent) return;
+      const sibs = found.parent.children || [];
+      const nextIdx = key === 'ArrowUp' ? Math.max(0, found.index - 1) : Math.min(sibs.length - 1, found.index + 1);
+      state.selectedId = sibs[nextIdx].id;
+    } else if ((key === 'ArrowRight' && dir === 1) || (key === 'ArrowLeft' && dir === -1)) {
+      if (found.node.children?.length) {
+        found.node.collapsed = false;
+        state.selectedId = found.node.children[0].id;
+      }
+    } else if ((key === 'ArrowLeft' && dir === 1) || (key === 'ArrowRight' && dir === -1)) {
+      if (found.parent) state.selectedId = found.parent.id;
+      else if (key === 'ArrowLeft' && found.node.children?.length > 1) {
+        state.selectedId = found.node.children[Math.ceil(found.node.children.length / 2)].id;
+      }
+    }
+    renderMainBody(false);
+    if (state.showInspector) renderInspector();
+  }
+
+  function setCollapseDepth(maxD) {
+    const sheet = currentSheet();
+    if (!sheet) return;
+    const walk = (n, d) => {
+      if (d > 0 && (n.children?.length || 0) > 0) n.collapsed = d >= maxD;
+      (n.children || []).forEach((c) => walk(c, d + 1));
+    };
+    walk(sheet.rootTopic, 0);
+    renderAll(true);
+  }
+
+  function stepSearchMatch(delta = 1) {
+    if (!state.searchMatches.length) return;
+    state.searchMatchIdx = (state.searchMatchIdx + delta + state.searchMatches.length) % state.searchMatches.length;
+    const targetId = state.searchMatches[state.searchMatchIdx];
+    state.selectedId = targetId;
+    renderMainBody(false);
+    updateSearchCounterText();
+    centerOnNodeId(targetId);
+    if (state.showInspector) renderInspector();
+  }
+
+  function updateSearchCounterText() {
+    const cEl = document.getElementById('search-count-readout');
+    if (!cEl) return;
+    if (!state.searchQuery.trim()) {
+      cEl.textContent = '';
+    } else if (state.searchMatches.length === 0) {
+      cEl.textContent = '0/0';
+    } else {
+      cEl.textContent = `${state.searchMatchIdx + 1}/${state.searchMatches.length}`;
+    }
+  }
+
+  function attachSelectedToChat() {
+    const sheet = currentSheet();
+    if (!sheet || !sc?.ui?.addArtifactComment) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId || sheet.rootTopic.id);
+    if (!found) return;
+    const outline = serializeMarkdownOutline(found.node, 1);
+    sc.ui.addArtifactComment({
+      id: `xmind-${found.node.id}`,
+      uri: state.filePath ? `file://${state.filePath}` : 'xmind://current',
+      comment: `${T().attachCommentHeader(found.node.title)}${outline}`,
+      selection: found.node.title,
+      pageTitle: state.filename || T().untitledFile,
+      sidecarViewLink: 'sidecar://xmind/xmind_viewer/ui.html',
+    });
+    toast(T().toastAttached(found.node.title));
+  }
+
+  async function askAiToExpandSelected() {
+    const sheet = currentSheet();
+    if (!sheet || !sc?.agent?.sendMessage) return;
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId || sheet.rootTopic.id);
+    if (!found) return;
+    if (state.dirty) await saveCurrentFile();
+    const msg = state.filePath
+      ? T().expandPromptWithFile(state.filePath, found.node.title)
+      : T().expandPromptNoFile(found.node.title);
+    try {
+      await sc.agent.sendMessage(msg);
+      toast(T().toastSentExpand);
+    } catch (err) {
+      toast(`${err.message || err}`, true);
+    }
+  }
+
+  function combinedFiles() {
+    const seen = new Set();
+    const list = [];
+    for (const f of [...state.recentFiles, ...state.discoveredFiles]) {
+      if (f?.path && !seen.has(f.path)) {
+        seen.add(f.path);
+        list.push(f);
+      }
+    }
+    return list;
+  }
+
+  function renderFileStrip() {
+    const strip = document.getElementById('filestrip');
+    const files = combinedFiles();
+    if (files.length <= 1) { strip.style.display = 'none'; return; }
+    strip.style.display = 'flex';
+    strip.innerHTML = `<span class="strip-label">${escapeHtml(T().stripLabel)}</span>` + files.slice(0, 15).map((f) =>
+      `<button class="file-chip ${f.path === state.filePath ? 'active' : ''}" data-chip-path="${escapeHtml(f.path)}" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</button>`
+    ).join('');
+    strip.querySelectorAll('[data-chip-path]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = b.dataset.chipPath;
+        if (p && p !== state.filePath) loadFileByPath(p);
+      });
+    });
+  }
+
+  function renderUpdateBanner() {
+    const banner = document.getElementById('update-banner');
+    if (!state.pendingRemoteFile) { banner.style.display = 'none'; return; }
+    banner.style.display = 'flex';
+    banner.innerHTML = `
+      <span>${escapeHtml(T().remoteUpdated)} <strong>${escapeHtml(state.pendingRemoteFile.filename || '')}</strong></span>
+      <div>
+        <button class="btn-mini accent" id="btn-accept-remote">${escapeHtml(T().loadLatest)}</button>
+        <button class="icon-mini" id="btn-dismiss-remote">✕</button>
+      </div>
+    `;
+    document.getElementById('btn-accept-remote')?.addEventListener('click', () => fetchFullState());
+    document.getElementById('btn-dismiss-remote')?.addEventListener('click', () => {
+      state.pendingRemoteFile = null;
+      renderUpdateBanner();
+    });
+  }
+
+  function renderToolbar() {
+    const t = T();
+    const bar = document.getElementById('topbar');
+    const hasMap = state.sheets.length > 0;
+    const sheet = currentSheet();
+
+    bar.innerHTML = `
+      <div class="toolbar-left">
+        <button class="file-btn" id="btn-open-modal" title="${escapeHtml(t.modalOpenTitle)}">
+          <span class="xmind-dot"></span>
+          <span class="file-title">${escapeHtml(hasMap ? (state.filename || t.untitledFile) : t.chooseOrNew)}</span>
+          ${state.dirty ? `<span class="dirty-dot" title="${escapeHtml(t.unsavedChanges)}"></span>` : ''}
+          <span class="caret">▾</span>
+        </button>
+        ${hasMap ? `
+          <div class="seg-group">
+            <button class="seg-btn ${state.layout === 'balanced' ? 'active' : ''}" data-layout="balanced">${escapeHtml(t.viewBalanced)}</button>
+            <button class="seg-btn ${state.layout === 'right' ? 'active' : ''}" data-layout="right">${escapeHtml(t.viewRight)}</button>
+            <button class="seg-btn ${state.layout === 'outline' ? 'active' : ''}" data-layout="outline">${escapeHtml(t.viewOutline)}</button>
+          </div>` : ''}
+      </div>
+      <div class="toolbar-right">
+        ${hasMap ? `
+          <div class="search-box">
+            <input id="search-input" type="text" placeholder="${escapeHtml(t.searchPlaceholder)}" value="${escapeHtml(state.searchQuery)}" />
+            <span id="search-count-readout" class="search-count"></span>
+            ${state.searchQuery ? `<button id="btn-next-search" class="icon-mini" title="${escapeHtml(t.nextMatchTip)}">↓</button><button id="btn-clear-search" class="icon-mini">✕</button>` : ''}
+          </div>
+          <button class="btn-ghost" id="btn-add-child" title="${escapeHtml(t.addChildTip)}">${escapeHtml(t.addChild)}</button>
+          <button class="btn-ghost" id="btn-add-sibling" title="${escapeHtml(t.addSiblingTip)}">${escapeHtml(t.addSibling)}</button>
+          <button class="btn-ghost ${state.showInspector ? 'active' : ''}" id="btn-toggle-insp" title="${escapeHtml(t.notesLabelsTip)}">${escapeHtml(t.notesLabels)}</button>
+          <button class="btn-ghost" id="btn-copy-md" title="${escapeHtml(t.copyMdTip)}">${escapeHtml(t.copyMd)}</button>
+          ${state.layout !== 'outline' ? `<button class="btn-ghost" id="btn-export-svg" title="${escapeHtml(t.exportSvgTip)}">${escapeHtml(t.exportSvg)}</button>` : ''}
+          <button class="btn-ghost" id="btn-undo" ${state.undoStack.length === 0 ? 'disabled' : ''} title="${escapeHtml(t.undoTip)}">${escapeHtml(t.undo)}</button>
+          <button class="btn-primary" id="btn-save" ${state.saving ? 'disabled' : ''} title="${escapeHtml(t.saveTip)}">
+            ${escapeHtml(state.saving ? t.saving : state.dirty ? t.save + '*' : t.save)}
+          </button>` : ''}
+        <button class="btn-ghost lang-btn" id="btn-lang-toggle" title="${escapeHtml(t.langToggleTip)}">${escapeHtml(t.langToggle)}</button>
+      </div>
+    `;
+
+    updateSearchCounterText();
+
+    document.getElementById('btn-lang-toggle')?.addEventListener('click', toggleLanguage);
+    document.getElementById('btn-open-modal')?.addEventListener('click', () => {
+      state.showFileModal = !state.showFileModal;
+      state.newMapMode = false;
+      renderModal();
+    });
+    bar.querySelectorAll('[data-layout]').forEach((b) => {
+      b.addEventListener('click', () => {
+        commitInlineEdit(true);
+        state.layout = b.dataset.layout;
+        renderAll(true);
+      });
+    });
+    const sInp = document.getElementById('search-input');
+    if (sInp) {
+      sInp.addEventListener('input', () => {
+        const hadClearBtn = Boolean(state.searchQuery);
+        state.searchQuery = sInp.value;
+        state.searchMatchIdx = 0;
+        renderMainBody(false);
+        updateSearchCounterText();
+        if (state.searchMatches.length > 0) {
+          state.selectedId = state.searchMatches[0];
+          renderMainBody(false);
+          centerOnNodeId(state.searchMatches[0]);
+        }
+        if (Boolean(state.searchQuery) !== hadClearBtn) {
+          const pos = sInp.selectionStart || state.searchQuery.length;
+          renderToolbar();
+          const newInp = document.getElementById('search-input');
+          if (newInp) { newInp.focus(); newInp.setSelectionRange(pos, pos); }
+        }
+      });
+      sInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          stepSearchMatch(e.shiftKey ? -1 : 1);
+        }
+      });
+    }
+    document.getElementById('btn-next-search')?.addEventListener('click', () => stepSearchMatch(1));
+    document.getElementById('btn-clear-search')?.addEventListener('click', () => {
+      state.searchQuery = '';
+      state.searchMatches = [];
+      state.searchMatchIdx = 0;
+      renderAll(false);
+    });
+    document.getElementById('btn-add-child')?.addEventListener('click', addChildTopic);
+    document.getElementById('btn-add-sibling')?.addEventListener('click', addSiblingTopic);
+    document.getElementById('btn-toggle-insp')?.addEventListener('click', () => {
+      state.showInspector = !state.showInspector;
+      renderInspector();
+      renderToolbar();
+    });
+    document.getElementById('btn-copy-md')?.addEventListener('click', copyMarkdownOutline);
+    document.getElementById('btn-export-svg')?.addEventListener('click', exportSvgFile);
+    document.getElementById('btn-undo')?.addEventListener('click', undo);
+    document.getElementById('btn-save')?.addEventListener('click', saveCurrentFile);
+
+    const bottomBar = document.getElementById('bottombar');
+    if (!hasMap || !sheet) { bottomBar.style.display = 'none'; return; }
+    bottomBar.style.display = 'flex';
+    const totalNodes = 1 + countSubtree(sheet.rootTopic);
+    bottomBar.innerHTML = `
+      <div class="sheet-tabs">
+        ${state.sheets.map((s, idx) => `<button class="sheet-tab ${idx === state.activeSheet ? 'active' : ''}" data-sheet-idx="${idx}">${escapeHtml(s.title)}</button>`).join('')}
+        <button class="sheet-tab" id="btn-add-sheet" title="${escapeHtml(t.addSheetTip)}">+</button>
+        <span class="meta-count">${escapeHtml(t.nodesCount(totalNodes))}</span>
+      </div>
+      <div class="bottom-controls">
+        ${sc?.ui?.addArtifactComment ? `<button class="btn-mini" id="btn-attach-ctx" title="${escapeHtml(t.attachChatTip)}">${escapeHtml(t.attachChat)}</button>` : ''}
+        ${sc?.agent?.sendMessage && sc?.conversationId ? `<button class="btn-mini accent" id="btn-ai-expand" title="${escapeHtml(t.aiExpandTip)}">${escapeHtml(t.aiExpand)}</button>` : ''}
+        <button class="btn-mini" id="btn-expand-all">${escapeHtml(t.expandAll)}</button>
+        <button class="btn-mini" id="btn-collapse-2">${escapeHtml(t.level2)}</button>
+        ${state.layout !== 'outline' ? `
+          <div class="zoom-controls">
+            <button class="icon-mini" id="btn-zoom-out">−</button>
+            <span id="zoom-readout">${Math.round(state.scale * 100)}%</span>
+            <button class="icon-mini" id="btn-zoom-in">+</button>
+            <button class="btn-mini" id="btn-zoom-fit">${escapeHtml(t.fitView)}</button>
+          </div>` : ''}
+      </div>
+    `;
+
+    bottomBar.querySelectorAll('[data-sheet-idx]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.sheetIdx);
+        state.activeSheet = idx;
+        state.selectedId = state.sheets[idx].rootTopic.id;
+        renderAll(true);
+      });
+    });
+    document.getElementById('btn-add-sheet')?.addEventListener('click', () => {
+      pushUndo();
+      const idx = state.sheets.length + 1;
+      const ns = { id: uid(), title: `${t.sheetPrefix} ${idx}`, rootTopic: { id: uid(), title: `${t.centralTopicPrefix} ${idx}`, children: [] } };
+      state.sheets.push(ns);
+      state.activeSheet = state.sheets.length - 1;
+      state.selectedId = ns.rootTopic.id;
+      state.dirty = true;
+      renderAll(true);
+    });
+    document.getElementById('btn-attach-ctx')?.addEventListener('click', attachSelectedToChat);
+    document.getElementById('btn-ai-expand')?.addEventListener('click', askAiToExpandSelected);
+    document.getElementById('btn-expand-all')?.addEventListener('click', () => setCollapseDepth(99));
+    document.getElementById('btn-collapse-2')?.addEventListener('click', () => setCollapseDepth(1));
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => { state.scale = Math.max(0.2, state.scale / 1.18); applyTransform(); });
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => { state.scale = Math.min(2.8, state.scale * 1.18); applyTransform(); });
+    document.getElementById('btn-zoom-fit')?.addEventListener('click', fitToViewport);
+  }
+
+  function renderInspector() {
+    const t = T();
+    const panel = document.getElementById('inspector');
+    const sheet = currentSheet();
+    if (!state.showInspector || !sheet) { panel.style.display = 'none'; return; }
+    const found = findNodeAndParent(sheet.rootTopic, state.selectedId || sheet.rootTopic.id);
+    if (!found) { panel.style.display = 'none'; return; }
+    panel.style.display = 'flex';
+    const n = found.node;
+
+    panel.innerHTML = `
+      <div class="insp-header">
+        <span>${escapeHtml(t.inspHeader)}</span>
+        <button class="icon-mini" id="btn-close-insp">✕</button>
+      </div>
+      <div class="insp-body">
+        <label class="field-label">${escapeHtml(t.fieldTitle)}</label>
+        <input id="insp-title" class="field-input" type="text" value="${escapeHtml(n.title)}" />
+        <label class="field-label">${escapeHtml(t.fieldLabels)}</label>
+        <input id="insp-labels" class="field-input" type="text" placeholder="${escapeHtml(t.fieldLabelsPh)}" value="${escapeHtml((n.labels || []).join(', '))}" />
+        <label class="field-label">${escapeHtml(t.fieldHref)}</label>
+        <input id="insp-href" class="field-input" type="url" placeholder="${escapeHtml(t.fieldHrefPh)}" value="${escapeHtml(n.href || '')}" />
+        <label class="field-label">${escapeHtml(t.fieldNotes)}</label>
+        <textarea id="insp-notes" class="field-textarea" rows="5" placeholder="${escapeHtml(t.fieldNotesPh)}">${escapeHtml(n.notes || '')}</textarea>
+        <div class="insp-actions">
+          <button class="btn-primary" id="btn-apply-node">${escapeHtml(t.applyBtn)}</button>
+          ${found.parent ? `<button class="btn-danger" id="btn-delete-node">${escapeHtml(t.deleteNodeBtn)}</button>` : ''}
+        </div>
+        <div class="insp-hint">${escapeHtml(t.inspHint)}</div>
+      </div>
+    `;
+
+    document.getElementById('btn-close-insp')?.addEventListener('click', () => {
+      state.showInspector = false;
+      renderInspector();
+      renderToolbar();
+    });
+    const applyFn = () => {
+      const nextTitle = document.getElementById('insp-title').value.trim() || t.untitledTopic;
+      const nextLabels = document.getElementById('insp-labels').value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+      const rawHref = document.getElementById('insp-href').value.trim();
+      if (rawHref && !sanitizeHref(rawHref)) {
+        toast(t.toastInvalidUrl, true);
+        return;
+      }
+      const nextHref = sanitizeHref(rawHref);
+      const nextNotes = document.getElementById('insp-notes').value.trim();
+      pushUndo();
+      n.title = nextTitle;
+      n.labels = nextLabels.length ? nextLabels : undefined;
+      n.href = nextHref || undefined;
+      n.notes = nextNotes || undefined;
+      state.dirty = true;
+      renderMainBody(false);
+      renderToolbar();
+      toast(t.toastNodeUpdated);
+    };
+    document.getElementById('btn-apply-node')?.addEventListener('click', applyFn);
+    document.getElementById('insp-title')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); applyFn(); }
+    });
+    document.getElementById('btn-delete-node')?.addEventListener('click', deleteSelectedTopic);
+  }
+
+  function renderModal() {
+    const t = T();
+    const modal = document.getElementById('file-modal');
+    if (!state.showFileModal) { modal.style.display = 'none'; return; }
+    modal.style.display = 'flex';
+    const files = combinedFiles();
+
+    modal.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-header">
+          <span>${escapeHtml(state.newMapMode ? t.modalNewTitle : t.modalOpenTitle)}</span>
+          <button class="icon-mini" id="btn-close-modal">✕</button>
+        </div>
+        ${state.newMapMode ? `
+          <div class="modal-body">
+            <label class="field-label">${escapeHtml(t.centralTopicLabel)}</label>
+            <input id="new-map-title" class="field-input" type="text" value="${escapeHtml(t.newMindMap)}" />
+            <label class="field-label">${escapeHtml(t.savePathLabel)}</label>
+            <input id="new-map-path" class="field-input" type="text" placeholder="${escapeHtml(t.savePathPh)}" />
+            <div class="modal-row-end">
+              <button class="btn-ghost" id="btn-back-list">${escapeHtml(t.backToList)}</button>
+              <button class="btn-primary" id="btn-confirm-create">${escapeHtml(t.createAndSave)}</button>
+            </div>
+          </div>` : `
+          <div class="modal-body">
+            <div class="path-open-row">
+              <input id="open-path-input" class="field-input" type="text" placeholder="${escapeHtml(t.openPathPh)}" value="${escapeHtml(state.filePath || '')}" />
+              <button class="btn-primary" id="btn-open-path">${escapeHtml(t.openBtn)}</button>
+              <button class="btn-ghost" id="btn-switch-new">${escapeHtml(t.newMapBtn)}</button>
+            </div>
+            <div class="file-list-label">${escapeHtml(t.recentWorkspaceLabel)}</div>
+            <div class="file-list">
+              ${files.length === 0
+                ? `<div class="empty-list">${escapeHtml(t.emptyFiles)}</div>`
+                : files.map((f) => `
+                  <button class="file-row ${f.path === state.filePath ? 'current' : ''}" data-open-file="${escapeHtml(f.path)}">
+                    <span class="file-row-name">${escapeHtml(f.name)}</span>
+                    <span class="file-row-path">${escapeHtml(f.path)}</span>
+                  </button>`).join('')}
+            </div>
+          </div>`}
+      </div>
+    `;
+
+    document.getElementById('btn-close-modal')?.addEventListener('click', () => { state.showFileModal = false; renderModal(); });
+    modal.onclick = (e) => { if (e.target === modal) { state.showFileModal = false; renderModal(); } };
+    document.getElementById('btn-switch-new')?.addEventListener('click', () => { state.newMapMode = true; renderModal(); });
+    document.getElementById('btn-back-list')?.addEventListener('click', () => { state.newMapMode = false; renderModal(); });
+    document.getElementById('btn-confirm-create')?.addEventListener('click', async () => {
+      if (state.dirty && !window.confirm(t.confirmDiscard)) return;
+      const titleVal = document.getElementById('new-map-title').value.trim() || t.newMindMap;
+      const p = document.getElementById('new-map-path').value.trim();
+      state.sheets = [{
+        id: uid(),
+        title: `${t.sheetPrefix} 1`,
+        rootTopic: {
+          id: uid(),
+          title: titleVal,
+          children: [
+            { id: uid(), title: `${t.branchPrefix} 1`, children: [] },
+            { id: uid(), title: `${t.branchPrefix} 2`, children: [] },
+            { id: uid(), title: `${t.branchPrefix} 3`, children: [] },
+          ],
+        },
+      }];
+      state.activeSheet = 0;
+      state.selectedId = state.sheets[0].rootTopic.id;
+      state.filePath = p || '';
+      state.showFileModal = false;
+      state.newMapMode = false;
+      state.dirty = true;
+      renderAll(true);
+      await saveCurrentFile();
+    });
+    document.getElementById('btn-open-path')?.addEventListener('click', () => {
+      const p = document.getElementById('open-path-input').value;
+      if (p) loadFileByPath(p);
+    });
+    modal.querySelectorAll('[data-open-file]').forEach((el) => {
+      el.addEventListener('click', () => loadFileByPath(el.dataset.openFile));
+    });
+  }
+
+  function renderMainBody(autoFit) {
+    const t = T();
+    const viewport = document.getElementById('canvas-viewport');
+    const outlinePane = document.getElementById('outline-pane');
+    const welcomePane = document.getElementById('welcome-pane');
+
+    if (state.loading) {
+      viewport.style.display = 'none';
+      outlinePane.style.display = 'none';
+      welcomePane.style.display = 'flex';
+      welcomePane.innerHTML = `<div class="welcome-box"><div class="spinner"></div><div>${escapeHtml(t.loadingText)}</div></div>`;
+      return;
+    }
+
+    const sheet = currentSheet();
+    if (!sheet) {
+      viewport.style.display = 'none';
+      outlinePane.style.display = 'none';
+      welcomePane.style.display = 'flex';
+      const files = combinedFiles();
+      welcomePane.innerHTML = `
+        <div class="welcome-box">
+          <div class="welcome-logo">X</div>
+          <h2>Xmind Viewer</h2>
+          <p>${escapeHtml(t.welcomeDesc)}</p>
+          <div class="welcome-actions">
+            <button class="btn-primary" id="welcome-new">${escapeHtml(t.newMapBtn)}</button>
+            <button class="btn-ghost" id="welcome-open">${escapeHtml(t.welcomeOpenBtn)}</button>
+          </div>
+          ${files.length ? `<div class="welcome-recent"><div class="file-list-label">${escapeHtml(t.recentWorkspaceLabel)}</div>${files.slice(0, 8).map((f) => `<button class="file-row" data-w-open="${escapeHtml(f.path)}"><span class="file-row-name">${escapeHtml(f.name)}</span><span class="file-row-path">${escapeHtml(f.path)}</span></button>`).join('')}</div>` : ''}
+        </div>
+      `;
+      document.getElementById('welcome-new')?.addEventListener('click', () => { state.showFileModal = true; state.newMapMode = true; renderModal(); });
+      document.getElementById('welcome-open')?.addEventListener('click', () => { state.showFileModal = true; state.newMapMode = false; renderModal(); });
+      welcomePane.querySelectorAll('[data-w-open]').forEach((b) => b.addEventListener('click', () => loadFileByPath(b.dataset.wOpen)));
+      return;
+    }
+
+    const qLower = state.searchQuery.trim().toLowerCase();
+    const { matchedIds, forceExpandIds } = computeSearchIndex(sheet.rootTopic, qLower);
+    state.searchMatches = matchedIds;
+    if (state.searchMatchIdx >= matchedIds.length) state.searchMatchIdx = 0;
+
+    welcomePane.style.display = 'none';
+    if (state.layout === 'outline') {
+      viewport.style.display = 'none';
+      outlinePane.style.display = 'block';
+      outlinePane.innerHTML = `<div class="outline-container">${renderOutlineHTML(sheet.rootTopic, 0, '#FF5F38', forceExpandIds)}</div>`;
+    } else {
+      outlinePane.style.display = 'none';
+      viewport.style.display = 'block';
+      renderMindMapSVG(autoFit, forceExpandIds);
+    }
+  }
+
+  function renderAll(autoFit) {
+    renderMainBody(autoFit);
+    renderToolbar();
+    renderFileStrip();
+    renderUpdateBanner();
+    renderInspector();
+    renderModal();
+  }
+
+  const viewport = document.getElementById('canvas-viewport');
+  const outlinePane = document.getElementById('outline-pane');
+  const inlineInp = document.getElementById('inline-editor');
+
+  inlineInp.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); commitInlineEdit(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); commitInlineEdit(false); }
+  });
+  inlineInp.addEventListener('blur', () => commitInlineEdit(true));
+
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  viewport.addEventListener('mousedown', (e) => {
+    if (e.target === inlineInp) return;
+
+    // Capture hit targets BEFORE commitInlineEdit(true), because committing an edit re-renders SVG DOM
+    const hrefEl = e.target.closest('[data-href]');
+    const noteBadgeEl = e.target.closest('[data-note-id]');
+    const toggleEl = e.target.closest('[data-toggle-id]');
+    const nodeEl = e.target.closest('[data-node-id]');
+
+    const hrefVal = hrefEl ? hrefEl.dataset.href : null;
+    const noteNodeId = noteBadgeEl ? noteBadgeEl.dataset.noteId : null;
+    const toggleId = toggleEl ? toggleEl.dataset.toggleId : null;
+    const clickedNodeId = nodeEl ? nodeEl.dataset.nodeId : null;
+
+    commitInlineEdit(true);
+
+    if (hrefVal) {
+      e.stopPropagation();
+      openExternalUrl(hrefVal);
+      return;
+    }
+    if (noteNodeId) {
+      e.stopPropagation();
+      state.selectedId = noteNodeId;
+      state.showInspector = true;
+      renderMainBody(false);
+      renderInspector();
+      renderToolbar();
+      setTimeout(() => document.getElementById('insp-notes')?.focus(), 20);
+      return;
+    }
+    if (toggleId) {
+      e.stopPropagation();
+      const sheet = currentSheet();
+      const found = sheet ? findNodeAndParent(sheet.rootTopic, toggleId) : null;
+      if (found) { found.node.collapsed = !found.node.collapsed; renderMainBody(false); }
+      return;
+    }
+    if (clickedNodeId) {
+      // Avoid rebuilding stage.innerHTML when clicking an already-selected node so native `dblclick` fires cleanly!
+      if (state.selectedId !== clickedNodeId) {
+        state.selectedId = clickedNodeId;
+        renderMainBody(false);
+        if (state.showInspector) renderInspector();
+      }
+      return;
+    }
+    if (e.button !== 0) return;
+    dragging = true; sx = e.clientX; sy = e.clientY; ox = state.panX; oy = state.panY;
+    viewport.classList.add('grabbing');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    state.panX = ox + (e.clientX - sx);
+    state.panY = oy + (e.clientY - sy);
+    applyTransform();
+  });
+  window.addEventListener('mouseup', () => {
+    if (dragging) { dragging = false; viewport.classList.remove('grabbing'); }
+  });
+  viewport.addEventListener('dblclick', (e) => {
+    const nodeEl = e.target.closest('[data-node-id]');
+    if (nodeEl) {
+      state.selectedId = nodeEl.dataset.nodeId;
+      startInlineEdit(nodeEl.dataset.nodeId);
+    }
+  });
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      const next = Math.max(0.15, Math.min(2.8, state.scale * factor));
+      state.panX = mx - ((mx - state.panX) / state.scale) * next;
+      state.panY = my - ((my - state.panY) / state.scale) * next;
+      state.scale = next;
+      applyTransform();
+    } else {
+      state.panX -= e.deltaX;
+      state.panY -= e.deltaY;
+      applyTransform();
+    }
+  }, { passive: false });
+
+  outlinePane.addEventListener('click', (e) => {
+    const extLink = e.target.closest('[data-ext-href]');
+    if (extLink) {
+      e.preventDefault();
+      e.stopPropagation();
+      openExternalUrl(extLink.dataset.extHref);
+      return;
+    }
+    const tBtn = e.target.closest('[data-toggle-id]');
+    if (tBtn) {
+      e.stopPropagation();
+      const sheet = currentSheet();
+      const found = sheet ? findNodeAndParent(sheet.rootTopic, tBtn.dataset.toggleId) : null;
+      if (found) { found.node.collapsed = !found.node.collapsed; renderMainBody(false); }
+      return;
+    }
+    const row = e.target.closest('[data-node-id]');
+    if (row && state.selectedId !== row.dataset.nodeId) {
+      state.selectedId = row.dataset.nodeId;
+      renderMainBody(false);
+      if (state.showInspector) renderInspector();
+    }
+  });
+  outlinePane.addEventListener('dblclick', (e) => {
+    const row = e.target.closest('[data-node-id]');
+    if (row) { state.selectedId = row.dataset.nodeId; startInlineEdit(row.dataset.nodeId); }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    const inInput = tag === 'input' || tag === 'textarea';
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentFile(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inInput) { e.preventDefault(); undo(); return; }
+    if (inInput || !state.sheets.length) return;
+    if (e.key === 'Tab') { e.preventDefault(); addChildTopic(); }
+    else if (e.key === 'Enter') { e.preventDefault(); addSiblingTopic(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelectedTopic(); }
+    else if (e.key === 'F2' && state.selectedId) { e.preventDefault(); startInlineEdit(state.selectedId); }
+    else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); navigateByArrow(e.key); }
+    else if (e.key === '0' && state.layout !== 'outline') { e.preventDefault(); fitToViewport(); }
+  });
+
+  async function pollRevision() {
+    if (state.loading || state.saving) return;
+    try {
+      const qs = `rev=${state.revision}&file=${encodeURIComponent(state.filePath || '')}&mtime=${state.fileMtime || 0}`;
+      const res = await apiFetch(`/api/poll?${qs}`);
+      if (!res.ok) return;
+      const info = await res.json();
+      if (info.ui_lang && info.ui_lang !== state.lang) {
+        state.lang = info.ui_lang;
+        renderAll(false);
+      }
+      if (!info.unchanged) {
+        if (state.dirty) {
+          state.revision = info.revision;
+          if (info.file_mtime) state.fileMtime = info.file_mtime;
+          state.pendingRemoteFile = { path: info.last_opened, filename: info.filename || state.filename };
+          renderUpdateBanner();
+        } else {
+          await fetchFullState(info.file_changed_on_disk ? state.filePath : null);
+        }
+      }
+    } catch {}
+  }
+
+  async function boot() {
+    window.__sidecarReady = true;
+    const params = getUrlParams();
+    const urlLang = params.get('lang');
+    if (urlLang === 'en' || urlLang === 'zh') state.lang = urlLang;
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver((entries) => {
+        const cr = entries[0]?.contentRect;
+        if (cr && cr.width >= 20 && cr.height >= 20) {
+          if (state.needsFit) fitToViewport();
+          else positionInlineEditor();
+        }
+      });
+      ro.observe(viewport);
+    }
+
+    renderAll(false);
+    if (sc?.onWorkspaceChange) {
+      sc.onWorkspaceChange((uris) => {
+        state.workspaceUris = Array.isArray(uris) ? uris : [];
+        if (state.revision >= 0 && !state.dirty) fetchFullState();
+      });
+    }
+    if (sc?.getWorkspaceUris) {
+      try { state.workspaceUris = await sc.getWorkspaceUris(); } catch {}
+    }
+    await fetchFullState(params.get('file'));
+    setInterval(pollRevision, 750);
+    window.addEventListener('focus', pollRevision);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollRevision(); });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

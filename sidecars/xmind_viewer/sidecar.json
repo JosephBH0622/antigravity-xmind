@@ -1,0 +1,18 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Xmind Viewer",
+  "description": "Interactive bilingual (EN/中文) .xmind mind map viewer and editor in the side pane",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Xmind Viewer",
+    "views": [
+      {
+        "path": "/ui.html",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Xmind Viewer"
+      }
+    ]
+  }
+}
