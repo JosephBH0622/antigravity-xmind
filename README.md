@@ -137,12 +137,12 @@ xmind/
 
 | Direction | Format | Hierarchy & Metadata Mapping |
 | :--- | :--- | :--- |
-| **Import → `.xmind`** | **Markdown** (`.md`) | Strips YAML frontmatter; maps `#`–`######` headings, nested bullet/numbered lists, and multi-H1 docs into structured branches. |
-| **Import → `.xmind`** | **Word** (`.docx`) | Pure-Node OOXML parser extracts `Heading 1–6` styles, outline levels, and body paragraphs into topic hierarchies. |
-| **Import → `.xmind`** | **Excel** (`.xlsx`) | Multi-worksheet OOXML parser converts each sheet into an Xmind canvas and groups left-to-right columns hierarchically. |
-| **Import → `.xmind`** | **CSV / TSV** (`.csv`, `.tsv`) | RFC-compliant quoted-field parser builds multi-level trees by clustering shared prefix columns. |
-| **Import → `.xmind`** | **HTML / TXT** (`.html`, `.txt`) | Parses `<h1>`–`<h6>` + nested `<ul>`/`<ol>` DOM outlines, or tab/space-indented plain text trees. |
-| **Export ← `.xmind`** | **MD / Mermaid / JSON / SVG** | Exports clean Markdown outlines, ready-to-render Mermaid `mindmap` blocks, structured JSON via `export_xmind`, or crisp vector `SVG` from the Side Pane toolbar. |
+| **Import&nbsp;→&nbsp;`.xmind`** | **Markdown**&nbsp;(`.md`) | Strips YAML frontmatter; maps `#`–`######` headings, nested bullet/numbered lists, and multi-H1 docs into structured branches. |
+| **Import&nbsp;→&nbsp;`.xmind`** | **Word**&nbsp;(`.docx`) | Pure-Node OOXML parser extracts `Heading 1–6` styles, outline levels, and body paragraphs into topic hierarchies. |
+| **Import&nbsp;→&nbsp;`.xmind`** | **Excel**&nbsp;(`.xlsx`) | Multi-worksheet OOXML parser converts each sheet into an Xmind canvas and groups left-to-right columns hierarchically. |
+| **Import&nbsp;→&nbsp;`.xmind`** | **CSV&nbsp;/&nbsp;TSV**&nbsp;(`.csv`,&nbsp;`.tsv`) | RFC-compliant quoted-field parser builds multi-level trees by clustering shared prefix columns. |
+| **Import&nbsp;→&nbsp;`.xmind`** | **HTML&nbsp;/&nbsp;TXT**&nbsp;(`.html`,&nbsp;`.txt`) | Parses `<h1>`–`<h6>` + nested `<ul>`/`<ol>` DOM outlines, or tab/space-indented plain text trees. |
+| **Export&nbsp;←&nbsp;`.xmind`** | **MD&nbsp;/&nbsp;Mermaid&nbsp;/&nbsp;JSON&nbsp;/&nbsp;SVG** | Exports clean Markdown outlines, ready-to-render Mermaid `mindmap` blocks, structured JSON via `export_xmind`, or crisp vector `SVG` from the Side Pane toolbar. |
 
 ---
 
