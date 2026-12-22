@@ -24,5 +24,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run zero-dependency regression & security test suite
+      - name: Check viewer synchronization and build the standalone ZIP
+        run: node tools/build.mjs --check
+
+      - name: Test plugin and extracted skill (including image regressions)
+        env:
+          XMIND_SKILL_DIR: dist/xmind-mindmap
         run: node test/run_tests.mjs

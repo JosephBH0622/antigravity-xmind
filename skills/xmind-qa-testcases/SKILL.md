@@ -1,11 +1,11 @@
 ---
 name: xmind-qa-testcases
-description: Generate deep MECE QA test-case mind maps (.xmind) from PRDs, user stories, API specs, or code changes with P0-P3 priority markers, preconditions, steps, and expected results, and export standardized Excel (.xlsx) test suites compatible with Jira, TestRail, ZenTao (禅道), and PingCode. Use when the user asks to design test cases in Xmind, audit QA coverage, or export Xmind test cases to Excel.
+description: Generate deep MECE QA test-case mind maps (.xmind) from PRDs, user stories, API specs, or code changes with P0-P3 priority markers, preconditions, steps, and expected results, and export Excel, ZenTao (禅道) CSV, or TestLink XML test suites. Use when the user asks to design test cases in Xmind, audit QA coverage, or export Xmind test cases to Excel.
 ---
 
 # QA Test-Case Design & Excel Suite Workflow (`xmind-qa-testcases`)
 
-Design rigorous, production-grade QA test-case mind maps in `.xmind` format and export them losslessly to standardized `.xlsx` test suites via `export_xmind(format: "testcase_xlsx")`.
+Design test cases in `.xmind` and export a tabular copy with `export_xmind(format: "testcase_xlsx")`. Keep the original map. Check the target platform’s import template before uploading the table.
 
 ## 1. Six-Dimension MECE Coverage Matrix
 
@@ -18,9 +18,9 @@ Avoid shallow happy-path-only outlines. Decompose every feature, endpoint, or PR
 5. **Fault Tolerance & Degradation (`异常依赖、弱网与容错降级`)**: Upstream timeout, 5xx/rate-limit, partial batch failure, offline/retry UX.
 6. **Compatibility, Performance & Audit (`兼容性、性能水位与埋点审计`)**: Pagination limits, audit trail integrity, cross-platform/i18n rendering.
 
-## 2. Canonical Node Hierarchy for Lossless `testcase_xlsx` Export
+## 2. Canonical Node Hierarchy for `testcase_xlsx` Export
 
-Structure each sheet cleanly so both human reviewers on the Xmind canvas and the `testcase_xlsx` exporter extract structured columns (`ID`, `Module`, `Scenario`, `Test Case Title`, `Priority`, `Preconditions`, `Steps`, `Expected Result`, `Notes`) with 100% fidelity:
+Structure each sheet cleanly so both human reviewers on the Xmind canvas and the `testcase_xlsx` exporter extract structured columns (`ID`, `Module`, `Scenario`, `Test Case Title`, `Priority`, `Preconditions`, `Steps`, `Expected Result`, `Notes`) consistently.
 
 - **Root Topic**: `<Feature / PRD / Release Name>`
 - **Level 1 (`Module / 功能模块`)**: Subsystem or functional module (e.g., `Checkout & Coupon`, `结算与优惠券`)
@@ -34,11 +34,13 @@ Structure each sheet cleanly so both human reviewers on the Xmind canvas and the
   - English prefix convention:
     - `Precondition: <setup state>`
     - `Step: 1. <action A>; 2. <action B>`
-    - `Expected: <observable outcome & DB/API assertion>`
+    - `Expected: 1. <outcome A>; 2. <outcome B>`
   - Chinese prefix convention (`中文前缀约定`):
     - `前置条件：<账号/数据准备状态>`
     - `操作步骤：1. <动作一>；2. <动作二>`
-    - `预期结果：<界面提示 + 接口状态码 + 落库/幂等校验>`
+    - `预期结果：1. <预期一>；2. <预期二>`
+
+Keep the action and outcome lists in the same order. Numbered actions may be separated by semicolons or line breaks. Alternatively, put each action and outcome under separate `操作步骤` and `预期结果` parent topics. The parent labels work with or without a trailing colon. Check the exported rows or TestLink steps before delivery. TestLink XML is export-only. Use a separate output filename to retain source spreadsheets, formulas and formatting.
 
 ## 3. Execution, PRD Diffing & Multi-Platform Export Checklist
 

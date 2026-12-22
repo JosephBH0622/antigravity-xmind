@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Comprehensive 25-suite zero-dependency regression, interoperability & adversarial security test harness
- * for Antigravity Xmind Plugin v2.2.1.
+ * @fileoverview Zero-dependency regression, interoperability & adversarial security test harness
+ * for Antigravity Xmind Plugin v2.3.0.
  */
 
 import assert from 'node:assert/strict';
+import { runUpgradeChecks } from './upgrade_checks.mjs';
+import { VERSION } from '../lib/interface.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -129,7 +131,7 @@ async function withMcp(run, { mockTranslation = false } = {}) {
 }
 
 try {
-  console.log('Running Antigravity Xmind Plugin v2.2.1 Regression & Adversarial Test Suite...\n');
+  console.log(`Running Antigravity Xmind Plugin v${VERSION} Regression & Adversarial Test Suite...\n`);
 
   await test('1. Bilingual (EN + 中文) multi-sheet round-trip with notes, labels, markers & href', () => {
     const file = join(tmpDir, 'bilingual.xmind');
@@ -384,7 +386,7 @@ tags:
     assert.equal(store.resolveTargetFile({ conversationId: 'conv-B' }), fileB, 'conv-B must see fileB');
   });
 
-  await test('7. End-to-end MCP STDIO server v2.2.1 integration (12 tools, subtree zoom, search, diff & multimodal vision)', async () => {
+  await test('7. End-to-end MCP STDIO server v2.3.0 integration (12 tools, subtree zoom, search, diff & multimodal vision)', async () => {
     await withMcp(async (rpc) => {
       const listed = await rpc('tools/list', {});
       const publicTools = listed.result.tools.filter((t) => !t.name.startsWith('app_'));
@@ -546,17 +548,31 @@ tags:
     assert.equal(readXmindFile(linkFile).sheets[0].rootTopic.href, undefined);
   });
 
-  await test('10. Adversarial stress: 250-level extreme deep tree clamping without call-stack overflow', () => {
+  await test('10. Adversarial stress: reject oversized trees without silently dropping descendants', () => {
     let deep = { title: 'Leaf 250', children: [] };
     for (let i = 249; i >= 0; i--) {
       deep = { title: `Level ${i}`, children: [deep] };
     }
     const deepFile = join(tmpDir, 'deep_250.xmind');
-    assert.doesNotThrow(() => {
-      writeXmindFile(deepFile, [{ id: 's1', title: 'Deep', rootTopic: deep }]);
-    });
+    assert.throws(() => writeXmindFile(deepFile, [{ id: 's1', title: 'Deep', rootTopic: deep }]), /maximum supported depth 100/);
+    assert.equal(existsSync(deepFile), false);
+    const root = { title: 'Start' };
+    let leaf = root;
+    for (let i = 1; i <= 100; i++) {
+      leaf.children = [{ title: String(i) }];
+      leaf = leaf.children[0];
+    }
+    leaf.notes = 'Last note';
+    writeXmindFile(deepFile, [{ id: 's1', title: 'Deep', rootTopic: root }]);
+    const bytes = readFileSync(deepFile);
     const parsed = readXmindFile(deepFile);
-    assert.ok(parsed.stats.max_depth <= 101);
+    assert.equal(parsed.stats.total_nodes, 101);
+    let cursor = parsed.sheets[0].rootTopic;
+    while (cursor.children.length) cursor = cursor.children[0];
+    assert.equal(cursor.notes, leaf.notes);
+    leaf.children = ['Excess'];
+    assert.throws(() => writeXmindFile(deepFile, [{ id: 's1', rootTopic: root }]), /depth 100.*Excess/);
+    assert.deepEqual(readFileSync(deepFile), bytes);
   });
 
   await test('11. Frontend HTML inline <script> syntax integrity validation (Sidecar UI & Global MCP App UI)', () => {
@@ -858,7 +874,7 @@ tags:
     assert.equal(readZipEntries(readFileSync(outMdXmind)).get('content.json').toString('utf8').includes('image_path'), false);
 
     // Surgical `attach_image` & `remove_image`
-    applyTopicOperations(parsed.sheets, [{ action: 'attach_image', target_path: 'Traversal Attempt', image_path: validPng, width: 240 }]);
+    applyTopicOperations(parsed.sheets, [{ action: 'attach_image', target_id: parsed.sheets[0].rootTopic.children[1].id, image_path: validPng, width: 240 }]);
     writeXmindFile(outMdXmind, parsed.sheets);
     assert.equal(readXmindFile(outMdXmind).sheets[0].rootTopic.children[1].image.width, 240);
   });
@@ -1137,11 +1153,19 @@ tags:
   await test('25. Legacy image snapshot, mixed edits and missing-resource protection', () =>
     checkImageIntegrity(join(tmpDir, 'image-integrity'), TINY_PNG_BUF));
 
-  if (process.env.XMIND_SKILL_DIR) {
-    const cli = resolvePath(process.env.XMIND_SKILL_DIR, 'scripts', 'xmind_cli.mjs');
-    await test('Standalone skill: preserve images on CLI update, translate and diff', () =>
-      checkImageCopies(join(tmpDir, 'cli-images'), TINY_PNG_BUF, { cli }));
+  const packaged = process.env.XMIND_SKILL_DIR;
+  if (!packaged) {
+    execFileSync(process.execPath, [join(PLUGIN_ROOT, 'tools/build.mjs'), '--check', '--out-dir', tmpDir], { stdio: 'inherit' });
   }
+  const skillDir = resolvePath(packaged || join(tmpDir, 'xmind-mindmap'));
+  const cli = join(skillDir, 'scripts', 'xmind_cli.mjs');
+  assert.ok(existsSync(cli), `Standalone CLI missing: ${cli}`);
+  const pluginCount = passed;
+  await test('Standalone skill: preserve images on CLI update, translate and diff', () =>
+    checkImageCopies(join(tmpDir, 'cli-images'), TINY_PNG_BUF, { cli }));
+  const cliCount = passed - pluginCount;
+  await runUpgradeChecks({ test, withMcp, cli, skillDir, root: PLUGIN_ROOT, tmp: tmpDir, png: TINY_PNG_BUF });
+  console.log(`Plugin: ${pluginCount} original suites. Standalone skill: ${cliCount} image suite. Additional release checks: ${passed - pluginCount - cliCount}.`);
 
   console.log(`\nAll ${passed} regression, interoperability & adversarial security test suites passed!`);
 } finally {

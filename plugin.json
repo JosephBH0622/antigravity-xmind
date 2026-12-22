@@ -1,8 +1,8 @@
 {
   "name": "xmind",
   "displayName": "Xmind",
-  "version": "2.2.1",
-  "description": "Interactive Xmind (.xmind) Side Pane Canvas & zero-dependency 12-tool MCP suite (EN/中文): full-duplex embedded image read/write, structural mind-map diff, 6 canvas layouts (Map/Logic/Org/Fishbone/Timeline/Outline) & themes, subtree focus & minimap, code-line links, and 10-format bidirectional sync (.md/.docx/.xlsx/.csv/.opml/.mm/.canvas & ZenTao/MeterSphere/TAPD/TestLink QA suites).",
+  "version": "2.3.0",
+  "description": "Create, edit and inspect .xmind files in the Antigravity side pane and full-screen viewer. Includes 12 public MCP tools, 5 editing skills, 6 views, 5 themes, image handling, search, diff, 10 import file types and 13 export formats. English and Chinese UI.",
   "author": {
     "name": "Joseph_OY",
     "url": "https://github.com/JosephBH0622"

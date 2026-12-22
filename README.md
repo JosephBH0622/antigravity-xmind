@@ -41,7 +41,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/features-en-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/features-en-light.svg" />
-    <img alt="Antigravity Xmind Core Features: One-Click sidecar:// Chat-to-Canvas, Interactive Drag-to-Move & Code-Linked Canvas, Multimodal Vision & Lossless Xmind Round-Trip, Zero-Dependency 10 MCP Tools & 4 Domain Skills" src="./assets/features-en-light.svg" width="100%" />
+    <img alt="Side pane and full-screen editor, images, diff, 12 public MCP tools and 5 built-in skills" src="./assets/features-en-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -51,7 +51,7 @@
 
 ## 🚀 Quick Start
 
-Clone directly into your global Antigravity plugins directory — **zero build step, zero Python/`uv`, zero `npm install`**:
+Clone the repository into the Antigravity plugin directory. Use Node.js 22.2 or newer, or 20.15 and newer on the 20.x line. The plugin runs without a build step or additional runtime packages.
 
 **macOS / Linux**
 
@@ -65,8 +65,19 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git ~/.gemini/config
 git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFILE\.gemini\config\plugins\xmind"
 ```
 
-> [!TIP]
-> **Zero-Config Auto-Discovery:** Antigravity immediately registers the 12-tool `xmind_mcp` STDIO server, the `xmind/xmind_viewer` Side Pane & full-page Global viewer, all 5 built-in skills (`xmind`, `xmind-codebase-architect`, `xmind-qa-testcases`, `xmind-paper-synthesis`, `xmind-incident-rca`), and the `sidecar://` pill response rule.
+The plugin includes **12 public MCP tools**, 5 internal viewer calls and 5 built-in skills. The side pane and full-screen editor share file handling, English and Chinese controls, 5 themes, 5 graphical views and an outline. Save any open drafts before reloading the plugin after an upgrade.
+
+### Standalone skill
+
+Run `node tools/build.mjs` to produce `dist/xmind-mindmap.zip` and its verified extraction. Install the extracted directory and follow [SKILL.md](./skill/SKILL.md) for the 11 offline CLI commands. Both editions share 30 update actions and 5 aliases. The plugin provides the viewer, chat controls, MCP image blocks and an optional online translator. The CLI uses a local dictionary.
+
+### Editing and saving
+
+- **Output files**. Automatic names avoid existing files. Replacing an explicit destination requires confirmation or `overwrite: true` (`--overwrite` in the CLI). Exports and visual diffs cannot replace their inputs. Hierarchy workbooks use `*_export.xlsx`, then `*_export_2.xlsx` and so on.
+- **Concurrent changes**. The viewer checks the version before saving. If another editor has written to disk, save a separate copy of the draft and reopen the original. CLI and MCP updates edit in place by default. Return the last read's `file_version` as `expected_version` to catch intervening edits. Preview large changes with `dry_run` or `--dry-run`.
+- **Exact targets**. Index sheets from zero. An operation can supply its own `sheet_index`. Prefer `target_id`, or use an unambiguous exact title, path or component array such as `["Design","A/B"]`. Use `"/"` for the root. Ambiguity errors include candidates. Empty or unknown filters fail. Use `"filter":{"all":true}` only when deliberately editing the entire sheet.
+- **Layouts**. Layout and fold changes can be undone. The viewer previews some structures, such as left logic, tree table and vertical timeline, with a related view. Saving without a layout change leaves the original structure intact. The maximum topic depth is 100 with the root at zero. Excess depth stops a write.
+- **Search and comparison**. Search and list use `limit` and `offset`. The default page size is 100, with a maximum of 500 and a default directory depth of 4. Check `errors`, `files_truncated` and `truncated` separately. Diff results list compared fields and exclusions in `comparison_scope`. Exclusions include unrelated attachments, rich-text formatting and unknown extensions.
 
 ### Try It in Chat
 
@@ -98,7 +109,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity plugin manifest (v2.2.1) & suggested prompts
+├── plugin.json                        # Antigravity plugin manifest (v2.3.0) & suggested prompts
 ├── mcp_config.json                    # Zero-dependency Node STDIO MCP configuration
 ├── assets/                            # Theme-adaptive vector mark, hero & UI diagrams
 │   ├── logo.svg
@@ -109,6 +120,9 @@ xmind/
 ├── bin/
 │   └── mcp_server.mjs                 # 12-tool JSON-RPC 2.0 MCP server + MCP App UI bridge
 ├── lib/
+│   ├── commands.mjs / interface.mjs / mcp_tools.mjs   # Shared commands, options and formats
+│   ├── files.mjs / workbook.mjs       # Version checks, output paths and groups
+│   ├── viewer.mjs / text_layout.mjs   # Viewer file service and text layout
 │   ├── xmind_codec.mjs                # Hardened ZIP + JSON/XML codec, themes, layouts & image read/write
 │   ├── converters.mjs                 # 10-format importer (.canvas/.opml/.mm/QA) + 13-format exporter
 │   ├── analyzer.mjs                   # 3-pass structural diff, cross-file search & batch mutator
@@ -127,9 +141,13 @@ xmind/
 │   ├── xmind-qa-testcases/SKILL.md    # 6-dimension MECE QA design & ZenTao/MeterSphere/TAPD/TestLink
 │   ├── xmind-paper-synthesis/SKILL.md # Academic literature synthesis & full-duplex figure embedding
 │   └── xmind-incident-rca/SKILL.md    # 5-Whys Fishbone root-cause analysis & incident timelines
+├── skill/                            # Standalone skill and CLI entry point
+├── tools/build.mjs                    # Viewer sync and standalone build
 └── test/
-    ├── run_tests.mjs                  # 25 regression and security test suites
-    └── image_resources.mjs            # Image preservation checks for MCP and the optional standalone CLI
+    ├── run_tests.mjs                  # Plugin and packaged CLI regressions
+    ├── image_resources.mjs            # Image and attachment preservation
+    ├── upgrade_checks.mjs             # File safety and interoperability
+    └── browser/                       # Optional editor and layout tests
 ```
 
 </details>
@@ -138,18 +156,22 @@ xmind/
 
 <a id="formats"></a>
 
-## 🔄 Multi-Format Conversion Matrix
+## 🔄 Import and export
 
-| Direction | Format | Hierarchy & Metadata Mapping |
-| :--- | :--- | :--- |
-| **Import&nbsp;↔&nbsp;Export** | **Obsidian&nbsp;Canvas**&nbsp;(`.canvas`) | Bidirectional JSON Canvas 1.0 sync: auto-computes non-overlapping `{x, y, width, height}` layouts, maps `boundaries` ↔ `group` containers and `relationships` ↔ DAG cross-edges. |
-| **Import&nbsp;↔&nbsp;Export** | **OPML&nbsp;2.0&nbsp;/&nbsp;FreeMind**&nbsp;(`.opml`,&nbsp;`.mm`) | Universal interchange with **WorkFlowy, Logseq, MindNode, MarginNote, Mubu (`_mubu_text`), and Freeplane**, preserving notes, priority/task icons, links, fold state, and arrow links. |
-| **Import&nbsp;→&nbsp;`.xmind`** | **Markdown**&nbsp;(`.md`) | Strips YAML frontmatter; maps `#`–`######` headings & nested lists, and **auto-embeds local relative images** (`![alt](./assets/fig.png)`) safely into `resources/*`. |
-| **Import&nbsp;→&nbsp;`.xmind`** | **Word**&nbsp;(`.docx`) | Pure-Node OOXML parser extracts `Heading 1–6` styles, outline levels, and body paragraphs into topic hierarchies. |
-| **Import&nbsp;↔&nbsp;Export** | **QA&nbsp;Test&nbsp;Suites**&nbsp;(`.xlsx`,&nbsp;`.csv`,&nbsp;`.xml`) | Exports **`testcase_xlsx` (Jira/TestRail/PingCode)**, **`metersphere_xlsx`**, **`tapd_xlsx`**, **`zentao_csv` (UTF-8 BOM, `1–4` priority)**, & **`testlink_xml`** — and **re-imports QA `.xlsx`/`.csv` back into `.xmind`** with `/A/B/C` module trees and `P0–P3` priority markers! |
-| **Import&nbsp;↔&nbsp;Export** | **Hierarchy&nbsp;Excel&nbsp;/&nbsp;CSV&nbsp;/&nbsp;TSV&nbsp;/&nbsp;HTML&nbsp;/&nbsp;TXT** | Multi-worksheet OOXML `.xlsx` (`Level 1..N` + markers/labels/notes/links), RFC-compliant `.csv`/`.tsv`, and HTML/indented text outlines. |
-| **Export&nbsp;←&nbsp;`.xmind`** | **Tasks&nbsp;(`.md`)&nbsp;/&nbsp;PNG&nbsp;/&nbsp;SVG&nbsp;/&nbsp;MD&nbsp;/&nbsp;Mermaid&nbsp;/&nbsp;JSON** | `tasks_md` extracts prioritized `- [ ]`/`- [x]` checklists with ancestor breadcrumbs & code-line refs; Side Pane exports **2× Retina `PNG`** and vector **`SVG`**. |
-| **Multimodal&nbsp;↔&nbsp;`.xmind`** | **Embedded&nbsp;Images**&nbsp;(`resources/*`) | **Full-duplex**: `image_path` / `attach_image` embeds PNG/JPEG/GIF/WebP (magic-byte verified), while `extract_xmind_images` streams figures directly to AI vision. |
+There are 10 input types and 13 command export formats. Keep the editable `.xmind`. Preview destinations and field limits with `dry_run: true` on `export_xmind` or `export --dry-run` in the CLI. Command exports omit embedded image bytes.
+
+| Direction | Format | Fields and limits |
+| --- | --- | --- |
+| Both | Markdown `.md` (`markdown`) | Headings, lists, task checkboxes and notes. Import accepts relative local images. Comments carry sheet and topic metadata. |
+| Both | OPML `.opml` and FreeMind `.mm` | Outlines, notes, links and toolkit metadata. FreeMind also carries relationship arrows. OPML reads `_url` and Mubu notes. |
+| Both | JSON Canvas `.canvas` | Cards, groups, links and edges. Card height estimates wrapped lines. Actual layout depends on client and font. |
+| Both | Hierarchy Excel `.xlsx` (`xlsx`) | One row per topic. Keep ID and parent columns to distinguish duplicate names and preserve parent notes, labels, markers and links. Worksheet names follow Excel restrictions. Formulas and styling stay in the original workbook. |
+| Import | `.docx`, `.txt`, `.html`, `.csv`, `.tsv` | Reads applicable headings, paragraphs, lists, links or table structure. Recognized QA headers can rebuild cases. |
+| Export | `json`, `mermaid`, `tasks_md` | An array of sheets with themes, relationships and image references, a display hierarchy, or an actionable checklist. |
+| QA export | `testcase_xlsx`, `metersphere_xlsx`, `tapd_xlsx`, `zentao_csv`, `testlink_xml` | Projects cases, priority, ordered steps and corresponding results. Import accepts supported spreadsheet headers. TestLink XML is export-only. |
+| Viewer export | PNG and SVG | Exports the visible graphical view. PNG defaults to 2× with an 8192-pixel longest edge. Missing or over-budget images prompt a warning. |
+
+Reimporting the toolkit's own `markdown`, `opml`, `mm`, `canvas` and hierarchy `xlsx` can retain multiple sheets, duplicate titles, notes, markers, labels and links. Third-party apps may remove comments and custom properties. Use the source workbook for complete styles, summaries, callouts and attachments.
 
 ---
 
@@ -170,7 +192,9 @@ xmind/
 | `convert_to_xmind` | 10-Format Importer | Converts `.md` (with local images), `.txt`, `.html`, `.docx`, `.xlsx`/`.csv`/`.tsv` (smart QA & hierarchy re-hydration), `.opml`, `.mm`, and `.canvas` into `.xmind`. |
 | `export_xmind` | 13-Format Exporter | Exports `.xmind` to `markdown`, `mermaid`, `json`, `opml`, `mm`, `canvas`, `tasks_md`, `xlsx`, `testcase_xlsx`, `metersphere_xlsx`, `tapd_xlsx`, `zentao_csv`, or `testlink_xml`. |
 | `list_xmind_files` | Workspace Discovery | Symlink-loop-safe, depth-bounded `.xmind` scanner with substring pattern filtering across workspace folders. |
-| `translate_xmind_titles` | Multilingual Translation | Concurrent worker-pool translation of all topic titles across sheets into `target_lang`, preserving all styles, images, and metadata. |
+| `translate_xmind_titles` | Translation | Pass `translations_json` to use a local dictionary. Without it, the plugin sends text to Google Translate. Notes are excluded by default. |
+
+New PNG, JPEG, GIF and WebP images are limited to 15 MiB each. Inline previews have an 18 MiB combined budget. Use `extract_xmind_images` or `extract-images --output-dir` to extract the original bytes. Extraction defaults to referenced images. Removing the final reference cleans up the corresponding image and retains shared images and other attachments.
 
 Copies and translations retain embedded images from the source map. Visual diffs use the target map, or the working copy for Git comparisons. If an image is already missing, saving stops before overwriting the output. Use `attach_image` to supply the original file or `remove_image` to clear the broken reference.
 
@@ -196,9 +220,9 @@ Copies and translations retain embedded images from the source map. Visual diffs
 
 | Skill | Trigger & Domain Methodology |
 | :--- | :--- |
-| **`xmind`** | Core 10-tool orchestration, lossless `update_mind_map` surgical patching, multimodal image extraction, and `sidecar://` Side Pane synchronization. |
+| **`xmind`** | Core 12-tool orchestration, `update_mind_map` surgical patching, multimodal image extraction, and `sidecar://` Side Pane synchronization. |
 | **`xmind-codebase-architect`** | Reverse-engineers real repositories into multi-sheet topology, execution-flow, and refactoring blast-radius `.xmind` maps with clickable `</>` (`vscode://file/...`) line links and cross-branch dependency arrows. |
-| **`xmind-qa-testcases`** | Decomposes PRDs, APIs, and diffs across a 6-dimension MECE QA matrix (`P0–P3` priority markers + preconditions/steps/expected nodes) and exports ready-to-import `.xlsx` suites via `testcase_xlsx`. |
+| **`xmind-qa-testcases`** | Organizes six dimensions of QA coverage and exports paired steps and outcomes to spreadsheets, ZenTao CSV or TestLink XML. |
 | **`xmind-paper-synthesis`** | Synthesizes single papers or multi-paper literature matrices (using paradigm taxonomies, `summaries`, and lineage `relationships`), embeds extracted PDF figures via `image_path`, and invokes `extract_xmind_images` for multimodal reading. |
 | **`xmind-incident-rca`** | Conducts 5-Whys Ishikawa **Fishbone (`fishbone`)** root-cause analyses, chronological **Incident Timelines (`timeline`)**, and CAPA remediation checklists (`tasks_md`) with clickable `</>` fault-line links and blast-radius `callouts`. |
 
@@ -216,14 +240,14 @@ Copies and translations retain embedded images from the source map. Visual diffs
 | `Drag Node → Target Node` | Interactive subtree reparenting directly on canvas with live emerald drop-target halo and cycle protection |
 | <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | Reorder selected topic up or down among its siblings (also available via `↑` / `↓` in the Inspector) |
 | Click `</>` / `↗` / Inline Image | Jump directly to workspace source file & line (`vscode://file/...`), web URL, or open full-size embedded image lightbox |
-| <kbd>Double-Click</kbd> / <kbd>F2</kbd> | Rename selected topic inline directly on canvas (<kbd>Enter</kbd> to confirm, <kbd>Esc</kbd> to cancel) |
+| Double-click or <kbd>F2</kbd> | Edit a title. <kbd>Shift+Enter</kbd> inserts a line, <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels. IME composition keeps the editor open. |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Spatial & hierarchical keyboard navigation across parent, child, and sibling branches |
-| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Create a new child subtopic (<kbd>Tab</kbd>) or sibling topic (<kbd>Enter</kbd>) and open inline editor |
+| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Add a child or sibling with focus on the canvas. With focus on controls, navigate or activate the control. |
 | <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Remove selected branch and clean up any attached cross-branch relationships (root topic is protected) |
 | <kbd>Space</kbd> / `+N` Badge | Toggle branch fold/unfold state with collapsed descendant counter |
-| `PNG` / `SVG` / `XLSX ▾` | Export 2× Retina `PNG`, crisp vector `SVG`, Hierarchy `.xlsx`, or QA Test-Case `.xlsx` directly from the toolbar |
-| <kbd>0</kbd> / `Ctrl+Wheel` | Auto-fit mind map to viewport (<kbd>0</kbd>) or cursor-centered smooth zoom (`15%` – `280%`) |
-| <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> / <kbd>S</kbd> | 35-step structural undo (<kbd>Ctrl/⌘+Z</kbd>) and atomic lossless save back to `.xmind` (<kbd>Ctrl/⌘+S</kbd>) |
+| `PNG` / `SVG` / `Excel ▾` | Export the current view or workbook. Confirm the Excel path before writing. |
+| <kbd>0</kbd> / `Ctrl+Wheel` | Fit the viewport or zoom around the cursor. Fit can go below 15% for large maps. Maximum zoom is 280%. |
+| <kbd>Ctrl/⌘+Z</kbd> / <kbd>Ctrl/⌘+S</kbd> | Undo up to 35 steps or save, including pending title and inspector edits. |
 
 ---
 
@@ -231,17 +255,14 @@ Copies and translations retain embedded images from the source map. Visual diffs
 
 ## 🛡️ Security Hardening & CI Verification
 
-GitHub Actions runs **25 regression and security test suites** on Ubuntu, macOS, and Windows. The image tests check that copies, translations, and visual diffs retain the original image bytes. Translation tests run offline.
-
-- **Archive Integrity, Magic-Byte Image Verification & Resource Guards**: IEEE 802.3 CRC-32 verification, PNG/JPEG/GIF/WebP binary magic-byte validation (blocking spoofed non-image files and raw SVGs from `image_path` ingestion), zip-slip path traversal rejection, zip-bomb caps, ReDoS regex guards, and prototype-pollution defense.
-- **XSS & URI Allowlisting**: Strict `sanitizeHref` validation (`http:`, `https:`, `mailto:`, internal `xmind:#topicId`, and traversal-checked `vscode://file/<abs_path>:<line>` IDE jump links), blocking `javascript:`, `data:`, and raw `file:` schemes across HTML and SVG exports.
-- **Atomic Cross-Platform Persistence**: Win32-safe temp-file replacement (`atomicWriteFileSync`) and serialized STDIO mutation queues prevent `.xmind` corruption under concurrent tool bursts.
+GitHub Actions is configured for Ubuntu, macOS and Windows with Node.js 22. Each job checks both viewer files and skill documentation, builds and extracts the standalone ZIP, then exercises both editions. Tests include archive CRCs and size limits, file types, link and path handling, concurrent saves, conflict copies and update parity.
 
 ```bash
+node tools/build.mjs --check
 node test/run_tests.mjs
 ```
 
-To also test the standalone skill, set `XMIND_SKILL_DIR` to the unzipped directory containing `SKILL.md` before running the same command.
+By default the tests build a temporary copy of the standalone skill. Set `XMIND_SKILL_DIR` to test a particular extraction. A missing or inconsistent package fails the run. Use `node tools/build.mjs` to refresh generated files after changing shared modules. See [browser tests](./test/browser/README.md) for the optional UI checks.
 
 ---
 

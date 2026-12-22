@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.3.0] - 2026-12-22
+
+### Protect existing work
+
+- New maps, conversions, translations and exports choose unused automatic paths. Explicit replacement requires permission. Export and diff targets cannot alias their inputs. Repeated Excel exports create sibling workbooks and show the path before writing.
+- The side pane and full-screen viewer check the version read from disk and can save a conflicting draft as a separate copy. Updates accept `expected_version` and `dry_run`. Failed edits, ambiguous paths, out-of-range sheet indices, invalid IDs, invalid group ranges and unsafe bulk selectors stop the write.
+- Sheet duplication remaps internal links. Moving siblings preserves group membership or rejects a split. Preserve original auxiliary topics, styles, rich notes and unrelated attachments on supported edits. Exceeding the depth limit raises an error.
+
+### Editor and layout
+
+- Center text using measured glyph bounds, size topics from wrapped lines and reserve space for badges and pictures. Place callouts, relationship labels, boundaries and summaries around topics. Include their bounds in fit, SVG and PNG. Improve contrast in both host themes and keep narrow popovers, inspectors and notes usable.
+- Preserve multiline edits, IME composition, inspector drafts, active sheets and original layout classes. Synchronize selection with search results. Isolate undo by document, track layout and fold changes, and keep edits made during a save dirty. Scope shortcuts to the canvas and stop AI handoff after failed saves.
+- Show referenced images within the preview budget and report missing or oversized resources. Remove a raster image after its final reference is removed. Keep shared images. Creation, add-child and replacement use the same dimensions and alignment.
+
+### Tools and formats
+
+- Share commands across the plugin and standalone CLI. Add paginated listings, explicit scan failures, matching search filters, offline translation dictionaries and a documented comparison scope for sheet metadata and image changes.
+- Preserve supported fields in multi-sheet Markdown, OPML, FreeMind, JSON Canvas and hierarchy Excel round trips. Keep separate rows for duplicate titles, improve card heights, import tasks and links, pair QA actions and outcomes, and reject unsupported export formats.
+- Generate the viewer files, standalone reference and ZIP with `node tools/build.mjs`. Test the extracted skill on all configured CI platforms. Add file safety, interoperability and optional Chromium editor checks.
+
 ## [2.2.1] - 2026-12-22
 
 ### Fixed

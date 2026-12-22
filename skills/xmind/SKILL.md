@@ -3,7 +3,7 @@ name: xmind
 description: Create, read (with subtree zoom & multimodal embedded images), embed local images/diagrams into nodes, visualize in the 6-layout Xmind Viewer side pane (Map/Logic/Org/Fishbone/Timeline/Outline), structurally diff two .xmind versions or Git HEAD, search/rollup TODOs across maps, surgically edit/move/batch-refactor, link to source code lines, export (Markdown, Mermaid, JSON, OPML, FreeMind .mm, Obsidian .canvas, Action Tasks .md, Hierarchy .xlsx, and ZenTao/MeterSphere/TAPD/TestLink QA suites), translate, and convert 10 formats into .xmind (EN/中文).
 ---
 
-# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.2)
+# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.3.0)
 
 Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmind_mcp"`) to create, surgically update, embed/extract images, structurally diff, search across files, convert, export, analyze, translate, and display `.xmind` mind maps in Antigravity's built-in **Xmind Viewer** side pane.
 
@@ -28,26 +28,64 @@ Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmi
 
 5. **Bilingual support (`EN / 中文`)**: Match the user's language in topic titles and structural reports (`lang: "auto" | "en" | "zh"`).
 
-## MCP Tool Reference (12 Tools in `xmind_mcp`)
+## Safe editing and interchange
 
-| Tool | Required Args | Optional Args | Purpose |
-| :--- | :--- | :--- | :--- |
-| `open_xmind_viewer` | *(none)* | `file_path`, `active_sheet` | Activates an `.xmind` file in the built-in **Xmind Viewer** side pane and full-page view. |
-| `create_mind_map` | `title` | `topics_json`, `output_path`, `sheet_title`, `structure_class`, `theme`, `relationships_json`, `sheets_json` | Creates a single- or multi-sheet `.xmind` file supporting `image_path` embeds, `structure_class` layouts, `theme` presets, `callouts`, `markers`, `code_file`+`code_line`, `boundaries`, `summaries`, and `relationships`. |
-| `read_xmind_file` | `file_path` | `sheet_index`, `max_depth`, `subtree_id`, `subtree_path`, `include_notes` | Reads sheets, topic IDs, metadata, layouts, callouts, relationships, and stats; zoom into a single branch on huge maps via `subtree_id` / `subtree_path`. |
-| `extract_xmind_images` | `file_path` | `output_dir`, `max_images`, `include_vision_blocks` | Extracts embedded `resources/*` images with `topic_path` provenance and returns native MCP multimodal `image` blocks. |
-| `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index` | Surgical & batch mutations: topic CRUD, `move`, `reorder`, `attach_image`/`remove_image`, `set_structure`, `set_theme`, `add_callout`/`remove_callout`, `add_detached`, `add_relationship`, `add_boundary`, `add_summary`, `search_and_replace`, `batch_update`, and multi-sheet `add_sheet`/`rename_sheet`/`delete_sheet`/`duplicate_sheet`. |
-| `diff_mind_maps` | `base_file_path` | `target_file_path`, `git_ref` (e.g. `"HEAD"`), `output_diff_path`, `lang` | 3-tier structural diff (`ID` → `path` → `similarity`) detecting Added, Removed, Moved, Renamed, and Metadata-Changed topics/relationships; optionally writes an annotated visual review `.xmind` to `output_diff_path`. |
-| `search_mind_map` | *(file or dir)* | `file_path`, `directory`, `query`, `use_regex`, `markers`, `labels`, `todo_only`, `has_code_link`, `has_image`, `limit` | Multi-criteria node search and unfinished `P1–P4` / `task-*` TODO rollup across a single `.xmind` or an entire workspace folder. |
-| `analyze_mind_map` | `file_path` | `lang` (`"auto"`, `"en"`, `"zh"`) | Computes depth histograms, branch balance, dense-node alerts, marker/image/callout/code-link/relationship counts, and bilingual recommendations. |
-| `convert_to_xmind` | `source_filepath` | `output_filepath` | Converts **10 formats** (`.md` with local images, `.txt`, `.html`, `.docx`, `.xlsx` & `.csv`/`.tsv` with smart QA/hierarchy header re-hydration, `.opml` incl. Mubu notes, FreeMind `.mm`, and Obsidian JSON Canvas `.canvas`) into `.xmind`. |
-| `export_xmind` | `file_path` | `format`, `output_filepath`, `lang` | Exports `.xmind` to `markdown`, `mermaid`, `json`, `opml`, `mm` (FreeMind), `canvas` (Obsidian JSON Canvas), `tasks_md` (Action Checklist), `xlsx` (Hierarchy), `testcase_xlsx` (Generic QA), `metersphere_xlsx`, `tapd_xlsx`, `zentao_csv` (UTF-8 BOM), or `testlink_xml`. |
-| `list_xmind_files` | *(none)* | `directory`, `recursive`, `pattern`, `max_depth` | Discovers `.xmind` files sorted by modification time. |
-| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `overwrite` | Concurrently translates all topic titles across sheets to `target_lang` while preserving all styles, images, and metadata. |
+- Read the current `file_version` before an update. Pass it back as `expected_version`. If the file changed, reread and reapply the requested operations. Use `dry_run: true` before bulk updates or to preview an export.
+- A full read covers all sheets. An update or subtree read defaults to sheet 0. An operation may supply its own zero-based `sheet_index`. Use `target_id` or an exact, unique `target_path`. An array such as `["Team","A/B"]` preserves literal separators. `"/"` selects the root. Inspect candidate IDs when a title is ambiguous.
+- Batch filters must be specific. For a deliberate whole-sheet edit use `"filter":{"all":true}`. Apply `all_sheets: true` only when intended. A missing or invalid selector should be corrected before retrying.
+- A normal update saves in place. Automatic output names avoid existing files. Only set `overwrite: true` when replacing an explicitly named output is intended. Never export or write a visual diff over its inputs.
+- Search and listing return 100 results per page by default. Use `limit` (1–500) and `offset` for more. Check `errors`, `files_truncated` and `truncated` separately. Use `scan_depth` for directory search and `max_depth` for directory listing. Both default to 4.
+- Use `translations_json` for local translation. With no dictionary the plugin sends the requested text to Google Translate. Only include notes when intended.
+- Keep the original workbook. The export formats omit embedded images and may omit extension fields, styles, grouping or relationships. The viewer’s PNG and SVG exports are separate from these document formats. Inspect `warnings` and Diff’s `comparison_scope`.
+
+<!-- BEGIN MCP reference -->
+## Public MCP tools (12 in `xmind_mcp`)
+
+| Tool | Required arguments | Optional arguments |
+| --- | --- | --- |
+| `open_xmind_viewer` | — | `file_path`, `active_sheet` |
+| `create_mind_map` | `title` | `topics_json`, `structure_class`, `theme`, `relationships_json`, `output_path`, `sheet_title`, `sheets_json`, `overwrite` |
+| `read_xmind_file` | `file_path` | `sheet_index`, `max_depth`, `subtree_id`, `subtree_path`, `include_notes` |
+| `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index`, `overwrite`, `dry_run`, `expected_version`, `cleanup_unreferenced` |
+| `analyze_mind_map` | `file_path` | `lang` |
+| `diff_mind_maps` | `base_file_path` | `target_file_path`, `git_ref`, `output_diff_path`, `lang`, `overwrite` |
+| `search_mind_map` | — | `file_path`, `directory`, `query`, `use_regex`, `case_sensitive`, `markers`, `labels`, `todo_only`, `has_code_link`, `has_image`, `min_depth`, `max_depth`, `limit`, `offset`, `leaf_only`, `title_contains`, `sheet_index`, `search_in`, `scan_depth` |
+| `convert_to_xmind` | — | `source_filepath`, `output_filepath`, `source_file`, `output_file`, `overwrite` |
+| `export_xmind` | `file_path` | `format`, `output_filepath`, `lang`, `overwrite`, `dry_run`, `sheet_index` |
+| `extract_xmind_images` | `file_path` | `output_dir`, `return_multimodal_images`, `include_vision_blocks`, `max_images`, `include_unreferenced` |
+| `list_xmind_files` | — | `directory`, `recursive`, `pattern`, `max_depth`, `limit`, `offset` |
+| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `overwrite`, `include_notes`, `translations_json` |
+
+Supply `source_filepath` (or legacy `source_file`) for conversion. For a diff, supply a target file or a Git reference. Search accepts one file or one directory and defaults to the working directory.
+
+### Update actions
+
+<!-- BEGIN actions -->
+- Supported actions include `add_child`, `add_sibling`, `rename`, `set_notes`, `set_labels`, `set_markers`, `set_href`, `attach_image`, `remove_image`, `set_structure`, `set_theme`, `add_callout`, `remove_callout`, `clear_callouts`, `add_detached`, `move`, `reorder`, `add_relationship`, `remove_relationship`, `add_boundary`, `clear_boundaries`, `add_summary`, `clear_summaries`, `search_and_replace`, `batch_update`, `add_sheet`, `rename_sheet`, `delete_sheet`, `duplicate_sheet`, `delete`.
+- Aliases include `move_topic` for `move`, `add_floating` for `add_detached`, `set_image` for `attach_image`, `clear_image` for `remove_image`, `set_structure_class` for `set_structure`.
+<!-- END actions -->
+
+### Export formats
+
+| Format | File | Retained fields and limits |
+| --- | --- | --- |
+| `markdown` | `.md` | Outline, checkboxes and per-topic metadata in comments. Preserve the comments to recover sheets, markers, labels, notes and links. |
+| `mermaid` | `.mmd` | Display-only hierarchy. Punctuation may be escaped for Mermaid. |
+| `json` | `.json` | Array of sheets with tree fields, themes and relationships. Resource references only. No JSON import. |
+| `opml` | `.opml` | Outline and notes. Toolkit attributes preserve sheet boundaries, markers, labels and links. No relationship edges. |
+| `mm` | `.mm` | Outline, links, notes, relationship arrows and toolkit metadata for sheet boundaries, markers and labels. |
+| `canvas` | `.canvas` | Cards, groups and edges with generated positions. Preserve xmindSheets and card metadata to recover multiple sheets. |
+| `tasks_md` | `.md` | Checklist of actionable topics. |
+| `xlsx` | `.xlsx` | Keep hierarchy ID and parent columns for duplicate titles, parent notes, markers, labels and links. Formulas and original styling are not exported. |
+| `testcase_xlsx` | `.xlsx` | QA projection of modules, cases, steps, expected results and supported platform fields. |
+| `metersphere_xlsx` | `.xlsx` | QA projection of modules, cases, steps, expected results and supported platform fields. |
+| `tapd_xlsx` | `.xlsx` | QA projection of modules, cases, steps, expected results and supported platform fields. |
+| `zentao_csv` | `.csv` | QA projection of modules, cases, steps, expected results and supported platform fields. |
+| `testlink_xml` | `.xml` | QA projection of modules, cases, steps, expected results and supported platform fields. |
+<!-- END MCP reference -->
 
 ## Layouts (`structure_class`), Themes (`theme`) & Rich Node Fields
 
-- **`structure_class`** (on root or any sub-branch for mixed layouts!):
-  `"balanced"` (`org.xmind.ui.map.unbalanced`), `"logic_right"` (`org.xmind.ui.logic.right`), `"org_down"` (`org.xmind.ui.org-chart.down`), `"fishbone"` (`org.xmind.ui.fishbone.leftHeaded`), `"timeline"` (`org.xmind.ui.timeline.horizontal`), `"treetable"` (`org.xmind.ui.treetable`).
+- **`structure_class`** supports `balanced`, `logic_right`, `logic_left`, `org_down`, `org_up`, `fishbone_left`, `fishbone_right`, `timeline_horizontal`, `timeline_vertical`, `treetable`, `tree_left` and `tree_right`. `fishbone` and `timeline` default to left-headed and horizontal. Official `org.xmind.ui.*` identifiers are also accepted. The viewer previews these structures with five graphical layouts and an outline. It keeps the original structure until you explicitly change the graphical layout.
 - **`theme`** (sheet-level preset): `"classic"`, `"business"`, `"dark"`, `"morandi"`, `"rainbow"`.
 - **Topic fields**: `title`, `notes`, `labels`, `markers` (`priority-1..4`, `task-start`, `task-half`, `task-done`, `star-orange`, `flag-red`), `href` or `code_file` + `code_line` (`vscode://file/<abs_path>:<line>`), `image_path` (local `.png`/`.jpg`/`.gif`/`.webp`), `structure_class`, `callouts` (`[{"title": "Important!"}]`), `boundaries`, `summaries`.

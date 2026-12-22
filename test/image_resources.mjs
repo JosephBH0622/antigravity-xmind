@@ -84,7 +84,9 @@ export async function checkImageCopies(dir, png, { rpc, cli }) {
   const ops = JSON.stringify([{ action: 'rename', target_id: 'r1', title: 'After' }]);
   if (cli) {
     run('update', '--file', source, '--output', copy, '--ops-json', ops);
-    run('translate', '--source', source, '--output', translated, '--translations-json', '{"Before":"Translated"}');
+    assert.throws(() => run('translate', '--source', source, '--output', translated, '--translations-json', '{}'), /already exists/);
+    assert.deepEqual(readFileSync(translated), readFileSync(stale));
+    run('translate', '--source', source, '--output', translated, '--overwrite', '--translations-json', '{"Before":"Translated"}');
     run('diff', '--base', stale, '--target', source, '--output-diff', review, '--lang', 'en');
   } else {
     await call('update_mind_map', { file_path: source, output_path: copy, operations_json: ops });
@@ -109,11 +111,11 @@ export async function checkImageCopies(dir, png, { rpc, cli }) {
   const missing = /Missing embedded image resource: resources\/flag\.gif/;
   const repair = JSON.stringify([{ action: 'remove_image', target_id: 'floating' }]);
   if (cli) {
-    assert.throws(() => run('update', '--file', broken, '--output', copy, '--ops-json', ops), missing);
+    assert.throws(() => run('update', '--file', broken, '--output', copy, '--overwrite', '--ops-json', ops), missing);
     run('update', '--file', broken, '--sheet-index', '1', '--ops-json', repair);
   } else {
     const res = await rpc('tools/call', {
-      name: 'update_mind_map', arguments: { file_path: broken, output_path: copy, operations_json: ops },
+      name: 'update_mind_map', arguments: { file_path: broken, output_path: copy, overwrite: true, operations_json: ops },
     });
     assert.equal(res.result?.isError, true);
     assert.match(res.result.content[0].text, missing);
