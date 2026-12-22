@@ -1,26 +1,36 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.1.1).
+ * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.2.0).
  *
  * Implements MCP JSON-RPC 2.0 over STDIO (compatible with protocol revisions 2024-11-05 through 2026-07-28),
- * exposing 10 model tools, 5 MCP-App-only UI tools, and the `ui://xmind/viewer.html` MCP App resource.
+ * exposing 12 model tools, 5 MCP-App-only UI tools, and the `ui://xmind/viewer.html` MCP App resource.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, isAbsolute, join, resolve as resolvePath } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, extname, isAbsolute, join, relative as relativePath, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { analyzeSheetsStructure, applyTopicOperations } from '../lib/analyzer.mjs';
+import {
+  analyzeSheetsStructure,
+  applyTopicOperations,
+  diffSheets,
+  extractSubtreeTopic,
+  searchSheetsNodes,
+} from '../lib/analyzer.mjs';
 import { convertFileToSheets, exportSheets, exportSheetsToXlsxBuffer } from '../lib/converters.mjs';
 import { resolveDefaultOutputDir, scanDirForXmind, SharedViewerState } from '../lib/state_store.mjs';
 import {
   atomicWriteFileSync,
+  buildXmindTheme,
   expandUserPath,
   extractXmindImages,
   formatCodeJumpHref,
   getXmindRasterThumbnails,
   newId,
   normalizeRelationships,
+  normalizeStructureClass,
   normalizeTopicInput,
   readXmindFile,
   stripInternalTopicMeta,
@@ -29,7 +39,7 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolvePath(__dirname, '..');
-const PLUGIN_VERSION = '2.1.1';
+const PLUGIN_VERSION = '2.2.0';
 const APP_URI = 'ui://xmind/viewer.html';
 const MAX_STDIO_FRAME_BYTES = 32 * 1024 * 1024;
 const WIN_RESERVED_NAMES = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
@@ -135,6 +145,7 @@ function buildViewerStatePayload(targetFile = null, activeSheet = 0) {
       id: s.id,
       title: s.title,
       rootTopic: stripInternalTopicMeta(s.rootTopic),
+      ...(s.theme ? { theme: s.theme } : {}),
       ...(s.relationships?.length ? { relationships: s.relationships } : {}),
     })),
     thumbnails: getXmindRasterThumbnails(chosen),
@@ -260,7 +271,7 @@ const TOOLS = [
     name: 'create_mind_map',
     title: 'Create Xmind Mind Map',
     description:
-      'Create a standard .xmind mind map from a central `title` and `topics_json` (supporting `title`, `children`, `notes`, `labels`, `markers` like `priority-1`..`priority-4` / `task-done`, `href` or `vscode://file/...`, `boundaries`, `summaries`), optional `relationships_json`, or multi-sheet `sheets_json`. Automatically activates the file in Xmind Viewer.',
+      'Create a standard .xmind mind map from a central `title` and `topics_json` (supporting `title`, `children`, `notes`, `labels`, `markers` like `priority-1`..`priority-4` / `task-done`, `href` or `code_file`+`code_line`, `image_path` to embed local PNG/JPEG/GIF/WebP images, `structure_class`, `callouts`, `boundaries`, `summaries`), optional `structure_class`, `theme`, `relationships_json`, or multi-sheet `sheets_json`. Automatically activates the file in Xmind Viewer.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -268,7 +279,16 @@ const TOOLS = [
         topics_json: {
           type: 'string',
           description:
-            'JSON-encoded array of child topic objects: `[{"title":"Branch","notes":"...","labels":["Core"],"markers":["priority-1"],"href":"vscode://file/abs/path.ts:42","children":[...]}]`.',
+            'JSON-encoded array of child topic objects: `[{"title":"Branch","notes":"...","labels":["Core"],"markers":["priority-1"],"code_file":"/abs/path.ts","code_line":42,"image_path":"/abs/diagram.png","callouts":[{"title":"Key!"}],"children":[...]}]`.',
+        },
+        structure_class: {
+          type: 'string',
+          description:
+            'Optional root layout structure (`balanced`, `logic_right`, `org_down`, `fishbone`, `timeline`, `treetable`, or official `org.xmind.ui.*`).',
+        },
+        theme: {
+          type: 'string',
+          description: 'Optional visual theme preset (`classic`, `business`, `dark`, `morandi`, `rainbow`).',
         },
         relationships_json: {
           type: 'string',
@@ -286,7 +306,7 @@ const TOOLS = [
         sheets_json: {
           type: 'string',
           description:
-            'Optional JSON-encoded array of multi-sheet objects `[{"title":"Sheet 1","rootTopic":{"title":"Root","children":[...]},"relationships":[...]}]`.',
+            'Optional JSON-encoded array of multi-sheet objects `[{"title":"Sheet 1","theme":"dark","rootTopic":{"title":"Root","structure_class":"fishbone","children":[...]},"relationships":[...]}]`.',
         },
       },
       required: ['title'],
@@ -296,7 +316,7 @@ const TOOLS = [
     name: 'read_xmind_file',
     title: 'Read Xmind File',
     description:
-      'Read an .xmind file (modern Xmind Zen/2020+ or legacy Xmind 8) and return all sheets, topic IDs, hierarchy, notes, labels, and node statistics.',
+      'Read an .xmind file (modern Xmind Zen/2020+ or legacy Xmind 8) and return sheets, topic IDs, hierarchy, notes, labels, markers, images, callouts, layouts, relationships, and node statistics. Supports `max_depth` and `subtree_id` / `subtree_path` zoom for huge maps.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -308,6 +328,14 @@ const TOOLS = [
         max_depth: {
           type: 'integer',
           description: 'Optional maximum depth to expand (useful for previewing 1,000+ node files).',
+        },
+        subtree_id: {
+          type: 'string',
+          description: 'Optional topic ID to zoom directly into a single subtree branch.',
+        },
+        subtree_path: {
+          type: 'string',
+          description: 'Optional `>` or `/` topic title path to zoom directly into a single subtree branch.',
         },
         include_notes: {
           type: 'boolean',
@@ -322,7 +350,7 @@ const TOOLS = [
     name: 'update_mind_map',
     title: 'Update Xmind Mind Map Incrementally',
     description:
-      'Surgically modify topics & structure in an existing .xmind file without rewriting the entire tree. Actions: `add_child`, `add_sibling`, `rename`, `set_notes`, `set_labels`, `set_markers`, `set_href` (or `code_file`+`code_line` for source jump), `move` (`new_parent_id`/`new_parent_path` + optional `index`), `reorder` (`index` or `offset`), `add_relationship`, `remove_relationship`, `add_boundary`, `clear_boundaries`, `add_summary`, `clear_summaries`, `delete`. Preserves attachments and themes.',
+      'Surgically or batch-modify topics & sheets in an existing .xmind file. Actions: `add_child`, `add_sibling`, `rename`, `set_notes`, `set_labels`, `set_markers`, `set_href` (or `code_file`+`code_line`), `attach_image`/`remove_image` (`image_path`), `set_structure` (`balanced`/`logic_right`/`org_down`/`fishbone`/`timeline`/`treetable`), `set_theme` (`classic`/`business`/`dark`/`morandi`/`rainbow`), `add_callout`/`remove_callout`/`clear_callouts`, `add_detached`, `move`, `reorder`, `add_relationship`/`remove_relationship`, `add_boundary`/`clear_boundaries`, `add_summary`/`clear_summaries`, `search_and_replace`, `batch_update`, `add_sheet`/`rename_sheet`/`delete_sheet`/`duplicate_sheet`, `delete`.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -361,14 +389,83 @@ const TOOLS = [
     },
   },
   {
-    name: 'convert_to_xmind',
-    title: 'Convert Document to Xmind',
+    name: 'diff_mind_maps',
+    title: 'Diff Two Xmind Mind Maps or Compare Against Git HEAD',
     description:
-      'Convert Markdown (.md), Plain Text (.txt), HTML (.html), Word (.docx), Excel (.xlsx), or CSV/TSV (.csv/.tsv) into an .xmind mind map and activate it in Xmind Viewer.',
+      'Structurally compare two .xmind versions (`base_file_path` vs `target_file_path`) or compare a tracked .xmind file against a Git revision (`git_ref`, e.g. `"HEAD"`). Detects Added, Removed, Moved, Renamed, and Metadata-Changed topics & relationships without noisy line-diff false positives, and optionally writes an annotated visual review .xmind (`output_diff_path`) activated in Xmind Viewer.',
     inputSchema: {
       type: 'object',
       properties: {
-        source_filepath: { type: 'string', description: 'Absolute path to the source document.' },
+        base_file_path: {
+          type: 'string',
+          description: 'Absolute path to the baseline/older .xmind file (or the tracked .xmind file when using `git_ref`).',
+        },
+        target_file_path: {
+          type: 'string',
+          description: 'Absolute path to the newer/updated .xmind file (optional when `git_ref` is provided).',
+        },
+        git_ref: {
+          type: 'string',
+          description: 'Optional Git revision (e.g. `"HEAD"` or `"HEAD~1"`) to load the baseline .xmind from Git history.',
+        },
+        output_diff_path: {
+          type: 'string',
+          description: 'Optional output .xmind path to generate a visually annotated `[+新增]/[~修改]/[-已删]/[⇄迁移]` review mind map.',
+        },
+        lang: {
+          type: 'string',
+          enum: ['auto', 'en', 'zh'],
+          default: 'auto',
+        },
+      },
+      required: ['base_file_path'],
+    },
+  },
+  {
+    name: 'search_mind_map',
+    title: 'Search Topics & Roll Up TODOs Across Xmind Mind Maps',
+    description:
+      'Search and filter nodes across a single .xmind file or an entire directory of .xmind files by keyword/regex (`title`, `notes`, `labels`, `href`, `callouts`), priority/task `markers`, `labels`, `todo_only` (unfinished actionable items), `has_code_link`, or `has_image`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file_path: { type: 'string', description: 'Optional absolute path to a single .xmind file to search.' },
+        directory: { type: 'string', description: 'Optional directory path to search across multiple .xmind files.' },
+        query: { type: 'string', description: 'Optional keyword or regex pattern.' },
+        use_regex: { type: 'boolean', default: false },
+        case_sensitive: { type: 'boolean', default: false },
+        markers: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Match topics carrying any of these marker IDs (e.g. `["priority-1", "flag-red"]`).',
+        },
+        labels: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Match topics carrying any of these labels.',
+        },
+        todo_only: {
+          type: 'boolean',
+          default: false,
+          description: 'When true, returns unfinished actionable TODO/priority items.',
+        },
+        has_code_link: { type: 'boolean', description: 'Filter for nodes with `vscode://file/...` source links.' },
+        has_image: { type: 'boolean', description: 'Filter for nodes with embedded images.' },
+        min_depth: { type: 'integer' },
+        max_depth: { type: 'integer' },
+        limit: { type: 'integer', default: 100 },
+      },
+    },
+  },
+  {
+    name: 'convert_to_xmind',
+    title: 'Convert Document / PKM / QA Table to Xmind',
+    description:
+      'Convert 10 formats — Markdown (.md with local relative images), Plain Text (.txt), HTML (.html), Word (.docx), Excel (.xlsx) & CSV/TSV (.csv/.tsv with smart QA test-case & hierarchy header reconstruction), OPML 2.0 (.opml incl. Mubu notes), FreeMind/Freeplane (.mm), or Obsidian JSON Canvas (.canvas) — into an .xmind mind map and activate it in Xmind Viewer.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        source_filepath: { type: 'string', description: 'Absolute path to the source file.' },
         output_filepath: { type: 'string', description: 'Optional absolute path for the output .xmind file.' },
         source_file: { type: 'string', description: 'Legacy alias for source_filepath.' },
         output_file: { type: 'string', description: 'Legacy alias for output_filepath.' },
@@ -377,28 +474,42 @@ const TOOLS = [
   },
   {
     name: 'export_xmind',
-    title: 'Export Xmind to Markdown / Mermaid / JSON / Excel (.xlsx & QA Test Cases)',
+    title: 'Export Xmind to Markdown / Mermaid / PKM (.canvas/.opml/.mm) / Tasks / Excel & QA Suites',
     description:
-      'Export an .xmind mind map to structured Markdown (`markdown`), Mermaid mindmap syntax (`mermaid`), clean JSON (`json`), multi-level Excel workbook (`xlsx`), or smart QA Test-Case Excel sheet (`testcase_xlsx` for Jira/ZenTao/TestRail/PingCode).',
+      'Export an .xmind mind map to `markdown`, `mermaid`, `json`, `opml` (OPML 2.0), `mm` (FreeMind 1.0.1), `canvas` (Obsidian JSON Canvas 1.0), `tasks_md` (Action-Item Checklist), `xlsx` (Hierarchy Excel), `testcase_xlsx` (Generic QA Excel), `metersphere_xlsx` (MeterSphere QA Excel), `tapd_xlsx` (Tencent TAPD QA Excel), `zentao_csv` (ZenTao UTF-8 BOM CSV), or `testlink_xml` (TestLink XML).',
     inputSchema: {
       type: 'object',
       properties: {
         file_path: { type: 'string', description: 'Absolute path to the source .xmind file.' },
         format: {
           type: 'string',
-          enum: ['markdown', 'mermaid', 'json', 'xlsx', 'testcase_xlsx'],
+          enum: [
+            'markdown',
+            'mermaid',
+            'json',
+            'opml',
+            'mm',
+            'canvas',
+            'tasks_md',
+            'xlsx',
+            'testcase_xlsx',
+            'metersphere_xlsx',
+            'tapd_xlsx',
+            'zentao_csv',
+            'testlink_xml',
+          ],
           default: 'markdown',
-          description: 'Target export format (`xlsx` for hierarchy table, `testcase_xlsx` for smart QA test cases).',
+          description: 'Target export format or QA platform preset.',
         },
         output_filepath: {
           type: 'string',
-          description: 'Optional absolute output path (auto-generated next to `file_path` for `xlsx` / `testcase_xlsx` if omitted).',
+          description: 'Optional absolute output path (auto-generated next to `file_path` for `.xlsx` formats if omitted).',
         },
         lang: {
           type: 'string',
           enum: ['auto', 'en', 'zh'],
           default: 'auto',
-          description: 'Column header language for `xlsx` / `testcase_xlsx` exports.',
+          description: 'Output column/report language (`auto`, `en`, or `zh`).',
         },
       },
       required: ['file_path'],
@@ -514,7 +625,8 @@ const TOOLS = [
       properties: {
         file_path: { type: 'string' },
         sheets_json: { type: 'string' },
-        mode: { type: 'string', enum: ['hierarchy', 'testcase'] },
+        mode: { type: 'string', enum: ['hierarchy', 'testcase', 'metersphere', 'tapd'] },
+        platform: { type: 'string', enum: ['generic', 'metersphere', 'tapd'] },
         lang: { type: 'string', enum: ['auto', 'en', 'zh'] },
       },
       required: ['sheets_json'],
@@ -576,40 +688,52 @@ async function handleToolCall(name, args = {}) {
 
     if (name === 'app_export_xlsx') {
       const sheets = typeof args.sheets_json === 'string' ? JSON.parse(args.sheets_json) : args.sheets_json;
-      const mode = args.mode === 'testcase' ? 'testcase' : 'hierarchy';
+      const rawPlat = String(args.platform || '').toLowerCase();
+      const rawMode = String(args.mode || 'hierarchy').toLowerCase();
+      const mode = ['metersphere', 'tapd'].includes(rawPlat)
+        ? rawPlat
+        : (['testcase', 'metersphere', 'tapd'].includes(rawMode) ? rawMode : 'hierarchy');
       const stem = args.file_path ? basename(args.file_path, extname(args.file_path)) : 'mindmap';
       const baseDir = args.file_path ? dirname(resolveUserFilePath(args.file_path)) : defaultOutDir;
-      const suffix = mode === 'testcase' ? '_testcases.xlsx' : '.xlsx';
+      const suffixMap = {
+        hierarchy: '.xlsx',
+        testcase: '_testcases.xlsx',
+        metersphere: '_metersphere.xlsx',
+        tapd: '_tapd.xlsx',
+      };
+      const suffix = suffixMap[mode] || '.xlsx';
       const outXlsx = join(baseDir, `${sanitizeFilename(stem)}${suffix}`);
-      const buf = exportSheetsToXlsxBuffer(sheets, { mode, lang: args.lang || 'auto' });
+      const buf = exportSheetsToXlsxBuffer(sheets, { mode, platform: mode, lang: args.lang || 'auto' });
       atomicWriteFileSync(outXlsx, buf);
-      const payload = { status: 'success', output_filepath: outXlsx, filename: basename(outXlsx), file_size: buf.length };
+      const payload = { status: 'success', mode, output_filepath: outXlsx, filename: basename(outXlsx), file_size: buf.length };
       return textToolResult(payload, { structuredContent: payload });
     }
 
     if (name === 'create_mind_map') {
       const title = String(args.title || 'Central Topic').trim();
-      const enrichCodeLinks = (rawNode) => {
-        if (!rawNode || typeof rawNode !== 'object') return rawNode;
-        const copy = { ...rawNode };
-        if (copy.code_file && !copy.href) {
-          copy.href = formatCodeJumpHref(copy.code_file, copy.code_line, copy.code_column);
-        }
-        if (Array.isArray(copy.children)) copy.children = copy.children.map(enrichCodeLinks);
-        return copy;
-      };
+      const topStruct = args.structure_class ? normalizeStructureClass(args.structure_class) : '';
+      const topTheme = args.theme ? buildXmindTheme(args.theme) : null;
       let sheets = [];
       if (args.sheets_json) {
         const parsedSheets = typeof args.sheets_json === 'string' ? JSON.parse(args.sheets_json) : args.sheets_json;
         if (!Array.isArray(parsedSheets) || parsedSheets.length === 0) {
           throw new Error('sheets_json must decode to a non-empty array of sheet objects.');
         }
-        sheets = parsedSheets.map((s, idx) => ({
-          id: String(s.id || newId()),
-          title: String(s.title || `Sheet ${idx + 1}`),
-          rootTopic: normalizeTopicInput(enrichCodeLinks(s.rootTopic || s), title),
-          ...(Array.isArray(s.relationships) ? { relationships: normalizeRelationships(s.relationships) } : {}),
-        }));
+        sheets = parsedSheets.map((s, idx) => {
+          const normRoot = normalizeTopicInput(s.rootTopic || s, title);
+          if (!normRoot.structureClass && (s.structure_class || topStruct)) {
+            const sc = normalizeStructureClass(s.structure_class || topStruct);
+            if (sc) normRoot.structureClass = sc;
+          }
+          const sheetTheme = s.theme ? buildXmindTheme(s.theme) : topTheme;
+          return {
+            id: String(s.id || newId()),
+            title: String(s.title || `Sheet ${idx + 1}`),
+            rootTopic: normRoot,
+            ...(sheetTheme ? { theme: sheetTheme } : {}),
+            ...(Array.isArray(s.relationships) ? { relationships: normalizeRelationships(s.relationships) } : {}),
+          };
+        });
       } else {
         let unwrappedRoot = null;
         let rawTopics = [];
@@ -631,16 +755,21 @@ async function handleToolCall(name, args = {}) {
           const parsedRels = typeof args.relationships_json === 'string' ? JSON.parse(args.relationships_json) : args.relationships_json;
           rels = normalizeRelationships(parsedRels);
         }
+        const rootTopic = unwrappedRoot || {
+          id: newId(),
+          title,
+          children: rawTopics.map((t) => normalizeTopicInput(t)),
+        };
+        if (topStruct && !rootTopic.structureClass) {
+          rootTopic.structureClass = topStruct;
+        }
         const defaultSheetTitle = /[\u4e00-\u9fff]/.test(title) ? '画布 1' : 'Sheet 1';
         sheets = [
           {
             id: newId(),
             title: String(args.sheet_title || defaultSheetTitle),
-            rootTopic: unwrappedRoot || {
-              id: newId(),
-              title,
-              children: rawTopics.map((t) => normalizeTopicInput(t)),
-            },
+            rootTopic,
+            ...(topTheme ? { theme: topTheme } : {}),
             ...(rels.length ? { relationships: rels } : {}),
           },
         ];
@@ -682,16 +811,46 @@ async function handleToolCall(name, args = {}) {
         }
         return clean;
       };
+      const hasExplicitSheet = Number.isInteger(args.sheet_index);
+      const selectedIdx = hasExplicitSheet
+        ? Math.max(0, Math.min(args.sheet_index, sheets.length - 1))
+        : 0;
+
+      if (args.subtree_id || args.subtree_path) {
+        const targetSheet = sheets[selectedIdx];
+        const zoomed = extractSubtreeTopic(targetSheet.rootTopic, {
+          subtreeId: args.subtree_id,
+          subtreePath: args.subtree_path,
+        });
+        const zoomedClean = filterTopic(zoomed.node, 0);
+        return textToolResult({
+          status: 'success',
+          message: `Read zoomed subtree "${zoomed.node.title}" from ${basename(resolved)}.`,
+          data: {
+            format: 'xmind',
+            source_format: sourceFormat,
+            file_path: resolved,
+            filename: basename(resolved),
+            file_size: fileSize,
+            zoomed_subtree: true,
+            sheet_index: selectedIdx,
+            sheet_title: targetSheet.title,
+            ancestor_path: zoomed.ancestor_path,
+            parent_id: zoomed.parent_id,
+            structure: zoomedClean,
+            sidecar_link: 'sidecar://xmind/xmind_viewer/ui.html',
+          },
+          stats,
+        });
+      }
+
       const cleanSheets = sheets.map((s) => ({
         id: s.id,
         title: s.title,
         rootTopic: filterTopic(s.rootTopic, 0),
+        ...(s.theme ? { theme: s.theme } : {}),
         ...(s.relationships?.length ? { relationships: s.relationships } : {}),
       }));
-      const hasExplicitSheet = Number.isInteger(args.sheet_index);
-      const selectedIdx = hasExplicitSheet
-        ? Math.max(0, Math.min(args.sheet_index, cleanSheets.length - 1))
-        : 0;
       const returnedSheets = hasExplicitSheet ? [cleanSheets[selectedIdx]] : cleanSheets;
       return textToolResult({
         status: 'success',
@@ -770,18 +929,160 @@ async function handleToolCall(name, args = {}) {
       });
     }
 
+    if (name === 'diff_mind_maps') {
+      let baseSheets;
+      let targetSheets;
+      let baseLabel;
+      let targetLabel;
+
+      if (args.git_ref) {
+        const gitRef = String(args.git_ref).trim();
+        if (!/^[A-Za-z0-9._/~^-]+$/.test(gitRef) || gitRef.startsWith('-')) {
+          throw new Error(`Invalid git_ref "${gitRef}".`);
+        }
+        const workingPath = resolveUserFilePath(args.target_file_path || args.base_file_path);
+        const repoRoot = execFileSync('git', ['-C', dirname(workingPath), 'rev-parse', '--show-toplevel'], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }).trim();
+        const relPosix = relativePath(repoRoot, workingPath).replace(/\\/g, '/');
+        const gitBuf = execFileSync('git', ['-C', repoRoot, 'show', `${gitRef}:${relPosix}`], {
+          maxBuffer: 100 * 1024 * 1024,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        const tmpGitDir = mkdtempSync(join(tmpdir(), 'xmind-git-diff-'));
+        const tmpGitFile = join(tmpGitDir, basename(workingPath));
+        try {
+          writeFileSync(tmpGitFile, gitBuf);
+          baseSheets = readXmindFile(tmpGitFile).sheets;
+        } finally {
+          rmSync(tmpGitDir, { recursive: true, force: true });
+        }
+        targetSheets = readXmindFile(workingPath).sheets;
+        baseLabel = `${gitRef}:${relPosix}`;
+        targetLabel = workingPath;
+      } else {
+        if (!args.target_file_path) {
+          throw new Error('diff_mind_maps requires either `target_file_path` or `git_ref`.');
+        }
+        const basePath = resolveUserFilePath(args.base_file_path);
+        const targetPath = resolveUserFilePath(args.target_file_path);
+        baseSheets = readXmindFile(basePath).sheets;
+        targetSheets = readXmindFile(targetPath).sheets;
+        baseLabel = basePath;
+        targetLabel = targetPath;
+      }
+
+      const wantVisualFile = Boolean(args.output_diff_path && String(args.output_diff_path).trim());
+      const diffReport = diffSheets(baseSheets, targetSheets, {
+        lang: args.lang || 'auto',
+        buildDiffSheets: wantVisualFile,
+      });
+
+      let savedDiffPath = null;
+      if (wantVisualFile && Array.isArray(diffReport.diff_sheets)) {
+        savedDiffPath = resolveOutputXmindPath(args.output_diff_path, 'diff_review');
+        writeXmindFile(savedDiffPath, diffReport.diff_sheets);
+        store.recordFile(savedDiffPath);
+      }
+
+      const { diff_sheets, ...cleanReport } = diffReport;
+      return textToolResult({
+        status: 'success',
+        data: {
+          base: baseLabel,
+          target: targetLabel,
+          ...cleanReport,
+          ...(savedDiffPath
+            ? {
+                output_diff_path: savedDiffPath,
+                filename: basename(savedDiffPath),
+                sidecar_link: 'sidecar://xmind/xmind_viewer/ui.html',
+              }
+            : {}),
+        },
+      });
+    }
+
+    if (name === 'search_mind_map') {
+      const limit = Number.isInteger(args.limit) ? Math.max(1, Math.min(500, args.limit)) : 100;
+      let targetFiles = [];
+      if (args.file_path && String(args.file_path).trim()) {
+        targetFiles = [resolveUserFilePath(args.file_path)];
+      } else {
+        const searchDir = args.directory ? resolveUserFilePath(args.directory) : (existsSync(process.cwd()) ? process.cwd() : defaultOutDir);
+        if (existsSync(searchDir)) {
+          const st = statSync(searchDir);
+          if (st.isFile()) targetFiles = [searchDir];
+          else targetFiles = scanDirForXmind(searchDir, { maxDepth: 4, limit: 50 }).map((f) => f.path);
+        }
+      }
+
+      const allMatches = [];
+      let totalMatched = 0;
+      let truncated = false;
+      for (const fp of targetFiles) {
+        try {
+          const { sheets } = readXmindFile(fp);
+          const res = searchSheetsNodes(
+            sheets,
+            {
+              query: args.query,
+              use_regex: args.use_regex,
+              case_sensitive: args.case_sensitive,
+              markers: args.markers,
+              labels: args.labels,
+              todo_only: args.todo_only,
+              has_code_link: args.has_code_link,
+              has_image: args.has_image,
+              min_depth: args.min_depth,
+              max_depth: args.max_depth,
+              limit: Math.max(1, limit - allMatches.length),
+            },
+            { file_path: fp, filename: basename(fp) }
+          );
+          totalMatched += res.total_matched;
+          for (const m of res.matches) {
+            if (allMatches.length < limit) allMatches.push(m);
+            else truncated = true;
+          }
+          if (res.truncated || allMatches.length >= limit) truncated = true;
+        } catch {
+          // Skip unreadable archive during multi-file directory sweep
+        }
+      }
+
+      return textToolResult({
+        status: 'success',
+        data: {
+          files_searched: targetFiles.length,
+          total_matched: totalMatched,
+          returned_count: allMatches.length,
+          truncated,
+          matches: allMatches,
+        },
+      });
+    }
+
     if (name === 'export_xmind') {
       const srcPath = resolveUserFilePath(args.file_path);
       const { sheets, stats } = readXmindFile(srcPath);
       const fmt = String(args.format || 'markdown').toLowerCase();
 
-      if (fmt === 'xlsx' || fmt === 'testcase_xlsx') {
-        const mode = fmt === 'testcase_xlsx' ? 'testcase' : 'hierarchy';
+      const xlsxModes = {
+        xlsx: { mode: 'hierarchy', suffix: '.xlsx' },
+        testcase_xlsx: { mode: 'testcase', suffix: '_testcases.xlsx' },
+        metersphere_xlsx: { mode: 'metersphere', suffix: '_metersphere.xlsx' },
+        tapd_xlsx: { mode: 'tapd', suffix: '_tapd.xlsx' },
+      };
+
+      if (xlsxModes[fmt]) {
+        const { mode, suffix } = xlsxModes[fmt];
         const stem = basename(srcPath, extname(srcPath));
-        const defaultXlsxPath = join(dirname(srcPath), `${stem}${mode === 'testcase' ? '_testcases' : ''}.xlsx`);
+        const defaultXlsxPath = join(dirname(srcPath), `${stem}${suffix}`);
         let outXlsx = args.output_filepath ? resolveUserFilePath(args.output_filepath) : defaultXlsxPath;
         if (extname(outXlsx).toLowerCase() !== '.xlsx') outXlsx += '.xlsx';
-        const xlsxBuf = exportSheetsToXlsxBuffer(sheets, { mode, lang: args.lang || 'auto' });
+        const xlsxBuf = exportSheetsToXlsxBuffer(sheets, { mode, platform: mode, lang: args.lang || 'auto' });
         atomicWriteFileSync(outXlsx, xlsxBuf);
         return textToolResult({
           status: 'success',
@@ -798,7 +1099,7 @@ async function handleToolCall(name, args = {}) {
         });
       }
 
-      const content = exportSheets(sheets, fmt);
+      const content = exportSheets(sheets, fmt, { lang: args.lang || 'auto' });
       let writtenTo = null;
       if (args.output_filepath) {
         writtenTo = resolveUserFilePath(args.output_filepath);

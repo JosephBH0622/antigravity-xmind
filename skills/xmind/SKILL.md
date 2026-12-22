@@ -1,65 +1,53 @@
 ---
 name: xmind
-description: Create, read (including multimodal embedded images), visualize in the built-in Xmind Viewer side pane, surgically edit/move/reorder, link to source code lines, analyze, export (Markdown, Mermaid, JSON, Hierarchy Excel .xlsx, and QA Test-Case Excel .xlsx), translate, and convert .xmind mind maps (EN/中文) using the xmind_mcp MCP server. Use whenever the user asks to view/open an .xmind file, generate or modify a mind map, extract embedded Xmind images, export .xmind to Excel/Markdown/Mermaid, or convert Markdown, TXT, HTML, Word (.docx), Excel (.xlsx), or CSV/TSV files into .xmind format.
+description: Create, read (with subtree zoom & multimodal embedded images), embed local images/diagrams into nodes, visualize in the 6-layout Xmind Viewer side pane (Map/Logic/Org/Fishbone/Timeline/Outline), structurally diff two .xmind versions or Git HEAD, search/rollup TODOs across maps, surgically edit/move/batch-refactor, link to source code lines, export (Markdown, Mermaid, JSON, OPML, FreeMind .mm, Obsidian .canvas, Action Tasks .md, Hierarchy .xlsx, and ZenTao/MeterSphere/TAPD/TestLink QA suites), translate, and convert 10 formats into .xmind (EN/中文).
 ---
 
-# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.1)
+# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.2)
 
-Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmind_mcp"`) to create, surgically update, inspect embedded images, convert, export, analyze, translate, and display `.xmind` mind maps in Antigravity's built-in **Xmind Viewer** side pane.
+Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmind_mcp"`) to create, surgically update, embed/extract images, structurally diff, search across files, convert, export, analyze, translate, and display `.xmind` mind maps in Antigravity's built-in **Xmind Viewer** side pane.
 
-> **Specialized Domain Skills**: When the task specifically involves **codebase architecture mapping** (`xmind-codebase-architect`), **QA test-case design & Excel test suites** (`xmind-qa-testcases`), or **academic paper / multi-paper literature synthesis** (`xmind-paper-synthesis`), also read the corresponding domain skill for structured methodology.
+> **Specialized Domain Skills**: Read the matching domain skill when working on:
+> - **Codebase architecture & refactoring blast radius**: `xmind-codebase-architect`
+> - **PRD/API QA test-case design & ZenTao/MeterSphere/TAPD/TestLink suites**: `xmind-qa-testcases`
+> - **Academic paper & multi-paper literature synthesis**: `xmind-paper-synthesis`
+> - **Bug debugging, Fishbone root-cause analysis (RCA) & incident timelines**: `xmind-incident-rca`
 
 ## Core Workflow & Mandatory Side Pane Link
 
-1. **Always use absolute filesystem paths** for all input/output file arguments. When an active workspace is open and the user has not specified another directory, save new `.xmind` files inside the active workspace.
-2. **Prefer `update_mind_map` for existing mind maps**: When adding, moving, reordering, renaming, linking source files, adding relationships/boundaries/summaries, or updating markers/notes/labels in an existing `.xmind` file, use `update_mind_map` rather than rewriting the file with `create_mind_map` — this avoids token truncation and preserves Xmind desktop themes, floating topics, callouts, and embedded attachments.
-3. **Inspect embedded images when reading user `.xmind` files**: If `read_xmind_file` reports `images_count > 0` (or topics carry `image.src`), call `extract_xmind_images` so you can visually inspect the embedded diagrams/screenshots via native MCP multimodal image blocks.
-4. **Always emit the one-click Side Pane viewer pill**: After creating, updating, converting, translating, reading, or opening any `.xmind` file, include this clickable link in your chat response:
+1. **Always use absolute filesystem paths** for all file arguments. Save new `.xmind` files inside the active workspace unless another directory is requested.
+2. **Use windowed reads & surgical/batch updates on large maps**: On 200+ node maps, pass `max_depth: 2` or `subtree_id` / `subtree_path` to `read_xmind_file` (or query with `search_mind_map`), and apply targeted or batch edits via `update_mind_map` (`search_and_replace`, `batch_update`, `move`, etc.) instead of regenerating the file.
+3. **Full-duplex multimodal images**:
+   - **Reading**: When `read_xmind_file` reports `images_count > 0`, call `extract_xmind_images` to inspect embedded diagrams/screenshots via native MCP vision blocks.
+   - **Writing**: Embed local PNG/JPEG/GIF/WebP diagrams or screenshots directly into `.xmind` nodes via `"image_path": "/abs/path/chart.png"` in `create_mind_map` or `{"action": "attach_image", "target_path": "...", "image_path": "..."}` in `update_mind_map`.
+4. **Always emit the one-click Side Pane viewer pill** after creating, updating, diffing (with `output_diff_path`), converting, translating, reading, or opening any `.xmind` file:
 
    ```markdown
    [🧠 <filename.xmind>](sidecar://xmind/xmind_viewer/ui.html)
    ```
 
-5. **Bilingual support (English & 中文)**: Respond and author mind map content in the language the user is using (unless cross-language output or translation is requested). Pass `lang: "en"` or `lang: "zh"` (or `"auto"`) to `analyze_mind_map` and `export_xmind` as appropriate.
+5. **Bilingual support (`EN / 中文`)**: Match the user's language in topic titles and structural reports (`lang: "auto" | "en" | "zh"`).
 
-## MCP Tool Reference (10 Tools in `xmind_mcp`)
+## MCP Tool Reference (12 Tools in `xmind_mcp`)
 
 | Tool | Required Args | Optional Args | Purpose |
 | :--- | :--- | :--- | :--- |
-| `open_xmind_viewer` | *(none)* | `file_path`, `active_sheet` | Activates an `.xmind` file in the built-in **Xmind Viewer** side pane and full-page global view. |
-| `create_mind_map` | `title` | `topics_json`, `output_path`, `sheet_title`, `relationships_json`, `sheets_json` | Creates a new single-sheet or multi-sheet `.xmind` file (supporting markers, notes, labels, `vscode://file/...` code links, relationships, boundaries, and summaries). |
-| `read_xmind_file` | `file_path` | `sheet_index`, `max_depth` | Reads sheets, topic IDs, titles, notes, labels, markers, hyperlinks/code links, image refs, boundaries, summaries, cross-branch relationships, and node statistics. Use `max_depth` (e.g., `2`) first on large maps. |
-| `extract_xmind_images` | `file_path` | `output_dir`, `max_images`, `include_vision_blocks` | Extracts embedded images (`resources/*`) from an `.xmind` archive, maps each image to its exact `topic_path`, optionally saves image files to disk, and returns native MCP multimodal `image` blocks for AI vision. |
-| `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index` | Surgically edits topics (`add_child`, `add_sibling`, `rename`, `set_notes`, `set_labels`, `set_markers`, `set_href`, `move`, `reorder`, `delete`) and cross-branch metadata (`add_relationship`, `remove_relationship`, `add_boundary`, `clear_boundaries`, `add_summary`, `clear_summaries`). |
-| `analyze_mind_map` | `file_path` | `lang` (`"auto"`, `"en"`, `"zh"`) | Computes node/leaf counts, depth distribution, branch balance, dense-node alerts, marker/image/code-link/relationship counts, and bilingual structural recommendations. |
-| `convert_to_xmind` | `source_filepath` | `output_filepath` | Converts `.md`, `.txt`, `.html`, `.docx`, `.xlsx`, `.csv`, or `.tsv` directly into `.xmind`. |
-| `export_xmind` | `file_path` | `format` (`"markdown"`, `"mermaid"`, `"json"`, `"xlsx"`, `"testcase_xlsx"`), `output_filepath`, `lang` | Exports `.xmind` to Markdown outline, Mermaid `mindmap`, clean JSON, multi-level Hierarchy Excel (`.xlsx`), or smart QA Test-Case Excel (`.xlsx`). |
-| `list_xmind_files` | *(none)* | `directory`, `recursive`, `pattern`, `max_depth` | Lists `.xmind` files in a directory sorted by modification time. |
-| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `overwrite` | Translates all topic titles to `target_lang` (e.g., `"en"`, `"zh-CN"`, `"ja"`) while preserving structure and metadata. |
+| `open_xmind_viewer` | *(none)* | `file_path`, `active_sheet` | Activates an `.xmind` file in the built-in **Xmind Viewer** side pane and full-page view. |
+| `create_mind_map` | `title` | `topics_json`, `output_path`, `sheet_title`, `structure_class`, `theme`, `relationships_json`, `sheets_json` | Creates a single- or multi-sheet `.xmind` file supporting `image_path` embeds, `structure_class` layouts, `theme` presets, `callouts`, `markers`, `code_file`+`code_line`, `boundaries`, `summaries`, and `relationships`. |
+| `read_xmind_file` | `file_path` | `sheet_index`, `max_depth`, `subtree_id`, `subtree_path`, `include_notes` | Reads sheets, topic IDs, metadata, layouts, callouts, relationships, and stats; zoom into a single branch on huge maps via `subtree_id` / `subtree_path`. |
+| `extract_xmind_images` | `file_path` | `output_dir`, `max_images`, `include_vision_blocks` | Extracts embedded `resources/*` images with `topic_path` provenance and returns native MCP multimodal `image` blocks. |
+| `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index` | Surgical & batch mutations: topic CRUD, `move`, `reorder`, `attach_image`/`remove_image`, `set_structure`, `set_theme`, `add_callout`/`remove_callout`, `add_detached`, `add_relationship`, `add_boundary`, `add_summary`, `search_and_replace`, `batch_update`, and multi-sheet `add_sheet`/`rename_sheet`/`delete_sheet`/`duplicate_sheet`. |
+| `diff_mind_maps` | `base_file_path` | `target_file_path`, `git_ref` (e.g. `"HEAD"`), `output_diff_path`, `lang` | 3-tier structural diff (`ID` → `path` → `similarity`) detecting Added, Removed, Moved, Renamed, and Metadata-Changed topics/relationships; optionally writes an annotated visual review `.xmind` to `output_diff_path`. |
+| `search_mind_map` | *(file or dir)* | `file_path`, `directory`, `query`, `use_regex`, `markers`, `labels`, `todo_only`, `has_code_link`, `has_image`, `limit` | Multi-criteria node search and unfinished `P1–P4` / `task-*` TODO rollup across a single `.xmind` or an entire workspace folder. |
+| `analyze_mind_map` | `file_path` | `lang` (`"auto"`, `"en"`, `"zh"`) | Computes depth histograms, branch balance, dense-node alerts, marker/image/callout/code-link/relationship counts, and bilingual recommendations. |
+| `convert_to_xmind` | `source_filepath` | `output_filepath` | Converts **10 formats** (`.md` with local images, `.txt`, `.html`, `.docx`, `.xlsx` & `.csv`/`.tsv` with smart QA/hierarchy header re-hydration, `.opml` incl. Mubu notes, FreeMind `.mm`, and Obsidian JSON Canvas `.canvas`) into `.xmind`. |
+| `export_xmind` | `file_path` | `format`, `output_filepath`, `lang` | Exports `.xmind` to `markdown`, `mermaid`, `json`, `opml`, `mm` (FreeMind), `canvas` (Obsidian JSON Canvas), `tasks_md` (Action Checklist), `xlsx` (Hierarchy), `testcase_xlsx` (Generic QA), `metersphere_xlsx`, `tapd_xlsx`, `zentao_csv` (UTF-8 BOM), or `testlink_xml`. |
+| `list_xmind_files` | *(none)* | `directory`, `recursive`, `pattern`, `max_depth` | Discovers `.xmind` files sorted by modification time. |
+| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `overwrite` | Concurrently translates all topic titles across sheets to `target_lang` while preserving all styles, images, and metadata. |
 
-## Topic Rich Metadata & Visual Markers
+## Layouts (`structure_class`), Themes (`theme`) & Rich Node Fields
 
-Each topic object in `topics_json`, `sheets_json`, or `add_child`/`add_sibling` supports:
-- `title` (string): Topic title.
-- `notes` (string): Detailed plain-text notes/context.
-- `labels` (string[]): Tag pills.
-- `markers` (string[]): Xmind marker IDs rendered directly on Canvas & Outline:
-  - Priority: `"priority-1"` (`P1`), `"priority-2"` (`P2`), `"priority-3"` (`P3`), `"priority-4"` (`P4`)
-  - Task progress: `"task-start"` (`○`), `"task-oct"` / `"task-quarter"`, `"task-half"` (`◐`), `"task-3oct"`, `"task-done"` (`✓`)
-  - Flags & stars: `"star-orange"` (`★`), `"flag-red"` (`⚑`)
-- `href` (string) or `code_file` (absolute path) + `code_line` (1-based integer):
-  - Web/internal links: `"https://..."`, `"mailto:..."`, `"xmind:#<topicId>"`
-  - IDE source-code jump links: pass `"code_file": "/abs/workspace/src/auth.ts", "code_line": 42` (or `"href": "vscode://file/abs/workspace/src/auth.ts:42"`), which renders a clickable `</>` badge on the node!
-- `boundaries` (`[{ "range": "(0, 2)", "title": "Core Layer" }]`): Dashed boundary box around child index range `start..end` (inclusive).
-- `summaries` (`[{ "range": "(0, 1)", "title": "Shared SLA" }]`): Summary bracket & summary topic spanning child index range `start..end` (inclusive).
-
-## Surgical `update_mind_map` Action Reference
-
-Target nodes via exact `target_id` (from `read_xmind_file`) or `>` / `/`-delimited `target_path`:
-
-```json
-{
-  "file_path": "/abs/workspace/Architecture_Plan.xmind",
-  "operations_json": "[{\"action\":\"move\",\"target_path\":\"Legacy > Auth Helper\",\"new_parent_path\":\"Core Security\",\"index\":0},{\"action\":\"reorder\",\"target_path\":\"Core Security > Token Service\",\"offset\":-1},{\"action\":\"set_markers\",\"target_path\":\"Core Security > Auth Helper\",\"markers\":[\"priority-1\",\"task-half\"]},{\"action\":\"set_href\",\"target_path\":\"Core Security > Auth Helper\",\"code_file\":\"/abs/workspace/src/security/auth.ts\",\"code_line\":88},{\"action\":\"add_relationship\",\"source_path\":\"API Gateway\",\"target_path\":\"Core Security > Auth Helper\",\"title\":\"verifies JWT\"},{\"action\":\"add_boundary\",\"target_path\":\"Core Security\",\"start_index\":0,\"end_index\":1,\"title\":\"Zero-Trust Zone\"},{\"action\":\"add_summary\",\"target_path\":\"Core Security\",\"start_index\":0,\"end_index\":1,\"title\":\"Audited before GA\"}]"
-}
-```
+- **`structure_class`** (on root or any sub-branch for mixed layouts!):
+  `"balanced"` (`org.xmind.ui.map.unbalanced`), `"logic_right"` (`org.xmind.ui.logic.right`), `"org_down"` (`org.xmind.ui.org-chart.down`), `"fishbone"` (`org.xmind.ui.fishbone.leftHeaded`), `"timeline"` (`org.xmind.ui.timeline.horizontal`), `"treetable"` (`org.xmind.ui.treetable`).
+- **`theme`** (sheet-level preset): `"classic"`, `"business"`, `"dark"`, `"morandi"`, `"rainbow"`.
+- **Topic fields**: `title`, `notes`, `labels`, `markers` (`priority-1..4`, `task-start`, `task-half`, `task-done`, `star-orange`, `flag-red`), `href` or `code_file` + `code_line` (`vscode://file/<abs_path>:<line>`), `image_path` (local `.png`/`.jpg`/`.gif`/`.webp`), `structure_class`, `callouts` (`[{"title": "Important!"}]`), `boundaries`, `summaries`.

@@ -26,6 +26,8 @@ Structure single-paper `.xmind` notes for rapid scientific recall:
 3. **Experimental Design & Results (`实验设计与关键指标`)**: Datasets, strong baselines, quantitative gains (put exact numbers & table refs in `notes`), key ablations.
 4. **Limitations, Failure Modes & Follow-up Ideas (`局限性与可拓展方向`)**: Unstated assumptions, compute bottlenecks, and actionable next experiments (mark high-value ideas with `"markers": ["star-orange"]` or `"priority-1"`).
 - Attach DOI / arXiv / PDF links on key nodes via `href`.
+- **Embed Key Paper Figures Directly INTO Nodes (`image_path` / `attach_image`)**: When high-resolution architecture plots or ablation tables have been extracted from a PDF (e.g., via `paper-processing`), pass `"image_path": "/abs/path/figure_1.png"` on the corresponding `.xmind` topic so both Xmind Desktop and the **Xmind Viewer** Side Pane display the figure inline!
+- **PKM & Outliner Interoperability (`.canvas`, `.opml`, `.mm`)**: Use `convert_to_xmind` and `export_xmind` (`format: "canvas"`, `"opml"`, or `"mm"`) whenever the researcher wants to round-trip reading notes with **Obsidian Canvas**, **MarginNote**, **WorkFlowy**, **Logseq**, or **Freeplane**.
 
 ## Mode C: Multi-Paper Literature Synthesis Matrix (`.xmind`)
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.2.0] - 2026-12-22
+
+### Added
+- **Full-Duplex Multimodal Image Embedding (`image_path` / `attach_image` + Markdown Auto-Embed + Inline Canvas Image Cards)**:
+  - Added pure-Node PNG/JPEG/GIF/WebP magic-byte verification & intrinsic header dimension parsing (`inspectRasterImageBuffer`), content-addressed SHA-256 deduplication into `resources/*`, automatic Markdown/HTML relative image embedding (with anti-traversal containment checks), and inline SVG image thumbnails + click-to-zoom lightbox in **Xmind Viewer**.
+- **Structural Mind Map Diffing (`diff_mind_maps` — 11th MCP Tool & Git `HEAD` Comparison)**:
+  - Added 3-pass tree alignment (`diffSheets`: exact ID → normalized hierarchical path → Dice bigram similarity + LIS sibling order analysis) detecting Added, Removed, Moved, Renamed, and Metadata-Changed topics/relationships across `.xmind` versions or against `git_ref` (e.g. `"HEAD"`), with optional generation of an annotated `[+新增]/[~修改]/[-已删]/[⇄迁移]` visual review `.xmind`.
+- **Cross-File Multi-Criteria Search, Subtree Windowing & Batch Refactoring (`search_mind_map` — 12th MCP Tool)**:
+  - Added `search_mind_map` for workspace-wide keyword/ReDoS-safe regex search and unfinished `P1–P4` / `task-*` TODO rollups, `subtree_id` / `subtree_path` branch zoom in `read_xmind_file`, transactional `search_and_replace` & `batch_update` in `update_mind_map`, and multi-sheet CRUD (`add_sheet`, `rename_sheet`, `delete_sheet`, `duplicate_sheet`).
+- **PKM & Outliner Ecosystem Bridges (`.canvas`, `.opml`, `.mm`) & `tasks_md` Action Checklist**:
+  - Added bidirectional conversion for **Obsidian JSON Canvas 1.0 (`.canvas`)** (mapping `boundaries` ↔ `group` containers and `relationships` ↔ DAG edges), **OPML 2.0 (`.opml`, including WorkFlowy/MindNode `_note` and Mubu `_mubu_text` decoding)**, and **FreeMind / Freeplane (`.mm`)**, plus `tasks_md` actionable Markdown checklist extraction.
+- **Enterprise QA Bidirectional Closed-Loop (ZenTao, MeterSphere, TAPD, TestLink + Smart QA Excel/CSV Re-hydration)**:
+  - Added `zentao_csv` (UTF-8 BOM, numeric `1–4` priority, `/模块/子模块`, numbered step alignment), `metersphere_xlsx`, `tapd_xlsx`, and `testlink_xml` to `export_xmind`, and upgraded `convert_to_xmind` to automatically reconstruct slash module trees, `priority-1..4` visual markers, and precondition/step/expected children when importing QA `.xlsx`/`.csv` sheets.
+- **6 Canvas Layouts (`Map`, `Logic`, `Org`, `Fishbone`, `Timeline`, `Outline`), 5 Themes & First-Class Callouts (`标注气泡`)**:
+  - Promoted `structureClass`, curated `theme` presets (`classic`, `business`, `dark`, `morandi`, `rainbow`), and `callouts` across `content.json`, Xmind 8 `content.xml`, and SVG canvas rendering.
+- **Side Pane Power-UX (Subtree Focus Breadcrumbs, Bird's-Eye Minimap, Inspector Boundary/Summary/Callout CRUD & `?` Shortcuts Modal)** and **4th Specialized Domain Skill (`xmind-incident-rca`)** for 5-Whys Fishbone root-cause analysis & incident postmortem timelines.
+
 ## [2.1.1] - 2026-12-22
 
 ### Fixed

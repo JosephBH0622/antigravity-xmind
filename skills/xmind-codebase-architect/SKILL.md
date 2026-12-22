@@ -13,11 +13,13 @@ Turn real repository code—never guessed filenames—into interactive, source-l
    - Inspect entrypoints, directory boundaries, core domain modules, external adapters, and key line numbers before generating the map.
    - Never fabricate file paths or line numbers; every linked file must exist in the workspace.
 
-2. **Structure with Multi-Sheet or 4-Pillar Architecture Views**:
-   - For full-repository onboarding or large subsystems, prefer `sheets_json` in `create_mind_map` with 2–3 focused sheets instead of one overloaded tree:
-     1. **Topology & Module Boundaries (`系统拓扑与模块分层`)**: Entrypoints / UI → Domain / Services → Storage / External Integrations.
-     2. **Core Execution & Data Flows (`核心调用链与数据流`)**: End-to-end lifecycle of key requests, jobs, or state transitions.
-     3. **Refactoring Hotspots & Blast Radius (`耦合风险与改造影响面`)** *(when doing impact/review tasks)*: Breaking interfaces, stateful bottlenecks, test coverage gaps.
+2. **Structure with Multi-Sheet or 4-Pillar Architecture Views & Professional Layouts**:
+   - For full-repository onboarding or large subsystems, prefer `sheets_json` in `create_mind_map` (with `theme: "dark"` or `"business"`) and pick the best `structure_class` per sheet:
+     1. **Topology & Module Boundaries (`系统拓扑与模块分层`, `structure_class: "org_down"` or `"balanced"`)**: Entrypoints / UI → Domain / Services → Storage / External Integrations.
+     2. **Core Execution & Data Flows (`核心调用链与数据流`, `structure_class: "logic_right"`)**: End-to-end lifecycle of key requests, jobs, or state transitions.
+     3. **Refactoring Hotspots & Blast Radius (`耦合风险与改造影响面`, `structure_class: "logic_right"`)**: Breaking interfaces, stateful bottlenecks, test coverage gaps (attach `callouts` speech bubbles on high-risk nodes!).
+   - If you generate or locate an architecture diagram PNG/WebP, embed it directly onto the relevant module node via `"image_path": "/abs/workspace/docs/arch.png"`.
+   - When refactoring directory paths across large architecture maps, use `update_mind_map` with `{"action": "search_and_replace", "fields": ["title", "href"], "find": "/old/dir/", "replace": "/new/dir/"}`, and audit architectural drift against Git `HEAD` via `diff_mind_maps` (`git_ref: "HEAD"`).
 
 3. **Attach Clickable `</>` Source-Code Jump Links**:
    - On every concrete module, class, handler, or critical function topic, supply `code_file` (absolute path) and `code_line` (1-based integer), or `href: "vscode://file/<abs_path>:<line>"`.

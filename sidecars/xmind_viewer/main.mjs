@@ -83,6 +83,7 @@ function buildFullPayload({ targetFile = null, workspacePaths = [], conversation
       id: s.id,
       title: s.title,
       rootTopic: stripInternalTopicMeta(s.rootTopic),
+      ...(s.theme ? { theme: s.theme } : {}),
       ...(s.relationships?.length ? { relationships: s.relationships } : {}),
     })),
     thumbnails: getXmindRasterThumbnails(chosen),
@@ -194,7 +195,11 @@ app.api('/api/export-xlsx', (data) => {
   if (!Array.isArray(uiSheets) || uiSheets.length === 0) {
     throw new Error('No mind map sheets available to export.');
   }
-  const mode = data.mode === 'testcase' ? 'testcase' : 'hierarchy';
+  const rawPlat = String(data.platform || '').toLowerCase();
+  const rawMode = String(data.mode || 'hierarchy').toLowerCase();
+  const mode = ['metersphere', 'tapd'].includes(rawPlat)
+    ? rawPlat
+    : (['testcase', 'metersphere', 'tapd'].includes(rawMode) ? rawMode : 'hierarchy');
   const lang = data.lang || 'auto';
   const wsPaths = (Array.isArray(data.workspaceUris) ? data.workspaceUris : []).map(uriToPath).filter(Boolean);
   const rawPath = expandUserPath(String(data.file_path || '').trim());
@@ -203,9 +208,15 @@ app.api('/api/export-xlsx', (data) => {
     rawPath ? basename(rawPath, extname(rawPath)) : uiSheets?.[0]?.rootTopic?.title,
     'MindMap'
   );
-  const suffix = mode === 'testcase' ? '_testcases.xlsx' : '.xlsx';
+  const suffixMap = {
+    hierarchy: '.xlsx',
+    testcase: '_testcases.xlsx',
+    metersphere: '_metersphere.xlsx',
+    tapd: '_tapd.xlsx',
+  };
+  const suffix = suffixMap[mode] || '.xlsx';
   const outXlsx = resolvePath(join(baseDir, `${stem}${suffix}`));
-  const buf = exportSheetsToXlsxBuffer(uiSheets, { mode, lang });
+  const buf = exportSheetsToXlsxBuffer(uiSheets, { mode, platform: mode, lang });
   atomicWriteFileSync(outXlsx, buf);
   return {
     status: 'success',

@@ -66,16 +66,16 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 ```
 
 > [!TIP]
-> **零配置自动发现：** 克隆完成后，Antigravity 会自动注册 10 项工具的 `xmind_mcp` 服务端、`xmind/xmind_viewer` 右侧边栏与全局全屏视图、4 大内置专业技能包（核心编排 + 代码架构逆向 + QA 测试用例设计 + 学术文献综述）以及 `sidecar://` 双语响应规则。
+> **零配置自动发现：** 克隆完成后，Antigravity 会自动注册 12 项工具的 `xmind_mcp` 服务端、`xmind/xmind_viewer` 右侧边栏与全局全屏视图、5 大内置专业技能包（核心编排 + 代码架构逆向 + QA 测试用例设计 + 学术文献综述 + 鱼骨故障根因复盘）以及 `sidecar://` 双语响应规则。
 
 ### 开箱提示词示例
 
 | 常见场景 | 对话指令示例 |
 | :--- | :--- |
-| **代码库逆向架构图（带源码行号跳转）** | `“逆向梳理当前仓库的核心架构与调用链，生成带 </> 源码文件行号跳转和跨模块关联线的多画布 Xmind 导图并在侧边栏打开。”` |
-| **PRD 生成测试用例 + 导出禅道/Jira Excel** | `“根据 ./docs/支付PRD.md 设计 P0–P3 全覆盖 Xmind 测试用例导图，并同步导出一份标准测试用例 .xlsx 表格。”` |
-| **多模态读取含内嵌配图的 `.xmind`** | `“读取 ./notes/多模态论文笔记.xmind（包括节点里粘贴的架构截图与实验表），提炼各方案优劣对比。”` |
-| **多格式互转、重构与多语翻译** | `“把 ./报告.docx 转为 Xmind 导图，将过密分支迁移归类，并翻译一份英文版导图。”` |
+| **代码库逆向架构图（组织图 + 暗黑主题 + 源码直跳）** | `“逆向梳理当前仓库的核心架构与调用链，生成带 </> 源码行号跳转、跨模块关联线和暗黑主题的多画布 Xmind 导图并在侧边栏打开。”` |
+| **PRD 双版本 Diff → 六大测试平台套件** | `“对比 PRD_v1.xmind 与 PRD_v2.xmind 的变更差异，更新测试用例导图并同步导出禅道 CSV、MeterSphere .xlsx 与 TestLink XML。”` |
+| **线上故障鱼骨根因分析 + 时间轴复盘** | `“根据这段报错堆栈和事故日志生成鱼骨根因分析 + 故障时间轴多画布 Xmind 复盘导图，并导出 tasks_md 改进待办清单。”` |
+| **Obsidian / 幕布互转与节点内嵌配图** | `“把 ./vault/架构白板.canvas（或 笔记.opml / 脑图.mm）转为 .xmind，并将 ./diagrams/拓扑图.png 直接内嵌到网关节点。”` |
 
 ---
 
@@ -98,7 +98,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.1.1）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.2.0）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── assets/                            # 深浅色自适应矢量图标、头图、特性卡片与架构图
 │   ├── logo.svg
@@ -107,27 +107,28 @@ xmind/
 │   ├── features-{en,zh}-{light,dark}.svg
 │   └── architecture-{en,zh}-{light,dark}.svg
 ├── bin/
-│   └── mcp_server.mjs                 # 10 项工具 JSON-RPC 2.0 MCP 服务端与 MCP App 桥接层
+│   └── mcp_server.mjs                 # 12 项工具 JSON-RPC 2.0 MCP 服务端与 MCP App 桥接层
 ├── lib/
-│   ├── xmind_codec.mjs                # 安全加固 ZIP、JSON/XML 双引擎与多模态内嵌图片提取器
-│   ├── converters.mjs                 # 7 格式导入 + MD / Mermaid / JSON / 双模式 XLSX 导出器
-│   ├── analyzer.mjs                   # 双语结构诊断、子树移动/重排与关联线/外框/概要增量引擎
+│   ├── xmind_codec.mjs                # 安全加固 ZIP、双格式、主题布局与多模态图片读写引擎
+│   ├── converters.mjs                 # 10 格式导入（含 .canvas/.opml/.mm/QA 逆向）+ 13 格式导出器
+│   ├── analyzer.mjs                   # 三级树对齐结构化 Diff、跨文件检索与批量重构引擎
 │   └── state_store.mjs                # 按对话隔离与磁盘实时监听的原子状态存储
 ├── sidecars/xmind_viewer/
 │   ├── sidecar.json                   # 右侧边栏与全局全屏工作台注册清单
-│   ├── main.mjs                       # Sidecar 后端（RPC 读写、Excel 导出、热同步）
-│   └── ui.html                        # 交互画布（拖拽移子树、图标切换、</> 源码跳转、PNG/XLSX）
+│   ├── main.mjs                       # Sidecar 后端（RPC 读写、多平台 Excel 导出、热同步）
+│   └── ui.html                        # 6 大图型画布（下钻聚焦面包屑、小地图、主题色板、图片灯箱）
 ├── ui/
 │   └── viewer.html                    # 内置 MCP App 视图入口
 ├── rules/
 │   └── AGENTS.md                      # 自动输出 sidecar:// 胶囊与中英双语自适应规则
 ├── skills/
-│   ├── xmind/SKILL.md                 # 核心 10 工具编排规范与数据结构指南
+│   ├── xmind/SKILL.md                 # 核心 12 工具编排规范与数据结构指南
 │   ├── xmind-codebase-architect/SKILL.md  # 代码库逆向架构图、调用链与源码行号直跳技能
-│   ├── xmind-qa-testcases/SKILL.md    # 6 维 MECE 测试用例设计与禅道/Jira/PingCode Excel 导出技能
-│   └── xmind-paper-synthesis/SKILL.md # 学术论文精读、多文献流派综述与多模态配图解析技能
+│   ├── xmind-qa-testcases/SKILL.md    # 6 维 MECE 测试设计与禅道/MeterSphere/TAPD/TestLink 套件技能
+│   ├── xmind-paper-synthesis/SKILL.md # 学术论文精读、多文献流派综述与多模态配图读写技能
+│   └── xmind-incident-rca/SKILL.md    # 线上故障复盘、5-Whys 鱼骨根因分析与时间轴回溯技能
 └── test/
-    └── run_tests.mjs                  # 覆盖 17 大测试套件的回归与安全对抗测试集
+    └── run_tests.mjs                  # 覆盖 23 大测试套件的回归与安全对抗测试集
 ```
 
 </details>
@@ -140,34 +141,35 @@ xmind/
 
 | 转&#8288;换&#8288;方&#8288;向 | 支&#8288;持&#8288;格&#8288;式 | 层级解析与元数据映射机制 |
 | :--- | :--- | :--- |
-| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **Markdown** (`.md`) | 自动剥离 YAML Frontmatter；精准解析 `#`–`######` 多级标题、嵌套无序/有序列表以及多 `#` 顶层章节文档。 |
-| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **Word&nbsp;文&#8288;档** (`.docx`) | 纯 Node 解析 OOXML 结构，按 `Heading 1–6` 标题样式与大纲级别生成层级树，并将正文段落归入对应主题。 |
-| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **Excel&nbsp;表&#8288;格** (`.xlsx`) | 支持多工作表（每个 Sheet 自动映射为独立 Xmind 画布），按从左至右的列层级自动聚类合并公共前缀分支。 |
-| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **CSV&nbsp;/&nbsp;TSV** (`.csv`, `.tsv`) | 支持带引号转义字段的标准表格解析，按多列层级关系自动构建树状主题。 |
-| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **HTML&nbsp;/&nbsp;TXT** (`.html`, `.txt`) | 解析网页 `<h1>`–`<h6>` 与嵌套 `<ul>`/`<ol>` 列表，或按 Tab / 空格缩进解析纯文本大纲。 |
-| **导&#8288;出&nbsp;←&nbsp;`.xmind`** | **QA&nbsp;测&#8288;试&#8288;用&#8288;例&nbsp;Excel** (`.xlsx`) | `testcase_xlsx` 智能提取 `TC-001` 编号、功能模块、测试场景、用例标题、`P0–P3` 优先级（自动识别图标/标签）、前置条件、操作步骤与预期结果，直接适配**禅道 / Jira / TestRail / PingCode**。 |
-| **导&#8288;出&nbsp;←&nbsp;`.xmind`** | **多&#8288;级&#8288;层&#8288;级&nbsp;Excel** (`.xlsx`) | `xlsx` 纯 Node 生成带深色表头与优先级高亮样式的多工作表 OOXML 表格（`1 级主题..N 级主题`、标记、标签、链接、备注）。 |
-| **导&#8288;出&nbsp;←&nbsp;`.xmind`** | **PNG&nbsp;/&nbsp;SVG&nbsp;/&nbsp;MD&nbsp;/&nbsp;Mermaid&nbsp;/&nbsp;JSON** | 侧边栏顶栏支持一键导出 **2× 视网膜高清 `PNG`** 与矢量 **`SVG`**；`export_xmind` 支持导出 Markdown、Mermaid `mindmap` 与 JSON。 |
-| **视&#8288;觉&nbsp;←&nbsp;`.xmind`** | **多&#8288;模&#8288;态&#8288;内&#8288;嵌&#8288;图&#8288;片** (`resources/*`) | `extract_xmind_images` 无损提取导图内嵌 PNG/JPEG/WebP/GIF 图片并绑定 `topic_path` 节点路径，直通大模型多模态视觉。 |
+| **双&#8288;向&#8288;互&#8288;转** | **Obsidian&nbsp;白&#8288;板** (`.canvas`) | 完整支持 JSON Canvas 1.0 规范：导出自动计算无重叠树坐标，`外框` ↔ `group` 分组框、`关联线` ↔ DAG 跨分支有向边双向无损映射。 |
+| **双&#8288;向&#8288;互&#8288;转** | **OPML&nbsp;2.0&nbsp;/&nbsp;FreeMind** (`.opml`, `.mm`) | 打通**幕布（自动解码 `_mubu_text` 备注）、WorkFlowy、Logseq、MindNode、MarginNote、Freeplane**，完整保留备注、优先级/完成图标、超链接、折叠态与箭头连线。 |
+| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **Markdown** (`.md`) | 自动剥离 YAML Frontmatter；精准解析多级标题与列表，并**自动将本地相对路径图片 `![alt](./assets/a.png)` 安全打包进 `.xmind` 节点**。 |
+| **导&#8288;入&nbsp;→&nbsp;`.xmind`** | **Word&nbsp;文&#8288;档** (`.docx`) | 纯 Node 解析 OOXML 结构，按 `Heading 1–6` 标题样式与大纲级别生成层级树。 |
+| **双&#8288;向&#8288;闭&#8288;环** | **六&#8288;大&nbsp;QA&nbsp;测&#8288;试&#8288;平&#8288;台** (`.xlsx`/`.csv`/`.xml`) | 精准导出 **`testcase_xlsx`（通用 Jira/PingCode）**、**`metersphere_xlsx`**、**`tapd_xlsx`**、**`zentao_csv`（UTF-8 BOM + `1~4` 数字优先级）** 与 **`testlink_xml`**；同时支持**从平台导出 Excel/CSV 逆向无损还原回带 `/A/B/C` 模块树与 `P0–P3` 图标的 `.xmind`**！ |
+| **双&#8288;向&#8288;互&#8288;转** | **层&#8288;级&nbsp;Excel&nbsp;/&nbsp;CSV&nbsp;/&nbsp;TSV&nbsp;/&nbsp;HTML&nbsp;/&nbsp;TXT** | 多工作表 OOXML 层级表（含标记/标签/链接/备注双向还原）、标准转义 CSV/TSV 与网页/缩进纯文本大纲。 |
+| **导&#8288;出&nbsp;←&nbsp;`.xmind`** | **待&#8288;办&nbsp;`tasks_md`&nbsp;/&nbsp;PNG&nbsp;/&nbsp;SVG&nbsp;/&nbsp;MD&nbsp;/&nbsp;Mermaid** | `tasks_md` 一键提取带面包屑路径、代码行号与依赖关系的 Markdown 行动清单；侧边栏支持一键导出 **2× 高清 `PNG`** 与矢量 **`SVG`**。 |
+| **全&#8288;双&#8288;工&nbsp;↔&nbsp;`.xmind`** | **多&#8288;模&#8288;态&#8288;内&#8288;嵌&#8288;图&#8288;片** (`resources/*`) | **`image_path` / `attach_image` 魔数校验安全写图入包** + **`extract_xmind_images` 免 OCR 直通大模型多模态视觉**。 |
 
 ---
 
 <a id="mcp-tools"></a>
 
-## 🛠️ MCP 工具全集（`xmind_mcp` 共 10 项）
+## 🛠️ MCP 工具全集（`xmind_mcp` 共 12 项）
 
 | 工&#8288;具&#8288;名&#8288;称 | 核&#8288;心&#8288;用&#8288;途 | 功能细节 |
 | :--- | :--- | :--- |
 | `open_xmind_viewer` | 侧&#8288;边&#8288;栏&#8288;打&#8288;开&#8288;导&#8288;图 | 将指定 `.xmind` 注册为当前对话的激活导图，并立即唤醒右侧边栏（及全局全屏）查看器。 |
-| `create_mind_map` | 创&#8288;建&#8288;全&#8288;新&#8288;导&#8288;图 | 生成单画布或多画布 `.xmind` 文件（同时写入新版 JSON 与 Xmind 8 XML），支持图标标记、`code_file`+`code_line` 源码行号链接、关联线、外框与概要。 |
-| `read_xmind_file` | 解&#8288;析&#8288;读&#8288;取&#8288;导&#8288;图 | 解析新版或旧版 `.xmind` 全部画布、节点 ID、图标标记、超链接、图片引用、关联线、外框与概要，支持 `max_depth` 分层按需读取超大导图。 |
-| `extract_xmind_images` | 多&#8288;模&#8288;态&#8288;内&#8288;嵌&#8288;读&#8288;图 | 提取 `.xmind` 包内 `resources/*` 内嵌配图/截图，建立图片与所属节点路径映射，可选落盘并直接返回原生 MCP 多模态 `image` 视觉块。 |
-| `update_mind_map` | 局&#8288;部&#8288;编&#8288;辑&#8288;与&#8288;迁&#8288;移 | 按 ID 或路径执行 `add_child`、`add_sibling`、`rename`、`set_notes`、`set_labels`、`set_markers`、`set_href`、`move`（带防环校验的子树跨分支迁移）、`reorder`（同级排序）、`add_relationship`/`remove_relationship`、`add_boundary`/`clear_boundaries`、`add_summary`/`clear_summaries`、`delete`。 |
-| `analyze_mind_map` | 双&#8288;语&#8288;结&#8288;构&#8288;诊&#8288;断 | 统计深度分布、分支失衡率、过载节点及标记/图片/代码链接/关联线数量，生成中英双语（`zh` / `en` / `auto`）结构优化建议。 |
-| `convert_to_xmind` | 7&nbsp;格&#8288;式&#8288;一&#8288;键&#8288;导&#8288;入 | 将 `.md`、`.txt`、`.html`、`.docx`、`.xlsx`、`.csv`、`.tsv` 文档直接转换为 `.xmind` 并同步至侧边栏。 |
-| `export_xmind` | 5&nbsp;格&#8288;式&#8288;逆&#8288;向&#8288;导&#8288;出 | 将 `.xmind` 导出为 `markdown`、`mermaid`（`mindmap`）、`json`、`xlsx`（多级层级表）或 `testcase_xlsx`（标准 QA 测试用例表）。 |
+| `create_mind_map` | 创&#8288;建&#8288;全&#8288;新&#8288;导&#8288;图 | 生成单画布或多画布 `.xmind` 文件，支持 `image_path` 本地配图内嵌、`structure_class` 专业布局、`theme` 主题预设、`callouts` 气泡标注、图标、源码行号链接、关联线、外框与概要。 |
+| `read_xmind_file` | 分&#8288;层&#8288;与&#8288;子&#8288;树&#8288;读&#8288;取 | 解析新版或旧版 `.xmind` 全部元数据，支持 `max_depth` 骨架截断与 `subtree_id` / `subtree_path` 局部子树窗口读取，轻松应对千节点大导图。 |
+| `extract_xmind_images` | 多&#8288;模&#8288;态&#8288;内&#8288;嵌&#8288;读&#8288;图 | 提取 `.xmind` 包内 `resources/*` 内嵌配图/截图，建立图片与所属节点路径映射，并返回原生 MCP 多模态 `image` 视觉块。 |
+| `update_mind_map` | 增&#8288;量&#8288;与&#8288;批&#8288;量&#8288;引&#8288;擎 | 支持节点增删改、`move`、`reorder`、`attach_image`/`remove_image`、`set_structure`、`set_theme`、`add_callout`、`add_detached`、关联线/外框/概要、`search_and_replace` 正则替换、`batch_update` 批量打标及多画布 CRUD。 |
+| `diff_mind_maps` | 三&#8288;级&#8288;结&#8288;构&#8288;化&nbsp;Diff | 对比两个版本 `.xmind` 或工作区文件与 `git_ref`（如 `"HEAD"`），精准识别新增、删除、改名、跨分支迁移与元数据变更，可选生成 `[+新增]/[~修改]/[-已删]/[⇄迁移]` 可视化评审导图。 |
+| `search_mind_map` | 跨&#8288;文&#8288;件&#8288;检&#8288;索&#8288;与&#8288;待&#8288;办 | 在单文件或整个目录的多张 `.xmind` 中按关键词/安全正则、图标、标签、`todo_only` 未完成待办、源码链接或内嵌图片快速聚合检索。 |
+| `analyze_mind_map` | 双&#8288;语&#8288;结&#8288;构&#8288;诊&#8288;断 | 统计深度分布、分支失衡率、过载节点及标记/图片/标注/代码链接/关联线数量，生成中英双语结构优化建议。 |
+| `convert_to_xmind` | 10&nbsp;格&#8288;式&#8288;智&#8288;能&#8288;导&#8288;入 | 将 `.md`（含本地配图）、`.txt`、`.html`、`.docx`、`.xlsx`/`.csv`/`.tsv`（智能逆向还原 QA 用例树与层级元数据）、`.opml`（含幕布备注）、`.mm`、`.canvas` 转为 `.xmind`。 |
+| `export_xmind` | 13&nbsp;格&#8288;式&#8288;逆&#8288;向&#8288;导&#8288;出 | 导出为 `markdown`、`mermaid`、`json`、`opml`、`mm`、`canvas`、`tasks_md`、`xlsx`、`testcase_xlsx`、`metersphere_xlsx`、`tapd_xlsx`、`zentao_csv` 或 `testlink_xml`。 |
 | `list_xmind_files` | 工&#8288;作&#8288;区&#8288;导&#8288;图&#8288;检&#8288;索 | 防符号链接死循环、深度可控的 `.xmind` 目录扫描器，支持按文件名关键字快速过滤。 |
-| `translate_xmind_titles` | 多&#8288;语&#8288;言&#8288;并&#8288;发&#8288;翻&#8288;译 | 6 协程并发翻译整张 `.xmind` 所有画布节点标题至目标语言（如 `zh-CN`、`en`、`ja`），无损保留全部结构与样式元数据。 |
+| `translate_xmind_titles` | 多&#8288;语&#8288;言&#8288;并&#8288;发&#8288;翻&#8288;译 | 6 协程并发翻译整张 `.xmind` 所有画布节点标题至目标语言，无损保留全部图片、布局、主题与元数据。 |
 
 <details>
 <summary><b>🧪 进阶示例：<code>update_mind_map</code> 子树跨分支迁移、源码行号绑定、优先级标记与虚线关联</b></summary>
@@ -187,14 +189,15 @@ xmind/
 
 <a id="domain-skills"></a>
 
-## 🧠 四大内置专业领域技能包
+## 🧠 五大内置专业领域技能包
 
 | 技能包名称 | 适用场景与内置专业方法论 |
 | :--- | :--- |
-| **`xmind`** | 核心 10 工具编排规范、大导图分层读取与 `update_mind_map` 增量修改准则、多模态内嵌读图及 `sidecar://` 侧边栏联动。 |
-| **`xmind-codebase-architect`** | **代码库逆向架构与改造影响面分析**：基于真实仓库构建「系统拓扑 / 核心调用链 / 耦合风险面」多画布导图，自动挂载 `</>`（`vscode://file/...`）源码行号跳转徽章、`P1–P4` 风险标记与跨模块虚线关联箭头。 |
-| **`xmind-qa-testcases`** | **PRD / 接口 6 维 MECE 测试用例设计**：覆盖正向主流程、等价类边界值、状态机幂等并发、鉴权越权隔离、异常容错降级与兼容性审计，规范标记 `P0–P3` 并一键导出禅道 / Jira / TestRail / PingCode 标准 `.xlsx`。 |
-| **`xmind-paper-synthesis`** | **学术论文精读与多文献流派综述**：支持调用 `extract_xmind_images` 多模态直读用户导图中的论文架构图与实验截图，按技术流派演进（配合 `概要` 与 `关联线`）生成高质量文献矩阵导图。 |
+| **`xmind`** | 核心 12 工具编排规范、大导图子树读取与批量重构准则、多模态图片读写闭环及 `sidecar://` 侧边栏联动。 |
+| **`xmind-codebase-architect`** | **代码库逆向架构与改造影响面分析**：基于真实仓库构建「系统拓扑（组织图）/ 核心调用链（逻辑图）/ 耦合风险面」多画布导图，挂载 `</>` 源码行号直跳与架构配图，并支持对比 `git HEAD` 审计架构漂移。 |
+| **`xmind-qa-testcases`** | **PRD 6 维 MECE 测试用例与六大平台双向套件**：支持 `diff_mind_maps` 对比需求变更、一键导出禅道 CSV / MeterSphere / TAPD / TestLink / 通用 `.xlsx`，以及从测试平台表格逆向导回 `.xmind`。 |
+| **`xmind-paper-synthesis`** | **学术论文精读与多文献流派综述**：支持将提取的论文图表通过 `image_path` 嵌入节点、调用 `extract_xmind_images` 多模态读图，并与 Obsidian `.canvas` / MarginNote `.opml` 无缝互转。 |
+| **`xmind-incident-rca`** | **线上故障复盘与 5-Whys 鱼骨根因分析**：构建「鱼骨根因图（`fishbone`）+ 故障止血时间轴（`timeline`）+ 防复发改进项（`tasks_md`）」三画布复盘导图，支持 `</>` 故障行直跳与爆炸半径气泡标注。 |
 
 ---
 
@@ -204,9 +207,12 @@ xmind/
 
 | 快&#8288;捷&#8288;键&nbsp;/&nbsp;手&#8288;势 | 功能说明 |
 | :--- | :--- |
+| <kbd>F6</kbd>&nbsp;/&nbsp;`🎯 聚焦` | **子树下钻聚焦（Drill-down）**：将画布聚焦到当前子树并显示顶部可回退面包屑导航条（<kbd>Esc</kbd> 退出聚焦） |
+| <kbd>M</kbd>&nbsp;/&nbsp;<kbd>?</kbd> | 一键开关右下角**可拖拽鸟瞰小地图**（<kbd>M</kbd>）或**中英双语快捷键速查面板**（<kbd>?</kbd>） |
+| `导图·逻辑·组织·鱼骨·时间轴·大纲`&nbsp;&amp;&nbsp;`🎨` | 顶栏一键切换 **6 大可视化图型** 与 **5 套高审美主题配色**（经典 / 商务 / 暗黑 / 莫兰迪 / 彩虹） |
 | `拖拽节点 → 目标父节点` | 画布上直接按住节点拖拽至新父节点完成**子树跨分支迁移**（内置翠绿落点光环提示与父子循环拦截） |
 | <kbd>Alt</kbd> + <kbd>↑</kbd>&nbsp;/&nbsp;<kbd>↓</kbd> | 将当前选中节点在同级兄弟分支中上移或下移（属性栏顶部亦提供 `↑` / `↓` 按钮） |
-| 点击 `</>`&nbsp;/&nbsp;`↗` 徽&#8288;章 | 点击 `</>` 徽章**直接跳转至 IDE 对应源码文件与行号**（`vscode://file/...`），或打开网页与导图内跨画布链接 |
+| 点击 `</>`&nbsp;/&nbsp;`↗`&nbsp;/&nbsp;内&#8288;联&#8288;图&#8288;片 | 点击 `</>` 直跳 IDE 源码文件与行号（`vscode://file/...`），点击节点内联缩略图弹出高清大图灯箱 |
 | <kbd>双击</kbd>&nbsp;/&nbsp;<kbd>F2</kbd> | 在画布节点上直接开启原位编辑框修改标题，<kbd>Enter</kbd> 确认生效、<kbd>Esc</kbd> 取消还原 |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | 按空间左右侧与层级父子逻辑，在父节点、子节点与同级分支间丝滑键盘导航 |
 | <kbd>Tab</kbd>&nbsp;/&nbsp;<kbd>Enter</kbd> | 新增子主题（<kbd>Tab</kbd>）或同级主题（<kbd>Enter</kbd>）并立即进入原位标题输入状态 |
@@ -222,9 +228,9 @@ xmind/
 
 ## 🛡️ 安全加固与持续集成验证
 
-核心编解码器、Excel 导出引擎与侧边栏前端通过 **17 大回归与安全对抗测试套件**，并在 GitHub Actions 的 **Ubuntu、macOS、Windows** 三大系统矩阵上持续验证：
+核心编解码器、多模态图片管线、结构化 Diff 引擎与侧边栏前端通过 **23 大回归与安全对抗测试套件**，并在 GitHub Actions 的 **Ubuntu、macOS、Windows** 三大系统矩阵上持续验证：
 
-- **归档完整性与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、路径穿越拦截（覆盖 ZIP 条目与 `xap:resources/*` 图片引用）、压缩炸弹条目数与解压体积上限保护（`2,500` 条目 / `80 MB`）、原型链污染防护以及显式栈深度上限保护。
+- **归档完整性、魔数图片校验与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、PNG/JPEG/GIF/WebP 二进制文件头魔数强校验（拦截伪装敏感文件与裸 SVG 脚本写入 `resources/*`）、路径穿越拦截、压缩炸弹上限保护、正则 ReDoS 防护以及原型链污染防护。
 - **XSS 与超链接白名单过滤**：严格执行 `sanitizeHref` 协议白名单（允许 `http:`、`https:`、`mailto:`、导图内跨画布 `xmind:#topicId` 以及防目录穿越的 `vscode://file/<abs_path>:<line>` 源码跳转链接），彻底阻断 `javascript:`、`data:` 与裸 `file:` 注入。
 - **跨平台原子落盘与并发队列**：采用兼容 Windows 文件锁的临时文件原子替换写入机制（`atomicWriteFileSync`）与 STDIO 串行变更队列，杜绝并发工具调用导致 `.xmind` 损坏或丢更新。
 

@@ -99,7 +99,7 @@ Boolean requesting whether a visible border and background is provided by the ho
 - omitted: host decides border`),availableDisplayModes:B(Gt).optional().describe("Display modes the view supports.\n\nTakes precedence over the deprecated `appCapabilities.availableDisplayModes`.\nTo ignore unknown modes as the specification requires, read it with the SDK's\n`getViewDisplayModes()`: `McpUiResourceMetaSchema` rejects the whole object for one."),preferredDisplayMode:Gt.optional().describe("Display mode in which the view prefers to be first shown.\n\nA hint: the host may ignore it. The view reads the mode it is displayed in from `hostContext.displayMode`. Must be listed in `availableDisplayModes`, if that is set.")}),Nv=u({method:p("ui/request-display-mode"),params:u({mode:Gt.describe("The display mode being requested.")})}),_y=u({mode:Gt.describe("The display mode that was actually set. May differ from requested if not supported.")}).passthrough(),by=z([p("model"),p("app")]).describe("Tool visibility scope - who can access the tool."),yy=u({type:a().describe('Kind of entrypoint. The specification defines `"global"`\nand `"thread"`. Hosts ignore the types that they do not support.')}).passthrough(),Av=u({type:p("global")}),Mv=u({type:p("thread")}),Lv=u({resourceUri:a().optional(),visibility:B(by).optional().describe(`Who can access this tool. Default: ["model", "app"]
 - "model": Tool visible to and callable by the agent
 - "app": Tool callable by the app from this server only`),entrypoints:B(yy).optional().describe("Ways for the user to open this tool's view from the host's own UI.\nOnly has an effect on a tool that declares a UI resource.\nTo ignore malformed entries as the specification requires, read it with the\nSDK's `getToolEntrypoints()`: `McpUiToolMetaSchema` rejects the whole object for one."),csp:Is().optional(),permissions:Is().optional()}),qv=u({mimeTypes:B(a()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')}),jv=u({method:p("ui/download-file"),params:u({contents:B(z([Ln,qn])).describe("Resource contents to download \u2014 embedded (inline data) or linked (host fetches). Uses standard MCP resource types.")})}),Dv=u({method:p("ui/message"),params:u({role:p("user").describe('Message role, currently only "user" is supported.'),content:B(Ye).describe("Message content blocks (text, image, etc.).")})}),Zv=u({method:p("ui/notifications/sandbox-resource-ready"),params:u({html:a().describe("HTML content to load into the inner iframe."),sandbox:a().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:Ju.optional().describe("CSP configuration from resource metadata."),permissions:Ku.optional().describe("Sandbox permissions from resource metadata.")})}),zy=u({method:p("ui/notifications/tool-result"),params:Jt.describe("Standard MCP tool execution result.")}),Xf=u({toolInfo:u({id:je.optional().describe("JSON-RPC id of the tools/call request."),tool:Bt.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:ny.optional().describe("Current color theme preference."),styles:my.optional().describe("Style configuration for theming the app."),displayMode:Gt.optional().describe("How the UI is currently displayed."),availableDisplayModes:B(Gt).optional().describe("Display modes the host supports."),containerDimensions:z([u({height:b().describe("Fixed container height in pixels.")}),u({maxHeight:z([b(),Cs()]).optional().describe("Maximum container height in pixels.")})]).and(z([u({width:b().describe("Fixed container width in pixels.")}),u({maxWidth:z([b(),Cs()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
-container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:a().optional().describe("User's language and region preference in BCP 47 format."),timeZone:a().optional().describe("User's timezone in IANA format."),userAgent:a().optional().describe("Host application identifier."),platform:z([p("web"),p("desktop"),p("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:u({touch:R().optional().describe("Whether the device supports touch input."),hover:R().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:u({top:b().describe("Top safe area inset in pixels."),right:b().describe("Right safe area inset in pixels."),bottom:b().describe("Bottom safe area inset in pixels."),left:b().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels."),viewState:k(a(),v().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")).optional().nullable().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")}).passthrough(),Ry=u({method:p("ui/notifications/host-context-changed"),params:Xf.describe("Partial context update containing only changed fields.")}),Uv=u({method:p("ui/update-model-context"),params:u({content:B(Ye).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:k(a(),v().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),Vv=u({method:p("ui/initialize"),params:u({appInfo:We.describe("App identification (name and version)."),appCapabilities:Sy.describe("Features and capabilities this app provides."),protocolVersion:a().describe("Protocol version this app supports.")})}),wy=u({protocolVersion:a().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:We.describe("Host application identification and version."),hostCapabilities:gy.describe("Features and capabilities provided by the host."),hostContext:Xf.describe("Rich context about the host environment.")}).passthrough(),vy={target:"draft-2020-12"};Za=class Za extends Zu{constructor(n,o={},r={autoResize:!0}){super(r);x(this,"_appInfo");x(this,"_appCapabilities");x(this,"options");x(this,"_hostCapabilities");x(this,"_hostInfo");x(this,"_hostContext");x(this,"_viewStateSaves",0);x(this,"_lastStoredViewStateSave",0);x(this,"_registeredTools",{});x(this,"_webMcpMirrors",new Map);x(this,"_webMcpCallCount",0);x(this,"_webMcpWatched");x(this,"_initializedSent",!1);x(this,"_registeredEvents",new Set);x(this,"_events",new Qu);x(this,"_methods",new Hu);x(this,"setRequestHandler",(...n)=>{let[o,...r]=Bf("request",n)??n;this._methods.claim(o,"setRequestHandler"),super.setRequestHandler.call(this,o,...r)});x(this,"setNotificationHandler",(...n)=>{let[o,...r]=Bf("notification",n)??n;this._methods.claim(o,"setNotificationHandler"),super.setNotificationHandler.call(this,o,...r)});x(this,"removeRequestHandler",n=>{this._methods.release(n),super.removeRequestHandler(n)});x(this,"removeNotificationHandler",n=>{this._methods.release(n),super.removeNotificationHandler(n)});x(this,"replaceRequestHandler",(n,...o)=>{this._methods.replace(n),super.setRequestHandler.call(this,n,...o)});x(this,"eventSchemas",{toolinput:cy,toolinputpartial:uy,toolresult:zy,toolcancelled:ly,hostcontextchanged:Ry});x(this,"_everHadListener",new Set);x(this,"_toolHandlersInitialized",!1);x(this,"_onteardown");x(this,"_oncalltool");x(this,"_onlisttools");x(this,"sendOpenLink",this.openLink);this._appInfo=n,this._appCapabilities=o,this.options=r,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!r.allowUnsafeEval&&pe({jitless:!0}),this.replaceRequestHandler("ping",s=>(console.log("Received ping:",s.params),{})),this.setEventHandler("hostcontextchanged",void 0)}_assertInitialized(n){if(this._initializedSent)return;let o=`[ext-apps] App.${n}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(o);console.warn(`${o}. This will throw in a future release.`)}_assertHandlerTiming(n){if(!Za.ONE_SHOT_EVENTS.has(n)||this._everHadListener.has(n)||(this._everHadListener.add(n),!this._initializedSent))return;let o=`[ext-apps] "${String(n)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(o);console.warn(o)}setEventHandler(n,o){o&&this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.setHandler(n,o)}addEventListener(n,o){this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.addEventListener(n,o)}removeEventListener(n,o){this._events.removeEventListener(n,o)}_ensureEventSlot(n){if(this._registeredEvents.has(n))return;let o=this.eventSchemas[n];if(!o)throw Error(`Unknown event: ${String(n)}`);this.setNotificationHandler(o.shape.method.value,{params:o.shape.params},r=>{let s=r;n==="hostcontextchanged"&&(this._hostContext={...this._hostContext,...s}),this._events.dispatch(n,s)}),this._registeredEvents.add(n)}getEventHandler(n){return this._events.getHandler(n)}warnIfRequestHandlerReplaced(n,o,r){o&&r&&console.warn(`[MCP Apps] ${n} handler replaced. Previous handler will no longer be called.`)}buildContext(n){return n}registerAppCapabilities(n){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=$y(this._appCapabilities,n)}registerTool(n,o,r){if(this._registeredTools[n])throw Error(`Tool ${n} is already registered`);let s=this,i=()=>{s._initializedSent&&s._appCapabilities.tools?.listChanged&&s.sendToolListChanged(),s.syncWebMcpMirror(n)},c=o.inputSchema!==void 0,l={title:o.title,description:o.description,inputSchema:o.inputSchema,outputSchema:o.outputSchema,annotations:o.annotations,_meta:o._meta,enabled:!0,enable(){this.enabled=!0,i()},disable(){this.enabled=!1,i()},update(m){Object.assign(this,m),i()},remove(){s._registeredTools[n]===l&&(delete s._registeredTools[n],i())},handler:async(m,d)=>{if(!l.enabled)throw Error(`Tool ${n} is disabled`);let h;if(c){let S=l.inputSchema,f=S?await Kf(S,m??{},`Invalid input for tool ${n}: `):m??{};h=await r(f,d)}else h=await r(d);return l.outputSchema&&!h.isError&&(h.structuredContent=await Kf(l.outputSchema,h.structuredContent,`Invalid output for tool ${n}: `)),h}};return this._registeredTools[n]=l,!this._appCapabilities.tools&&!this.transport&&this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized(),i(),l}ensureToolHandlersInitialized(){this._toolHandlersInitialized||(this._toolHandlersInitialized=!0,this.oncalltool=async(n,o)=>{let r=this._registeredTools[n.name];if(r)return r.handler(n.arguments,o);let s=await this.callWebMcpBridgedTool(n,o.mcpReq.signal);if(s)return s;throw Error(`Tool ${n.name} not found`)},this.onlisttools=async(n,o)=>{let r=await Promise.all(Object.entries(this._registeredTools).filter(([s,i])=>i.enabled).map(async([s,i])=>{let c={name:s,title:i.title,description:i.description,inputSchema:i.inputSchema?await Fu(i.inputSchema,"input"):{type:"object",properties:{}}};return i.outputSchema&&(c.outputSchema=await Fu(i.outputSchema,"output")),i.annotations&&(c.annotations=i.annotations),i._meta&&(c._meta=i._meta),c}));return r.push(...await this.listWebMcpBridgedTools()),{tools:r}})}async listWebMcpBridgedTools(){if(this.options?.webMcpBridge===!1)return[];let n=ja();if(!n)return[];try{return(await Uu(n)).flatMap(o=>{let r=Vu(o);return r&&!this._registeredTools[r.name]?[r]:[]})}catch{return[]}}async callWebMcpBridgedTool(n,o){if(this.options?.webMcpBridge===!1||this._registeredTools[n.name])return;let r=ja();if(!r)return;let s,i;try{if(s=await Uu(r),i=s.find(c=>{try{return c.name===n.name}catch{return!1}}),!i||!Vu(i))return}catch{return}try{let c=Gb(await r.executeTool(i,ey(s,n.arguments??{}),{signal:o}));return{content:[],structuredContent:Yf(c)?c:{result:c}}}catch(c){return{content:[{type:"text",text:ty(c)}],isError:!0}}}syncWebMcpMirror(n){if(this._webMcpMirrors.get(n)?.abort(),this._webMcpMirrors.delete(n),this.options?.webMcpBridge===!1)return;let o=this._registeredTools[n];if(!o?.enabled)return;let r=Kb();if(!r)return;let s=new AbortController;this._webMcpMirrors.set(n,s),this.mirrorToWebMcp(n,o,r,s.signal)}async mirrorToWebMcp(n,o,r,s){try{let i=o.inputSchema?await Fu(o.inputSchema,"input"):void 0;if(s.aborted)return;await r.registerTool({name:n,title:o.title,description:o.description||o.title||n,inputSchema:i,annotations:o.annotations?.readOnlyHint===void 0?void 0:{readOnlyHint:o.annotations.readOnlyHint},execute:async(c,l)=>{let m=await o.handler(c,this.buildWebMcpContext(l.signal));if(m.isError)throw Error(Wb(m));return m.structuredContent??{content:m.content}}},{signal:s})}catch(i){s.aborted||console.warn(`[MCP Apps] Tool "${n}" could not be mirrored into document.modelContext:`,i)}}buildWebMcpContext(n){return{mcpReq:{id:`webmcp-${++this._webMcpCallCount}`,method:"tools/call",signal:n,requestState:()=>{},send:(...o)=>this.request(...o),notify:o=>this.notification(o)}}}watchWebMcpToolChanges(){if(this.options?.webMcpBridge===!1)return;let n=ja();if(!n||n===this._webMcpWatched?.consumer)return;let o=()=>{this.transport&&this._initializedSent&&this._appCapabilities.tools?.listChanged&&this.sendToolListChanged()};this.unwatchWebMcpToolChanges();try{n.addEventListener("toolchange",o),this._webMcpWatched={consumer:n,listener:o}}catch{this._webMcpWatched=void 0}}unwatchWebMcpToolChanges(){try{this._webMcpWatched?.consumer.removeEventListener("toolchange",this._webMcpWatched.listener)}catch{}this._webMcpWatched=void 0}_onclose(){this.unwatchWebMcpToolChanges();for(let n of this._webMcpMirrors.values())n.abort();this._webMcpMirrors.clear(),super._onclose()}async sendToolListChanged(n={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:n})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(n){this.setEventHandler("toolinput",n)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(n){this.setEventHandler("toolinputpartial",n)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(n){this.setEventHandler("toolresult",n)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(n){this.setEventHandler("toolcancelled",n)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(n){this.setEventHandler("hostcontextchanged",n)}get onteardown(){return this._onteardown}set onteardown(n){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,n),this._onteardown=n,this.replaceRequestHandler("ui/resource-teardown",{params:hy.shape.params,result:fy},(o,r)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(o,r)})}get oncalltool(){return this._oncalltool}set oncalltool(n){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,n),this._oncalltool=n,this.replaceRequestHandler("tools/call",(o,r)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(o.params,r)})}get onlisttools(){return this._onlisttools}set onlisttools(n){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,n),this._onlisttools=n,this.replaceRequestHandler("tools/list",(o,r)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(o.params,r)})}assertCapabilityForMethod(n){switch(n){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${n})`);break}}assertRequestHandlerCapability(n){switch(n){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${n})`);return;default:return}}assertNotificationCapability(n){}async callServerTool(n,o){if(this._assertInitialized("callServerTool"),typeof n=="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${n}"). Did you mean: callServerTool({ name: "${n}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:n},{onprogress:()=>{},resetTimeoutOnProgress:!0,...o})}async readServerResource(n,o){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:n},o)}async listServerResources(n,o){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:n},o)}async createSamplingMessage(n,o){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:n},o)}sendMessage(n,o){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:n},ay,o)}sendLog(n){return this.notification({method:"notifications/message",params:n})}updateModelContext(n,o){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:n},Ht,o)}async setViewState(n,o){if(this._assertInitialized("setViewState"),!this._hostCapabilities?.viewState)throw Error("Host does not support saving view state (required for ui/set-view-state)");if(this._hostCapabilities.viewState.readOnly)throw Error("View state is read-only");let r=++this._viewStateSaves,s=JSON.parse(JSON.stringify(n)),i=await this.request({method:"ui/set-view-state",params:{state:s}},dy,o);return r<this._lastStoredViewStateSave||(this._lastStoredViewStateSave=r,this._hostContext={...this._hostContext,viewState:s}),i}openLink(n,o){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:n},sy,o)}downloadFile(n,o){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:n},iy,o)}requestTeardown(n={}){return this.notification({method:"ui/notifications/request-teardown",params:n})}requestDisplayMode(n,o){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:n},_y,o)}sendSizeChanged(n){return this.notification({method:"ui/notifications/size-changed",params:n})}setupSizeChangedNotifications(){let n=!1,o=0,r=0,s=()=>{n||(n=!0,requestAnimationFrame(()=>{n=!1;let c=document.documentElement,l=c.style.height;c.style.height="max-content";let m=Math.ceil(c.getBoundingClientRect().height);c.style.height=l;let d=Math.ceil(window.innerWidth);(d!==o||m!==r)&&(o=d,r=m,this.sendSizeChanged({width:d,height:m}))}))};s();let i=new ResizeObserver(s);return i.observe(document.documentElement),i.observe(document.body),()=>i.disconnect()}async connect(n=new Bu(window.parent,window.parent),o){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");if(this._initializedSent=!1,this.options?.webMcpBridge!==!1&&(this._toolHandlersInitialized||!(this.oncalltool||this.onlisttools))){let r=ja();(r?await Uu(r).catch(()=>[]):[]).some(s=>Vu(s))&&(this._appCapabilities.tools||this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized())}try{await super.connect(n);let r=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:Bb}},wy,o);if(r===void 0)throw Error(`Server sent invalid initialize result: ${r}`);this._hostCapabilities=r.hostCapabilities,this._hostInfo=r.hostInfo,this._hostContext=r.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.watchWebMcpToolChanges();for(let s of Object.keys(this._registeredTools))this.syncWebMcpMirror(s);this.options?.autoResize&&this.setupSizeChangedNotifications()}catch(r){throw this.close(),r}}};x(Za,"ONE_SHOT_EVENTS",new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]));Da=Za});var Py=ig(()=>{og();var De=new Da({name:"Xmind Viewer",version:"2.0.2"},{}),Ua=null,Va,Ty=new Promise(e=>{Va=e});function Hn(e){if(!e)return null;if(e.structuredContent&&typeof e.structuredContent=="object")return e.structuredContent;let t=Array.isArray(e.content)?e.content.find(n=>n?.type==="text"&&n.text):null;if(t)try{return JSON.parse(t.text)}catch{}return null}function rg(e){if(e){if(e.theme&&eg(e.theme),e.styles?.variables){tg(e.styles.variables);let t=e.styles.variables,n=document.documentElement.style;t["--color-background-primary"]&&n.setProperty("--background",t["--color-background-primary"]),t["--color-background-secondary"]&&n.setProperty("--sidebar",t["--color-background-secondary"]),t["--color-background-tertiary"]&&n.setProperty("--secondary",t["--color-background-tertiary"]),t["--color-text-primary"]&&n.setProperty("--foreground",t["--color-text-primary"]),t["--color-text-secondary"]&&n.setProperty("--muted-foreground",t["--color-text-secondary"]),t["--color-border-primary"]&&n.setProperty("--border",t["--color-border-primary"])}e.styles?.css?.fonts&&ng(e.styles.css.fonts)}}De.ontoolresult=e=>{Ua=Hn(e),Va()};De.onhostcontextchanged=rg;var xy=De.connect().then(()=>{rg(De.getHostContext()),setTimeout(Va,300)}).catch(()=>Va());function Rt(e,t=200){return new Response(JSON.stringify(e),{status:t,headers:{"Content-Type":"application/json"}})}window.sidecar={conversationId:"",async getWorkspaceUris(){return[]},onWorkspaceChange(){return()=>{}},ui:{setTabTitle(){},openExternal(e){try{De.openLink({url:e})}catch{window.open(e,"_blank","noopener,noreferrer")}}},async fetch(e,t={}){await xy;let n=t.body?JSON.parse(t.body):{};if(e.startsWith("/api/poll"))return Rt({unchanged:!0,revision:0});if(e==="/api/lang"){let o=await De.callServerTool({name:"app_set_lang",arguments:{lang:n.lang||"en"}});return Rt(Hn(o)||{status:"success"})}if(e==="/api/state"){if(await Ty,n.file){let r=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file}});return Rt(Hn(r)||{})}if(Ua){let r=Ua;return Ua=null,Rt(r)}let o=await De.callServerTool({name:"app_get_initial_state",arguments:{}});return Rt(Hn(o)||{})}if(e==="/api/load"){let o=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file_path}});return Rt(Hn(o)||{})}if(e==="/api/save"){let o=await De.callServerTool({name:"app_save_xmind",arguments:{file_path:n.file_path||"mindmap.xmind",sheets_json:JSON.stringify(n.sheets||[])}});return Rt(Hn(o)||{})}if(e==="/api/export-xlsx"){let o=await De.callServerTool({name:"app_export_xlsx",arguments:{file_path:n.file_path||"",sheets_json:JSON.stringify(n.sheets||[]),mode:n.mode||"hierarchy",lang:n.lang||"auto"}});return Rt(Hn(o)||{})}return Rt({error:"Not found"},404)}}});Py();})();
+container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:a().optional().describe("User's language and region preference in BCP 47 format."),timeZone:a().optional().describe("User's timezone in IANA format."),userAgent:a().optional().describe("Host application identifier."),platform:z([p("web"),p("desktop"),p("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:u({touch:R().optional().describe("Whether the device supports touch input."),hover:R().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:u({top:b().describe("Top safe area inset in pixels."),right:b().describe("Right safe area inset in pixels."),bottom:b().describe("Bottom safe area inset in pixels."),left:b().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels."),viewState:k(a(),v().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")).optional().nullable().describe("State last saved for this View instance via ui/set-view-state, or null if nothing is saved. Sent only in the ui/initialize result.")}).passthrough(),Ry=u({method:p("ui/notifications/host-context-changed"),params:Xf.describe("Partial context update containing only changed fields.")}),Uv=u({method:p("ui/update-model-context"),params:u({content:B(Ye).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:k(a(),v().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),Vv=u({method:p("ui/initialize"),params:u({appInfo:We.describe("App identification (name and version)."),appCapabilities:Sy.describe("Features and capabilities this app provides."),protocolVersion:a().describe("Protocol version this app supports.")})}),wy=u({protocolVersion:a().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:We.describe("Host application identification and version."),hostCapabilities:gy.describe("Features and capabilities provided by the host."),hostContext:Xf.describe("Rich context about the host environment.")}).passthrough(),vy={target:"draft-2020-12"};Za=class Za extends Zu{constructor(n,o={},r={autoResize:!0}){super(r);x(this,"_appInfo");x(this,"_appCapabilities");x(this,"options");x(this,"_hostCapabilities");x(this,"_hostInfo");x(this,"_hostContext");x(this,"_viewStateSaves",0);x(this,"_lastStoredViewStateSave",0);x(this,"_registeredTools",{});x(this,"_webMcpMirrors",new Map);x(this,"_webMcpCallCount",0);x(this,"_webMcpWatched");x(this,"_initializedSent",!1);x(this,"_registeredEvents",new Set);x(this,"_events",new Qu);x(this,"_methods",new Hu);x(this,"setRequestHandler",(...n)=>{let[o,...r]=Bf("request",n)??n;this._methods.claim(o,"setRequestHandler"),super.setRequestHandler.call(this,o,...r)});x(this,"setNotificationHandler",(...n)=>{let[o,...r]=Bf("notification",n)??n;this._methods.claim(o,"setNotificationHandler"),super.setNotificationHandler.call(this,o,...r)});x(this,"removeRequestHandler",n=>{this._methods.release(n),super.removeRequestHandler(n)});x(this,"removeNotificationHandler",n=>{this._methods.release(n),super.removeNotificationHandler(n)});x(this,"replaceRequestHandler",(n,...o)=>{this._methods.replace(n),super.setRequestHandler.call(this,n,...o)});x(this,"eventSchemas",{toolinput:cy,toolinputpartial:uy,toolresult:zy,toolcancelled:ly,hostcontextchanged:Ry});x(this,"_everHadListener",new Set);x(this,"_toolHandlersInitialized",!1);x(this,"_onteardown");x(this,"_oncalltool");x(this,"_onlisttools");x(this,"sendOpenLink",this.openLink);this._appInfo=n,this._appCapabilities=o,this.options=r,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!r.allowUnsafeEval&&pe({jitless:!0}),this.replaceRequestHandler("ping",s=>(console.log("Received ping:",s.params),{})),this.setEventHandler("hostcontextchanged",void 0)}_assertInitialized(n){if(this._initializedSent)return;let o=`[ext-apps] App.${n}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(o);console.warn(`${o}. This will throw in a future release.`)}_assertHandlerTiming(n){if(!Za.ONE_SHOT_EVENTS.has(n)||this._everHadListener.has(n)||(this._everHadListener.add(n),!this._initializedSent))return;let o=`[ext-apps] "${String(n)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(o);console.warn(o)}setEventHandler(n,o){o&&this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.setHandler(n,o)}addEventListener(n,o){this._assertHandlerTiming(n),this._ensureEventSlot(n),this._events.addEventListener(n,o)}removeEventListener(n,o){this._events.removeEventListener(n,o)}_ensureEventSlot(n){if(this._registeredEvents.has(n))return;let o=this.eventSchemas[n];if(!o)throw Error(`Unknown event: ${String(n)}`);this.setNotificationHandler(o.shape.method.value,{params:o.shape.params},r=>{let s=r;n==="hostcontextchanged"&&(this._hostContext={...this._hostContext,...s}),this._events.dispatch(n,s)}),this._registeredEvents.add(n)}getEventHandler(n){return this._events.getHandler(n)}warnIfRequestHandlerReplaced(n,o,r){o&&r&&console.warn(`[MCP Apps] ${n} handler replaced. Previous handler will no longer be called.`)}buildContext(n){return n}registerAppCapabilities(n){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=$y(this._appCapabilities,n)}registerTool(n,o,r){if(this._registeredTools[n])throw Error(`Tool ${n} is already registered`);let s=this,i=()=>{s._initializedSent&&s._appCapabilities.tools?.listChanged&&s.sendToolListChanged(),s.syncWebMcpMirror(n)},c=o.inputSchema!==void 0,l={title:o.title,description:o.description,inputSchema:o.inputSchema,outputSchema:o.outputSchema,annotations:o.annotations,_meta:o._meta,enabled:!0,enable(){this.enabled=!0,i()},disable(){this.enabled=!1,i()},update(m){Object.assign(this,m),i()},remove(){s._registeredTools[n]===l&&(delete s._registeredTools[n],i())},handler:async(m,d)=>{if(!l.enabled)throw Error(`Tool ${n} is disabled`);let h;if(c){let S=l.inputSchema,f=S?await Kf(S,m??{},`Invalid input for tool ${n}: `):m??{};h=await r(f,d)}else h=await r(d);return l.outputSchema&&!h.isError&&(h.structuredContent=await Kf(l.outputSchema,h.structuredContent,`Invalid output for tool ${n}: `)),h}};return this._registeredTools[n]=l,!this._appCapabilities.tools&&!this.transport&&this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized(),i(),l}ensureToolHandlersInitialized(){this._toolHandlersInitialized||(this._toolHandlersInitialized=!0,this.oncalltool=async(n,o)=>{let r=this._registeredTools[n.name];if(r)return r.handler(n.arguments,o);let s=await this.callWebMcpBridgedTool(n,o.mcpReq.signal);if(s)return s;throw Error(`Tool ${n.name} not found`)},this.onlisttools=async(n,o)=>{let r=await Promise.all(Object.entries(this._registeredTools).filter(([s,i])=>i.enabled).map(async([s,i])=>{let c={name:s,title:i.title,description:i.description,inputSchema:i.inputSchema?await Fu(i.inputSchema,"input"):{type:"object",properties:{}}};return i.outputSchema&&(c.outputSchema=await Fu(i.outputSchema,"output")),i.annotations&&(c.annotations=i.annotations),i._meta&&(c._meta=i._meta),c}));return r.push(...await this.listWebMcpBridgedTools()),{tools:r}})}async listWebMcpBridgedTools(){if(this.options?.webMcpBridge===!1)return[];let n=ja();if(!n)return[];try{return(await Uu(n)).flatMap(o=>{let r=Vu(o);return r&&!this._registeredTools[r.name]?[r]:[]})}catch{return[]}}async callWebMcpBridgedTool(n,o){if(this.options?.webMcpBridge===!1||this._registeredTools[n.name])return;let r=ja();if(!r)return;let s,i;try{if(s=await Uu(r),i=s.find(c=>{try{return c.name===n.name}catch{return!1}}),!i||!Vu(i))return}catch{return}try{let c=Gb(await r.executeTool(i,ey(s,n.arguments??{}),{signal:o}));return{content:[],structuredContent:Yf(c)?c:{result:c}}}catch(c){return{content:[{type:"text",text:ty(c)}],isError:!0}}}syncWebMcpMirror(n){if(this._webMcpMirrors.get(n)?.abort(),this._webMcpMirrors.delete(n),this.options?.webMcpBridge===!1)return;let o=this._registeredTools[n];if(!o?.enabled)return;let r=Kb();if(!r)return;let s=new AbortController;this._webMcpMirrors.set(n,s),this.mirrorToWebMcp(n,o,r,s.signal)}async mirrorToWebMcp(n,o,r,s){try{let i=o.inputSchema?await Fu(o.inputSchema,"input"):void 0;if(s.aborted)return;await r.registerTool({name:n,title:o.title,description:o.description||o.title||n,inputSchema:i,annotations:o.annotations?.readOnlyHint===void 0?void 0:{readOnlyHint:o.annotations.readOnlyHint},execute:async(c,l)=>{let m=await o.handler(c,this.buildWebMcpContext(l.signal));if(m.isError)throw Error(Wb(m));return m.structuredContent??{content:m.content}}},{signal:s})}catch(i){s.aborted||console.warn(`[MCP Apps] Tool "${n}" could not be mirrored into document.modelContext:`,i)}}buildWebMcpContext(n){return{mcpReq:{id:`webmcp-${++this._webMcpCallCount}`,method:"tools/call",signal:n,requestState:()=>{},send:(...o)=>this.request(...o),notify:o=>this.notification(o)}}}watchWebMcpToolChanges(){if(this.options?.webMcpBridge===!1)return;let n=ja();if(!n||n===this._webMcpWatched?.consumer)return;let o=()=>{this.transport&&this._initializedSent&&this._appCapabilities.tools?.listChanged&&this.sendToolListChanged()};this.unwatchWebMcpToolChanges();try{n.addEventListener("toolchange",o),this._webMcpWatched={consumer:n,listener:o}}catch{this._webMcpWatched=void 0}}unwatchWebMcpToolChanges(){try{this._webMcpWatched?.consumer.removeEventListener("toolchange",this._webMcpWatched.listener)}catch{}this._webMcpWatched=void 0}_onclose(){this.unwatchWebMcpToolChanges();for(let n of this._webMcpMirrors.values())n.abort();this._webMcpMirrors.clear(),super._onclose()}async sendToolListChanged(n={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:n})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(n){this.setEventHandler("toolinput",n)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(n){this.setEventHandler("toolinputpartial",n)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(n){this.setEventHandler("toolresult",n)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(n){this.setEventHandler("toolcancelled",n)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(n){this.setEventHandler("hostcontextchanged",n)}get onteardown(){return this._onteardown}set onteardown(n){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,n),this._onteardown=n,this.replaceRequestHandler("ui/resource-teardown",{params:hy.shape.params,result:fy},(o,r)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(o,r)})}get oncalltool(){return this._oncalltool}set oncalltool(n){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,n),this._oncalltool=n,this.replaceRequestHandler("tools/call",(o,r)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(o.params,r)})}get onlisttools(){return this._onlisttools}set onlisttools(n){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,n),this._onlisttools=n,this.replaceRequestHandler("tools/list",(o,r)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(o.params,r)})}assertCapabilityForMethod(n){switch(n){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${n})`);break}}assertRequestHandlerCapability(n){switch(n){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${n})`);return;default:return}}assertNotificationCapability(n){}async callServerTool(n,o){if(this._assertInitialized("callServerTool"),typeof n=="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${n}"). Did you mean: callServerTool({ name: "${n}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:n},{onprogress:()=>{},resetTimeoutOnProgress:!0,...o})}async readServerResource(n,o){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:n},o)}async listServerResources(n,o){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:n},o)}async createSamplingMessage(n,o){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:n},o)}sendMessage(n,o){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:n},ay,o)}sendLog(n){return this.notification({method:"notifications/message",params:n})}updateModelContext(n,o){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:n},Ht,o)}async setViewState(n,o){if(this._assertInitialized("setViewState"),!this._hostCapabilities?.viewState)throw Error("Host does not support saving view state (required for ui/set-view-state)");if(this._hostCapabilities.viewState.readOnly)throw Error("View state is read-only");let r=++this._viewStateSaves,s=JSON.parse(JSON.stringify(n)),i=await this.request({method:"ui/set-view-state",params:{state:s}},dy,o);return r<this._lastStoredViewStateSave||(this._lastStoredViewStateSave=r,this._hostContext={...this._hostContext,viewState:s}),i}openLink(n,o){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:n},sy,o)}downloadFile(n,o){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:n},iy,o)}requestTeardown(n={}){return this.notification({method:"ui/notifications/request-teardown",params:n})}requestDisplayMode(n,o){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:n},_y,o)}sendSizeChanged(n){return this.notification({method:"ui/notifications/size-changed",params:n})}setupSizeChangedNotifications(){let n=!1,o=0,r=0,s=()=>{n||(n=!0,requestAnimationFrame(()=>{n=!1;let c=document.documentElement,l=c.style.height;c.style.height="max-content";let m=Math.ceil(c.getBoundingClientRect().height);c.style.height=l;let d=Math.ceil(window.innerWidth);(d!==o||m!==r)&&(o=d,r=m,this.sendSizeChanged({width:d,height:m}))}))};s();let i=new ResizeObserver(s);return i.observe(document.documentElement),i.observe(document.body),()=>i.disconnect()}async connect(n=new Bu(window.parent,window.parent),o){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");if(this._initializedSent=!1,this.options?.webMcpBridge!==!1&&(this._toolHandlersInitialized||!(this.oncalltool||this.onlisttools))){let r=ja();(r?await Uu(r).catch(()=>[]):[]).some(s=>Vu(s))&&(this._appCapabilities.tools||this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized())}try{await super.connect(n);let r=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:Bb}},wy,o);if(r===void 0)throw Error(`Server sent invalid initialize result: ${r}`);this._hostCapabilities=r.hostCapabilities,this._hostInfo=r.hostInfo,this._hostContext=r.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.watchWebMcpToolChanges();for(let s of Object.keys(this._registeredTools))this.syncWebMcpMirror(s);this.options?.autoResize&&this.setupSizeChangedNotifications()}catch(r){throw this.close(),r}}};x(Za,"ONE_SHOT_EVENTS",new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]));Da=Za});var Py=ig(()=>{og();var De=new Da({name:"Xmind Viewer",version:"2.0.2"},{}),Ua=null,Va,Ty=new Promise(e=>{Va=e});function Hn(e){if(!e)return null;if(e.structuredContent&&typeof e.structuredContent=="object")return e.structuredContent;let t=Array.isArray(e.content)?e.content.find(n=>n?.type==="text"&&n.text):null;if(t)try{return JSON.parse(t.text)}catch{}return null}function rg(e){if(e){if(e.theme&&eg(e.theme),e.styles?.variables){tg(e.styles.variables);let t=e.styles.variables,n=document.documentElement.style;t["--color-background-primary"]&&n.setProperty("--background",t["--color-background-primary"]),t["--color-background-secondary"]&&n.setProperty("--sidebar",t["--color-background-secondary"]),t["--color-background-tertiary"]&&n.setProperty("--secondary",t["--color-background-tertiary"]),t["--color-text-primary"]&&n.setProperty("--foreground",t["--color-text-primary"]),t["--color-text-secondary"]&&n.setProperty("--muted-foreground",t["--color-text-secondary"]),t["--color-border-primary"]&&n.setProperty("--border",t["--color-border-primary"])}e.styles?.css?.fonts&&ng(e.styles.css.fonts)}}De.ontoolresult=e=>{Ua=Hn(e),Va()};De.onhostcontextchanged=rg;var xy=De.connect().then(()=>{rg(De.getHostContext()),setTimeout(Va,300)}).catch(()=>Va());function Rt(e,t=200){return new Response(JSON.stringify(e),{status:t,headers:{"Content-Type":"application/json"}})}window.sidecar={conversationId:"",async getWorkspaceUris(){return[]},onWorkspaceChange(){return()=>{}},ui:{setTabTitle(){},openExternal(e){try{De.openLink({url:e})}catch{window.open(e,"_blank","noopener,noreferrer")}}},async fetch(e,t={}){await xy;let n=t.body?JSON.parse(t.body):{};if(e.startsWith("/api/poll"))return Rt({unchanged:!0,revision:0});if(e==="/api/lang"){let o=await De.callServerTool({name:"app_set_lang",arguments:{lang:n.lang||"en"}});return Rt(Hn(o)||{status:"success"})}if(e==="/api/state"){if(await Ty,n.file){let r=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file}});return Rt(Hn(r)||{})}if(Ua){let r=Ua;return Ua=null,Rt(r)}let o=await De.callServerTool({name:"app_get_initial_state",arguments:{}});return Rt(Hn(o)||{})}if(e==="/api/load"){let o=await De.callServerTool({name:"app_load_xmind",arguments:{file_path:n.file_path}});return Rt(Hn(o)||{})}if(e==="/api/save"){let o=await De.callServerTool({name:"app_save_xmind",arguments:{file_path:n.file_path||"mindmap.xmind",sheets_json:JSON.stringify(n.sheets||[])}});return Rt(Hn(o)||{})}if(e==="/api/export-xlsx"){let o=await De.callServerTool({name:"app_export_xlsx",arguments:{file_path:n.file_path||"",sheets_json:JSON.stringify(n.sheets||[]),mode:n.mode||"hierarchy",...(n.platform?{platform:n.platform}:{}),lang:n.lang||"auto"}});return Rt(Hn(o)||{})}return Rt({error:"Not found"},404)}}});Py();})();
 /*! Bundled license information:
 
 @modelcontextprotocol/client/dist/src-CwK0oHtt.mjs:
@@ -229,6 +229,7 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   .seg-group {
     display: inline-flex;
+    flex-wrap: wrap;
     background: var(--bg-tertiary);
     padding: 2px;
     border-radius: 7px;
@@ -238,10 +239,11 @@ container holding the app. Specify either width or maxWidth, and either height o
     border: none;
     background: transparent;
     color: var(--fg-secondary);
-    padding: 3px 9px;
+    padding: 3px 7px;
     border-radius: 5px;
-    font-size: 12px;
+    font-size: 11.5px;
     cursor: pointer;
+    white-space: nowrap;
   }
   .seg-btn.active {
     background: var(--bg-primary);
@@ -249,6 +251,42 @@ container holding the app. Specify either width or maxWidth, and either height o
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(0,0,0,0.1);
   }
+
+  #focus-breadcrumb {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    background: rgba(255, 95, 56, 0.08);
+    border-bottom: 1px solid rgba(255, 95, 56, 0.35);
+    font-size: 11.5px;
+    z-index: 11;
+  }
+  .focus-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    overflow-x: auto;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .focus-crumb {
+    border: none;
+    background: transparent;
+    color: var(--fg-secondary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    cursor: pointer;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .focus-crumb:hover { background: var(--bg-tertiary); color: var(--fg-primary); }
+  .focus-crumb.current { color: var(--accent); font-weight: 700; cursor: default; }
+  .focus-sep { color: var(--fg-tertiary); font-size: 11px; }
 
   .search-box {
     display: inline-flex;
@@ -411,6 +449,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     white-space: pre-wrap;
   }
   .tag-pill { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 95, 56, 0.15); color: var(--accent); font-weight: 500; }
+  .callout-pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; font-weight: 600; }
   .collapsed-pill { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--bg-tertiary); color: var(--fg-secondary); }
 
   #inspector {
@@ -466,6 +505,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     border: 1px solid var(--border-primary);
     background: var(--bg-primary);
     padding: 4px;
+    cursor: zoom-in;
   }
   .rel-list { display: flex; flex-direction: column; gap: 4px; }
   .rel-item {
@@ -479,7 +519,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     position: absolute;
     top: calc(100% + 4px);
     right: 0;
-    min-width: 196px;
+    min-width: 220px;
     background: var(--bg-primary);
     border: 1px solid var(--border-primary);
     border-radius: 8px;
@@ -491,10 +531,150 @@ container holding the app. Specify either width or maxWidth, and either height o
   }
   .xlsx-popover.open { display: flex; }
   .xlsx-opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     border: none; background: transparent; color: var(--fg-primary);
     text-align: left; padding: 6px 9px; border-radius: 5px; font-size: 12px; cursor: pointer;
+    white-space: nowrap;
   }
-  .xlsx-opt:hover { background: var(--bg-secondary); color: var(--accent); }
+  .xlsx-opt:hover, .xlsx-opt.active { background: var(--bg-secondary); color: var(--accent); }
+  .theme-swatch {
+    display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.16); flex-shrink: 0;
+  }
+  #minimap-box {
+    display: none;
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 144px;
+    height: 94px;
+    border-radius: 8px;
+    border: 1px solid var(--border-primary);
+    background: rgba(246, 248, 250, 0.84);
+    backdrop-filter: blur(5px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.16);
+    overflow: hidden;
+    z-index: 18;
+    cursor: crosshair;
+  }
+  #minimap-box.dark-surface {
+    background: rgba(15, 23, 42, 0.86);
+    border-color: rgba(148, 163, 184, 0.3);
+  }
+  #minimap-svg { width: 144px; height: 94px; display: block; }
+  #image-lightbox, #shortcuts-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 95;
+  }
+  .lightbox-inner {
+    position: relative;
+    max-width: 92vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .lightbox-img {
+    max-width: 90vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 16px 44px rgba(0,0,0,0.45);
+  }
+  .lightbox-caption {
+    color: #f4f4f5;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  }
+  .lightbox-close {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: #18181b;
+    color: #ffffff;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .shortcuts-card {
+    width: 100%;
+    max-width: 620px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: 12px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.32);
+    overflow: hidden;
+  }
+  .shortcuts-grid {
+    padding: 12px 14px 16px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 14px;
+  }
+  @media (max-width: 520px) {
+    .shortcuts-grid { grid-template-columns: 1fr; }
+  }
+  .sc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    font-size: 11.5px;
+  }
+  .sc-kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .sc-desc { color: var(--fg-primary); text-align: right; line-height: 1.3; }
+  .depth-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-primary);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--bg-primary);
+  }
+  .depth-btn {
+    border: none;
+    border-right: 1px solid var(--border-primary);
+    background: transparent;
+    color: var(--fg-secondary);
+    padding: 2px 6px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .depth-btn:last-child { border-right: none; }
+  .depth-btn:hover { color: var(--accent); background: var(--bg-secondary); }
+  .btn-mini.active { color: var(--accent); border-color: var(--accent); background: rgba(255,95,56,0.12); font-weight: 600; }
   #drag-ghost {
     display: none;
     position: fixed;
@@ -528,9 +708,10 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   #bottombar {
     display: none;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 4px 8px;
     padding: 4px 10px;
     background: var(--bg-secondary);
     border-top: 1px solid var(--border-primary);
@@ -620,12 +801,16 @@ container holding the app. Specify either width or maxWidth, and either height o
     <div id="topbar"></div>
     <div id="filestrip"></div>
     <div id="update-banner"></div>
+    <div id="focus-breadcrumb"></div>
     <div id="workspace-area">
       <div id="canvas-viewport">
         <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
           <g id="mindmap-stage"></g>
         </svg>
         <input id="inline-editor" type="text" autocomplete="off" />
+        <div id="minimap-box">
+          <svg id="minimap-svg" width="144" height="94" viewBox="0 0 144 94"></svg>
+        </div>
       </div>
       <div id="outline-pane"></div>
       <div id="welcome-pane"></div>
@@ -634,6 +819,8 @@ container holding the app. Specify either width or maxWidth, and either height o
     <div id="bottombar"></div>
   </div>
   <div id="file-modal"></div>
+  <div id="image-lightbox"></div>
+  <div id="shortcuts-modal"></div>
   <div id="drag-ghost"></div>
   <div id="toast" class="toast"></div>
 
@@ -656,7 +843,12 @@ container holding the app. Specify either width or maxWidth, and either height o
       unsavedChanges: 'Unsaved changes',
       viewBalanced: 'Map',
       viewRight: 'Logic',
+      viewOrgDown: 'Org',
+      viewFishbone: 'Fishbone',
+      viewTimeline: 'Timeline',
       viewOutline: 'Outline',
+      themeBtnTip: 'Switch mind map color theme',
+      toastThemeChanged: (n) => `Theme switched to ${n}`,
       searchPlaceholder: 'Search topics...',
       nextMatchTip: 'Next match (Enter)',
       addChild: '+ Subtopic',
@@ -674,13 +866,38 @@ container holding the app. Specify either width or maxWidth, and either height o
       exportXlsx: 'XLSX ▾',
       exportXlsxTip: 'Export to Excel (.xlsx hierarchy or QA test cases)',
       xlsxHierarchyOpt: '📊 Hierarchy Workbook (.xlsx)',
-      xlsxTestcaseOpt: '🧪 QA Test Cases (.xlsx)',
+      xlsxTestcaseOpt: '🧪 QA Test Cases — Generic (.xlsx)',
+      xlsxMetersphereOpt: '🧪 MeterSphere Test Cases (.xlsx)',
+      xlsxTapdOpt: '🧪 Tencent TAPD Test Cases (.xlsx)',
       fieldMarkers: 'Priority & Task Markers',
-      fieldImage: 'Embedded Image',
+      fieldImage: 'Embedded Image (click to zoom)',
       fieldRelationships: 'Cross-Branch Links',
       addRelBtn: '+ Link',
       relTargetPh: 'Target topic...',
       relLabelPh: 'Relation label (optional)',
+      fieldCallouts: 'Callouts',
+      calloutPh: 'Callout bubble text...',
+      addCalloutBtn: '+ Callout',
+      fieldBoundsSums: 'Boundaries & Summaries',
+      bsLabelPh: 'Boundary / Summary title...',
+      addBoundaryBtn: '+ Boundary',
+      addSummaryBtn: '+ Summary',
+      boundaryDefaultLabel: 'Boundary',
+      summaryDefaultLabel: 'Summary',
+      rangeStartTip: 'Start child topic',
+      rangeEndTip: 'End child topic',
+      focusBtn: '🎯 Focus',
+      focusBtnTip: 'Focus / hoist selected subtree (F6)',
+      focusExitBtn: 'Exit Focus (Esc)',
+      toastFocused: (t) => `Focused on "${t}" (Esc to exit)`,
+      toastFocusRootNoDelete: 'Exit focus mode before deleting the focused root topic',
+      depthL1: 'L1',
+      depthL2: 'L2',
+      depthL3: 'L3',
+      minimapBtn: '🗺',
+      minimapTip: 'Toggle Bird\'s-Eye Minimap (M)',
+      shortcutsTip: 'Keyboard & Mouse Shortcuts (?)',
+      shortcutsTitle: 'Keyboard & Mouse Shortcuts · 快捷键指南',
       moveUpTip: 'Move up among siblings (Alt+↑)',
       moveDownTip: 'Move down among siblings (Alt+↓)',
       toastExportedPng: 'Exported 2x Retina PNG',
@@ -763,8 +980,13 @@ container holding the app. Specify either width or maxWidth, and either height o
       chooseOrNew: '选择或新建 .xmind',
       unsavedChanges: '有未保存修改',
       viewBalanced: '导图',
-      viewRight: '逻辑图',
+      viewRight: '逻辑',
+      viewOrgDown: '组织',
+      viewFishbone: '鱼骨',
+      viewTimeline: '时间轴',
       viewOutline: '大纲',
+      themeBtnTip: '切换当前画布配色主题',
+      toastThemeChanged: (n) => `已切换配色主题：${n}`,
       searchPlaceholder: '搜索节点...',
       nextMatchTip: '跳转到下一处匹配 (Enter)',
       addChild: '+ 子节点',
@@ -780,15 +1002,40 @@ container holding the app. Specify either width or maxWidth, and either height o
       exportPng: 'PNG',
       exportPngTip: '导出 2x 高清 PNG 位图',
       exportXlsx: 'XLSX ▾',
-      exportXlsxTip: '导出 Excel 表格（通用层级表或 QA 测试用例表）',
-      xlsxHierarchyOpt: '📊 导出层级结构表 (.xlsx)',
-      xlsxTestcaseOpt: '🧪 导出 QA 测试用例表 (.xlsx)',
+      exportXlsxTip: '导出 Excel 表格（层级结构表或各平台 QA 测试用例表）',
+      xlsxHierarchyOpt: '📊 层级结构表 (.xlsx)',
+      xlsxTestcaseOpt: '🧪 通用 QA 测试用例表 (.xlsx)',
+      xlsxMetersphereOpt: '🧪 MeterSphere 测试用例表 (.xlsx)',
+      xlsxTapdOpt: '🧪 腾讯 TAPD 测试用例表 (.xlsx)',
       fieldMarkers: '优先级与任务进度图标',
-      fieldImage: '节点内嵌图片',
+      fieldImage: '节点内嵌图片（点击放大）',
       fieldRelationships: '跨分支关联连线',
       addRelBtn: '+ 关联',
       relTargetPh: '选择目标节点...',
       relLabelPh: '连线说明（可选）',
+      fieldCallouts: '标注气泡',
+      calloutPh: '输入标注气泡内容...',
+      addCalloutBtn: '+ 标注',
+      fieldBoundsSums: '外框与概要',
+      bsLabelPh: '外框或概要说明文字...',
+      addBoundaryBtn: '+ 外框',
+      addSummaryBtn: '+ 概要',
+      boundaryDefaultLabel: '外框',
+      summaryDefaultLabel: '概要',
+      rangeStartTip: '起始子节点',
+      rangeEndTip: '结束子节点',
+      focusBtn: '🎯 聚焦子树',
+      focusBtnTip: '聚焦当前选中子树 (F6)',
+      focusExitBtn: '退出聚焦 (Esc)',
+      toastFocused: (t) => `已聚焦子树「${t}」（按 Esc 退出）`,
+      toastFocusRootNoDelete: '请先退出聚焦模式再删除当前聚焦根节点',
+      depthL1: '1级',
+      depthL2: '2级',
+      depthL3: '3级',
+      minimapBtn: '🗺',
+      minimapTip: '开关右下角鸟瞰小地图 (M)',
+      shortcutsTip: '键盘与鼠标快捷键指南 (?)',
+      shortcutsTitle: '键盘与鼠标快捷键指南 · Shortcuts',
       moveUpTip: '同级上移 (Alt+↑)',
       moveDownTip: '同级下移 (Alt+↓)',
       toastExportedPng: '已导出 2x 高清 PNG 图片',
@@ -865,6 +1112,132 @@ container holding the app. Specify either width or maxWidth, and either height o
     '#FF5F38', '#2563EB', '#16A34A', '#9333EA',
     '#D97706', '#0891B2', '#DB2777', '#4F46E5'
   ];
+
+  const THEME_PALETTES = {
+    classic: {
+      id: 'classic',
+      en: 'Classic Xmind',
+      zh: '经典橙红',
+      swatch: '#FF5F38',
+      rootFill: '#FF5F38',
+      rootStroke: '#E0431E',
+      rootText: '#FFFFFF',
+      canvasBg: '',
+      exportBg: '#FFFFFF',
+      nodeMainBg: '',
+      nodeBg: '',
+      nodeText: '',
+      exportMainBg: '#F8FAFC',
+      exportNodeBg: '#FFFFFF',
+      exportText: '#18181B',
+      colors: BRANCH_COLORS,
+    },
+    business: {
+      id: 'business',
+      en: 'Business Navy',
+      zh: '商务深蓝',
+      swatch: '#1E3A8A',
+      rootFill: '#1E3A8A',
+      rootStroke: '#172554',
+      rootText: '#FFFFFF',
+      canvasBg: '',
+      exportBg: '#FFFFFF',
+      nodeMainBg: '#EFF6FF',
+      nodeBg: '',
+      nodeText: '',
+      exportMainBg: '#EFF6FF',
+      exportNodeBg: '#FFFFFF',
+      exportText: '#0F172A',
+      colors: ['#1D4ED8', '#0369A1', '#0F766E', '#334155', '#4338CA', '#0284C7', '#1E40AF', '#475569'],
+    },
+    dark: {
+      id: 'dark',
+      en: 'Midnight Dark',
+      zh: '暗夜极客',
+      swatch: '#0F172A',
+      rootFill: '#6366F1',
+      rootStroke: '#818CF8',
+      rootText: '#FFFFFF',
+      canvasBg: '#0F172A',
+      exportBg: '#0F172A',
+      nodeMainBg: '#1E293B',
+      nodeBg: '#182234',
+      nodeText: '#F1F5F9',
+      exportMainBg: '#1E293B',
+      exportNodeBg: '#182234',
+      exportText: '#F1F5F9',
+      colors: ['#38BDF8', '#A78BFA', '#34D399', '#FB923C', '#F472B6', '#FBBF24', '#60A5FA', '#2DD4BF'],
+    },
+    morandi: {
+      id: 'morandi',
+      en: 'Morandi Pastel',
+      zh: '莫兰迪色',
+      swatch: '#7C8B7A',
+      rootFill: '#5F6F65',
+      rootStroke: '#4B5950',
+      rootText: '#FFFFFF',
+      canvasBg: '',
+      exportBg: '#FAF9F6',
+      nodeMainBg: '#F4F3EF',
+      nodeBg: '',
+      nodeText: '',
+      exportMainBg: '#F4F3EF',
+      exportNodeBg: '#FFFFFF',
+      exportText: '#2D312E',
+      colors: ['#7C8B7A', '#8D7B68', '#6B8E9B', '#A47575', '#8A7F99', '#9C8A6B', '#6E8880', '#9E7B66'],
+    },
+    rainbow: {
+      id: 'rainbow',
+      en: 'Vibrant Rainbow',
+      zh: '缤纷彩虹',
+      swatch: '#EC4899',
+      rootFill: '#7C3AED',
+      rootStroke: '#6D28D9',
+      rootText: '#FFFFFF',
+      canvasBg: '',
+      exportBg: '#FFFFFF',
+      nodeMainBg: '',
+      nodeBg: '',
+      nodeText: '',
+      exportMainBg: '#F8FAFC',
+      exportNodeBg: '#FFFFFF',
+      exportText: '#18181B',
+      colors: ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#06B6D4', '#3B82F6', '#8B5CF6', '#EC4899'],
+    },
+  };
+
+  function resolveSheetThemeKey(rawTheme) {
+    if (!rawTheme) return 'classic';
+    const probe = typeof rawTheme === 'string'
+      ? rawTheme.toLowerCase().trim()
+      : `${rawTheme.id || ''} ${rawTheme.name || ''} ${rawTheme.theme || ''}`.toLowerCase();
+    if (probe.includes('business') || probe.includes('商务')) return 'business';
+    if (probe.includes('dark') || probe.includes('midnight') || probe.includes('night') || probe.includes('暗') || probe.includes('深色')) return 'dark';
+    if (probe.includes('morandi') || probe.includes('莫兰迪') || probe.includes('pastel')) return 'morandi';
+    if (probe.includes('rainbow') || probe.includes('彩虹') || probe.includes('vibrant')) return 'rainbow';
+    return 'classic';
+  }
+
+  const LAYOUT_TO_STRUCTURE = {
+    balanced: 'org.xmind.ui.map.unbalanced',
+    right: 'org.xmind.ui.logic.right',
+    'org-down': 'org.xmind.ui.org-chart.down',
+    fishbone: 'org.xmind.ui.fishbone.leftHeaded',
+    timeline: 'org.xmind.ui.timeline.horizontal',
+  };
+
+  function layoutFromStructureClass(scStr) {
+    if (typeof scStr !== 'string' || !scStr.trim()) return null;
+    const s = scStr.toLowerCase();
+    if (s.includes('.logic.')) return 'right';
+    if (s.includes('.org-chart.')) return 'org-down';
+    if (s.includes('.fishbone.')) return 'fishbone';
+    if (s.includes('.timeline.')) return 'timeline';
+    if (s.includes('.map')) return 'balanced';
+    return null;
+  }
+
+  const imageNaturalSizeCache = new Map();
 
   const MARKER_CATALOG = [
     { id: 'priority-1', label: 'P1', group: 'prio', color: '#EF4444' },
@@ -981,7 +1354,15 @@ container holding the app. Specify either width or maxWidth, and either height o
       const targetNode = findPath(root);
       if (targetNode) {
         ancestors.forEach((a) => { a.collapsed = false; });
-        state.activeSheet = sIdx;
+        if (state.activeSheet !== sIdx) {
+          state.activeSheet = sIdx;
+          state.focusTopicId = null;
+        } else if (state.focusTopicId) {
+          const fNode = findNodeAndParent(root, state.focusTopicId)?.node;
+          if (!fNode || !isSelfOrDescendant(fNode, targetNode.id)) {
+            state.focusTopicId = null;
+          }
+        }
         state.selectedId = targetNode.id;
         renderAll(false);
         requestAnimationFrame(() => centerOnNodeId(targetNode.id));
@@ -1018,6 +1399,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     sheets: [],
     activeSheet: 0,
     selectedId: null,
+    focusTopicId: null,
     inlineEditingId: null,
     layout: 'balanced',
     searchQuery: '',
@@ -1028,11 +1410,16 @@ container holding the app. Specify either width or maxWidth, and either height o
     loading: true,
     showInspector: false,
     showFileModal: false,
+    showShortcutsModal: false,
+    lightboxSrc: null,
+    lightboxTitle: '',
     newMapMode: false,
     recentFiles: [],
     discoveredFiles: [],
     thumbnails: {},
     xlsxMenuOpen: false,
+    themeMenuOpen: false,
+    minimapMode: 'auto',
     dropTargetId: null,
     panX: 0,
     panY: 0,
@@ -1118,6 +1505,10 @@ container holding the app. Specify either width or maxWidth, and either height o
     const snap = JSON.parse(state.undoStack.pop());
     state.sheets = snap.sheets;
     state.activeSheet = Math.min(snap.activeSheet, state.sheets.length - 1);
+    const sh = state.sheets[state.activeSheet];
+    if (state.focusTopicId && (!sh || sh.rootTopic.id === state.focusTopicId || !findNodeAndParent(sh.rootTopic, state.focusTopicId))) {
+      state.focusTopicId = null;
+    }
     state.dirty = true;
     renderAll(false);
     toast(T().toastUndone);
@@ -1125,6 +1516,78 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   function currentSheet() {
     return state.sheets[state.activeSheet] || null;
+  }
+
+  function activeTheme() {
+    const sh = currentSheet();
+    return THEME_PALETTES[resolveSheetThemeKey(sh?.theme)] || THEME_PALETTES.classic;
+  }
+
+  function findAncestorChain(root, targetId) {
+    if (!root || !targetId) return null;
+    const chain = [];
+    function walk(n) {
+      chain.push(n);
+      if (n.id === targetId) return true;
+      for (const ch of n.children || []) {
+        if (walk(ch)) return true;
+      }
+      chain.pop();
+      return false;
+    }
+    return walk(root) ? chain : null;
+  }
+
+  function getActiveRoot(sheet) {
+    if (!sheet?.rootTopic) return null;
+    if (!state.focusTopicId || state.focusTopicId === sheet.rootTopic.id) {
+      state.focusTopicId = null;
+      return sheet.rootTopic;
+    }
+    const chain = findAncestorChain(sheet.rootTopic, state.focusTopicId);
+    if (!chain || chain.length < 2) {
+      state.focusTopicId = null;
+      return sheet.rootTopic;
+    }
+    return chain[chain.length - 1];
+  }
+
+  function preloadThumbnails(thumbs) {
+    if (!thumbs || typeof thumbs !== 'object') return;
+    for (const [srcKey, dataUri] of Object.entries(thumbs)) {
+      if (!dataUri || imageNaturalSizeCache.has(srcKey)) continue;
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          imageNaturalSizeCache.set(srcKey, { w: img.naturalWidth, h: img.naturalHeight });
+          if (state.sheets.length && state.layout !== 'outline') renderMainBody(false);
+        }
+      };
+      img.src = dataUri;
+    }
+  }
+
+  function computeInlineImageSize(node) {
+    const srcKey = node?.image?.src;
+    if (!srcKey || !state.thumbnails || !state.thumbnails[srcKey]) return null;
+    const dataUri = state.thumbnails[srcKey];
+    const cached = imageNaturalSizeCache.get(srcKey);
+    const hintW = Number(node.image?.width) || cached?.w || 160;
+    const hintH = Number(node.image?.height) || cached?.h || 96;
+    const maxW = 168;
+    const minH = 44;
+    const maxH = 116;
+    const ratio = (hintW > 0 && hintH > 0) ? (hintW / hintH) : (160 / 96);
+    let dispW = Math.min(maxW, Math.max(64, hintW));
+    let dispH = Math.round(dispW / ratio);
+    if (dispH > maxH) {
+      dispH = maxH;
+      dispW = Math.min(maxW, Math.max(56, Math.round(dispH * ratio)));
+    } else if (dispH < minH) {
+      dispH = minH;
+      dispW = Math.min(maxW, Math.max(56, Math.round(dispH * ratio)));
+    }
+    return { uri: dataUri, w: dispW, h: dispH };
   }
 
   function findNodeAndParent(root, id, parent = null) {
@@ -1154,14 +1617,29 @@ container holding the app. Specify either width or maxWidth, and either height o
     const imageObj = raw?.image && typeof raw.image === 'object' && raw.image.src ? { ...raw.image } : undefined;
     const boundariesArr = Array.isArray(raw?.boundaries) && raw.boundaries.length ? raw.boundaries : undefined;
     const summariesArr = Array.isArray(raw?.summaries) && raw.summaries.length ? raw.summaries : undefined;
+    const structureClassStr = typeof raw?.structureClass === 'string' && raw.structureClass.trim() ? raw.structureClass.trim() : undefined;
+    const calloutsSource = Array.isArray(raw?.callouts)
+      ? raw.callouts
+      : Array.isArray(raw?.children?.callout)
+      ? raw.children.callout
+      : [];
+    const calloutsArr = calloutsSource
+      .map((c) => {
+        if (typeof c === 'string') return { id: uid(), title: c.trim() };
+        if (c && typeof c === 'object') return { ...c, id: String(c.id || uid()), title: String(c.title ?? '').trim() };
+        return null;
+      })
+      .filter((c) => c && c.title.length > 0);
     return {
       id: String(raw?.id || uid()),
       title: String(raw?.title ?? T().untitledTopic),
+      ...(structureClassStr ? { structureClass: structureClassStr } : {}),
       notes: notesStr || undefined,
       labels: labelsArr.length ? labelsArr : undefined,
       markers: markersArr && markersArr.length ? markersArr : undefined,
       href: hrefStr,
       image: imageObj,
+      ...(calloutsArr.length ? { callouts: calloutsArr } : {}),
       boundaries: boundariesArr,
       summaries: summariesArr,
       _detached: raw?._detached === true ? true : undefined,
@@ -1194,14 +1672,30 @@ container holding the app. Specify either width or maxWidth, and either height o
       state.filePath = payload.file_path || null;
       state.filename = payload.filename || (state.filePath ? state.filePath.split(/[\\/]/).pop() : T().untitledFile);
       state.thumbnails = payload.thumbnails && typeof payload.thumbnails === 'object' ? payload.thumbnails : {};
+      preloadThumbnails(state.thumbnails);
       state.sheets = payload.sheets.map((s, idx) => ({
         id: String(s.id || uid()),
         title: String(s.title || `${T().sheetPrefix} ${idx + 1}`),
+        ...(s.theme !== undefined ? { theme: s.theme } : {}),
         rootTopic: normalizeTopic(s.rootTopic || s),
         relationships: Array.isArray(s.relationships) ? s.relationships : [],
       }));
       state.activeSheet = Math.min(payload.active_sheet || 0, state.sheets.length - 1);
-      state.selectedId = state.sheets[state.activeSheet].rootTopic.id;
+      const activeRoot = state.sheets[state.activeSheet].rootTopic;
+      if (!sameFile) {
+        state.focusTopicId = null;
+        const autoL = layoutFromStructureClass(activeRoot.structureClass);
+        state.layout = autoL || 'balanced';
+      } else {
+        if (state.focusTopicId && (state.focusTopicId === activeRoot.id || !findNodeAndParent(activeRoot, state.focusTopicId))) {
+          state.focusTopicId = null;
+        }
+        const autoL = layoutFromStructureClass(activeRoot.structureClass);
+        if (autoL && ['right', 'org-down', 'fishbone', 'timeline'].includes(autoL) && state.layout !== 'outline') {
+          state.layout = autoL;
+        }
+      }
+      state.selectedId = (state.focusTopicId && findNodeAndParent(activeRoot, state.focusTopicId)?.node?.id) || activeRoot.id;
       state.dirty = false;
       state.undoStack = [];
       syncTabTitle();
@@ -1209,6 +1703,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     } else {
       state.sheets = [];
       state.filePath = null;
+      state.focusTopicId = null;
       state.fileMtime = 0;
       syncTabTitle();
       renderAll(false);
@@ -1226,6 +1721,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         node.title.toLowerCase().includes(queryLower) ||
         (node.notes || '').toLowerCase().includes(queryLower) ||
         (node.labels || []).some((l) => l.toLowerCase().includes(queryLower)) ||
+        (node.callouts || []).some((c) => String(c?.title || '').toLowerCase().includes(queryLower)) ||
         (node.href || '').toLowerCase().includes(queryLower);
       if (selfHit) matchedIds.push(node.id);
       let descHit = false;
@@ -1243,8 +1739,11 @@ container holding the app. Specify either width or maxWidth, and either height o
   const H_GAP_ROOT = 68;
   const H_GAP = 48;
   const V_GAP = 14;
+  const H_ORG_GAP = 22;
+  const V_ORG_GAP = 54;
   let latestBoxes = [];
   let latestStageBounds = null;
+  let latestMinimapTransform = null;
 
   function buildBox(node, parent, depth, branchIndex, dir, queryLower, forceExpandIds) {
     const fontSize = depth === 0 ? 16 : depth === 1 ? 14 : 13;
@@ -1258,18 +1757,36 @@ container holding the app. Specify either width or maxWidth, and either height o
     const visMarkers = resolveVisualMarkers(node.markers);
     const markerLeadW = visMarkers.length ? visMarkers.reduce((acc, m) => acc + (m.label.length > 1 ? 22 : 16) + 4, 2) : 0;
     const isCodeHref = typeof node.href === 'string' && node.href.toLowerCase().startsWith('vscode://file/');
+    const imgInfo = computeInlineImageSize(node);
     const badgeExtra =
       (node.notes ? 18 : 0) +
       (node.href ? (isCodeHref ? 24 : 18) : 0) +
       (node.labels?.length ? 18 : 0) +
-      (node.image?.src ? 18 : 0);
-    const w = width + padX * 2 + markerLeadW + badgeExtra;
-    const h = lines.length * lineH + padY * 2;
+      (node.image?.src && !imgInfo ? 18 : 0);
+    let w = width + padX * 2 + markerLeadW + badgeExtra;
+    let h = lines.length * lineH + padY * 2;
+    if (imgInfo) {
+      w = Math.max(w, imgInfo.w + padX * 2);
+      h += imgInfo.h + 8;
+    }
+
+    const calloutTextRaw = Array.isArray(node.callouts) && node.callouts.length
+      ? node.callouts.map((c) => String(typeof c === 'string' ? c : c?.title || '').trim()).filter(Boolean).join(' · ')
+      : '';
+    const calloutDisp = calloutTextRaw.length > 44 ? calloutTextRaw.slice(0, 43) + '…' : calloutTextRaw;
+    let calloutW = 0;
+    if (calloutDisp) {
+      measureCtx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif';
+      calloutW = Math.ceil(Math.min(272, Math.max(54, measureCtx.measureText(`💬 ${calloutDisp}`).width + 18)));
+    }
+    const calloutPad = calloutDisp ? 28 : 0;
+    const selfFootH = h + calloutPad;
 
     const matched = queryLower.length > 0 && (
       node.title.toLowerCase().includes(queryLower) ||
       (node.notes || '').toLowerCase().includes(queryLower) ||
       (node.labels || []).some((l) => l.toLowerCase().includes(queryLower)) ||
+      (node.callouts || []).some((c) => String(c?.title || '').toLowerCase().includes(queryLower)) ||
       (node.href || '').toLowerCase().includes(queryLower)
     );
 
@@ -1277,33 +1794,260 @@ container holding the app. Specify either width or maxWidth, and either height o
     const isCollapsed = Boolean(node.collapsed) && depth > 0 && !forceExpandIds.has(node.id);
     const hiddenCount = isCollapsed ? countSubtree(node) : 0;
 
-    const box = { node, parent, depth, branchIndex, dir, x: 0, y: 0, w, h, lines, visMarkers, markerLeadW, subtreeH: h, children: [], hiddenCount, matched };
+    const box = {
+      node, parent, depth, branchIndex, dir, x: 0, y: 0, w, h, padX, padY,
+      lines, visMarkers, markerLeadW, imgInfo,
+      calloutTextRaw, calloutDisp, calloutW, calloutPad,
+      subtreeH: selfFootH, subtreeW: w, children: [], hiddenCount, matched, layoutMode: 'horiz',
+    };
     if (!isCollapsed && rawChildren.length > 0) {
       box.children = rawChildren.map((ch, idx) =>
         buildBox(ch, box, depth + 1, depth === 0 ? idx : branchIndex, dir, queryLower, forceExpandIds)
       );
       const childrenTotalH = box.children.reduce((a, c) => a + c.subtreeH, 0) + V_GAP * (box.children.length - 1);
-      box.subtreeH = Math.max(h, childrenTotalH);
+      box.subtreeH = Math.max(selfFootH, childrenTotalH);
     }
     return box;
   }
 
-  function positionSubtree(box, centerY, startX) {
-    box.y = centerY - box.h / 2;
+  function positionSubtree(box, centerY, startX, customHGap = null, customVGap = V_GAP) {
+    const padTop = box.calloutPad || 0;
+    const selfFootH = box.h + padTop;
+    box.y = (centerY - selfFootH / 2) + padTop;
     box.x = box.dir === 1 ? startX : startX - box.w;
     if (!box.children.length) return;
-    const totalH = box.children.reduce((a, c) => a + c.subtreeH, 0) + V_GAP * (box.children.length - 1);
+    const totalH = box.children.reduce((a, c) => a + c.subtreeH, 0) + customVGap * (box.children.length - 1);
     let cursorY = centerY - totalH / 2;
-    const gap = box.depth === 0 ? H_GAP_ROOT : H_GAP;
+    const gap = customHGap !== null ? customHGap : (box.depth === 0 ? H_GAP_ROOT : H_GAP);
     const nextStartX = box.dir === 1 ? box.x + box.w + gap : box.x - gap;
     for (const ch of box.children) {
-      positionSubtree(ch, cursorY + ch.subtreeH / 2, nextStartX);
-      cursorY += ch.subtreeH + V_GAP;
+      positionSubtree(ch, cursorY + ch.subtreeH / 2, nextStartX, customHGap, customVGap);
+      cursorY += ch.subtreeH + customVGap;
     }
+  }
+
+  function computeOrgDownLayout(root, q, forceExpandIds) {
+    const fullRoot = buildBox(root, null, 0, -1, 1, q, forceExpandIds);
+    function measureW(b) {
+      const selfW = Math.max(b.w, (b.calloutW || 0) + 8);
+      if (!b.children.length) { b.subtreeW = selfW; return selfW; }
+      const chW = b.children.reduce((acc, c) => acc + measureW(c), 0) + H_ORG_GAP * (b.children.length - 1);
+      b.subtreeW = Math.max(selfW, chW);
+      return b.subtreeW;
+    }
+    measureW(fullRoot);
+    function placeOrg(b, centerX, topY) {
+      const padTop = b.depth > 0 ? (b.calloutPad || 0) : 0;
+      b.x = centerX - b.w / 2;
+      b.y = topY + padTop;
+      b.layoutMode = 'org-down';
+      if (!b.children.length) return;
+      const chW = b.children.reduce((acc, c) => acc + c.subtreeW, 0) + H_ORG_GAP * (b.children.length - 1);
+      let curX = centerX - chW / 2;
+      const nextY = b.y + b.h + V_ORG_GAP;
+      for (const c of b.children) {
+        placeOrg(c, curX + c.subtreeW / 2, nextY);
+        curX += c.subtreeW + H_ORG_GAP;
+      }
+    }
+    placeOrg(fullRoot, 0, -fullRoot.h / 2);
+    const all = [];
+    const walk = (b) => { all.push(b); b.children.forEach(walk); };
+    walk(fullRoot);
+    return all;
+  }
+
+  function computeFishboneLayout(root, q, forceExpandIds) {
+    const COT55 = Math.cos((55 * Math.PI) / 180) / Math.sin((55 * Math.PI) / 180);
+    const SPINE_CLEAR = 26;
+    const CAT_CLEAR = 18;
+    const V_FISH_GAP = 12;
+    const H_FISH_GAP = 30;
+    const SUB_RIB_GAP = 22;
+    const RIB_TRACK_GAP = 36;
+
+    const rootBox = buildBox({ ...root, children: [] }, null, 0, -1, 1, q, forceExpandIds);
+    rootBox.x = 0;
+    rootBox.y = -rootBox.h / 2;
+    rootBox.layoutMode = 'fishbone-root';
+    const spineStartX = rootBox.w;
+    const topChildren = root.children || [];
+
+    function recalcSubtreeH(b) {
+      const selfFootH = b.h + (b.calloutPad || 0);
+      if (!b.children.length) { b.subtreeH = selfFootH; return selfFootH; }
+      const chH = b.children.reduce((a, c) => a + recalcSubtreeH(c), 0) + V_FISH_GAP * (b.children.length - 1);
+      b.subtreeH = Math.max(selfFootH, chH);
+      return b.subtreeH;
+    }
+
+    function localXBounds(b) {
+      let x1 = b.x;
+      let x2 = Math.max(b.x + b.w, b.x + 8 + (b.calloutW || 0)) + ((b.node.children?.length || 0) > 0 ? 26 : 0);
+      if (typeof b.fishJointX === 'number') { x1 = Math.min(x1, b.fishJointX); x2 = Math.max(x2, b.fishJointX); }
+      if (typeof b.fishTipX === 'number') { x1 = Math.min(x1, b.fishTipX); x2 = Math.max(x2, b.fishTipX); }
+      for (const c of b.children) {
+        const cr = localXBounds(c);
+        x1 = Math.min(x1, cr.x1);
+        x2 = Math.max(x2, cr.x2);
+      }
+      return { x1, x2 };
+    }
+
+    function shiftX(b, dx) {
+      b.x += dx;
+      if (typeof b.fishJointX === 'number') b.fishJointX += dx;
+      if (typeof b.fishTipX === 'number') b.fishTipX += dx;
+      if (typeof b.fishRibAttachX === 'number') b.fishRibAttachX += dx;
+      for (const c of b.children) shiftX(c, dx);
+    }
+
+    let topTrackMaxX = spineStartX + 12;
+    let botTrackMaxX = spineStartX + 34;
+    const catBoxes = [];
+
+    topChildren.forEach((ch, idx) => {
+      const side = idx % 2 === 0 ? -1 : 1;
+      const catBox = buildBox(ch, rootBox, 1, idx, 1, q, forceExpandIds);
+      catBox.fishSide = side;
+      catBox.layoutMode = 'fishbone-cat';
+      const subs = catBox.children;
+      subs.forEach(recalcSubtreeH);
+
+      if (subs.length === 0) {
+        const ribH = 60 + (side === 1 ? (catBox.calloutPad || 0) : 0);
+        const tipX = ribH * COT55;
+        catBox.x = tipX - catBox.w / 2;
+        catBox.y = side === -1 ? (-ribH - catBox.h) : ribH;
+        catBox.fishJointX = 0;
+        catBox.fishTipX = tipX;
+        catBox.fishTipY = side === -1 ? -ribH : ribH;
+      } else {
+        const totalSubsH = subs.reduce((a, s) => a + s.subtreeH, 0) + V_FISH_GAP * (subs.length - 1);
+        const ribH = SPINE_CLEAR + totalSubsH + CAT_CLEAR + (side === 1 ? (catBox.calloutPad || 0) : 0);
+        let cursorY = side === -1 ? -(SPINE_CLEAR + totalSubsH) : SPINE_CLEAR;
+        for (const sub of subs) {
+          const centerY = cursorY + sub.subtreeH / 2;
+          const uOuter = Math.max(Math.abs(centerY - sub.subtreeH / 2), Math.abs(centerY + sub.subtreeH / 2));
+          const subStartX = uOuter * COT55 + SUB_RIB_GAP;
+          positionSubtree(sub, centerY, subStartX, H_FISH_GAP, V_FISH_GAP);
+          sub.layoutMode = 'fishbone-sub';
+          sub.fishSide = side;
+          sub.fishRibAttachX = Math.abs(sub.y + sub.h / 2) * COT55;
+          cursorY += sub.subtreeH + V_FISH_GAP;
+        }
+        const tipX = ribH * COT55;
+        catBox.x = tipX - catBox.w / 2;
+        catBox.y = side === -1 ? (-ribH - catBox.h) : ribH;
+        catBox.fishJointX = 0;
+        catBox.fishTipX = tipX;
+        catBox.fishTipY = side === -1 ? -ribH : ribH;
+      }
+
+      const { x1: localMinX, x2: localMaxX } = localXBounds(catBox);
+      if (side === -1) {
+        const jointX = Math.max(spineStartX + 42, spineStartX + 20 - localMinX, topTrackMaxX + RIB_TRACK_GAP - localMinX);
+        shiftX(catBox, jointX);
+        topTrackMaxX = jointX + localMaxX;
+      } else {
+        const jointX = Math.max(spineStartX + 68, spineStartX + 20 - localMinX, botTrackMaxX + RIB_TRACK_GAP - localMinX);
+        shiftX(catBox, jointX);
+        botTrackMaxX = jointX + localMaxX;
+      }
+      catBoxes.push(catBox);
+    });
+
+    rootBox.children = catBoxes;
+    rootBox.fishSpine = {
+      startX: spineStartX,
+      endX: Math.max(spineStartX + 86, topTrackMaxX + 24, botTrackMaxX + 24),
+    };
+
+    const all = [rootBox];
+    const walk = (b) => { all.push(b); b.children.forEach(walk); };
+    catBoxes.forEach(walk);
+    return all;
+  }
+
+  function computeTimelineLayout(root, q, forceExpandIds) {
+    const AXIS_GAP = 38;
+    const TIME_INDENT = 28;
+    const TIME_V_GAP = 10;
+    const MILESTONE_STEP_MIN = 68;
+    const SAME_SIDE_GAP = 34;
+
+    const rootBox = buildBox({ ...root, children: [] }, null, 0, -1, 1, q, forceExpandIds);
+    rootBox.x = 0;
+    rootBox.y = -rootBox.h / 2;
+    rootBox.layoutMode = 'timeline-root';
+    const axisStartX = rootBox.w;
+    const topChildren = root.children || [];
+
+    let topMaxX = axisStartX - 10;
+    let botMaxX = axisStartX - 10;
+    let lastStemX = axisStartX - 16;
+    const milestoneBoxes = [];
+
+    topChildren.forEach((ch, idx) => {
+      const side = idx % 2 === 0 ? -1 : 1;
+      const mBox = buildBox(ch, rootBox, 1, idx, 1, q, forceExpandIds);
+
+      let cursorY = 0;
+      const blockNodes = [];
+      function placeVertical(b, indentLevel) {
+        cursorY += (b.calloutPad || 0);
+        b.x = indentLevel * TIME_INDENT;
+        b.y = cursorY;
+        b.timeSide = side;
+        b.layoutMode = indentLevel === 0 ? 'timeline-milestone' : 'timeline-sub';
+        blockNodes.push(b);
+        cursorY += b.h + TIME_V_GAP;
+        for (const c of b.children) placeVertical(c, indentLevel + 1);
+      }
+      placeVertical(mBox, 0);
+      const blockTotalH = Math.max(mBox.h, cursorY - TIME_V_GAP);
+      const shiftY = side === 1 ? AXIS_GAP : (-AXIS_GAP - blockTotalH);
+
+      let localMinX = Infinity, localMaxX = -Infinity;
+      for (const b of blockNodes) {
+        b.y += shiftY;
+        localMinX = Math.min(localMinX, b.x);
+        localMaxX = Math.max(localMaxX, Math.max(b.x + b.w, b.x + 8 + (b.calloutW || 0)) + ((b.node.children?.length || 0) > 0 ? 26 : 0));
+      }
+
+      const stemOffset = (side === -1 && mBox.children.length > 0) ? 9 : Math.min(22, mBox.w / 2);
+      const sameSidePrev = side === -1 ? topMaxX : botMaxX;
+      const baseX = Math.max(
+        axisStartX + 24 - localMinX,
+        lastStemX + MILESTONE_STEP_MIN - stemOffset,
+        sameSidePrev + SAME_SIDE_GAP - localMinX
+      );
+      for (const b of blockNodes) b.x += baseX;
+      mBox.timeStemX = baseX + stemOffset;
+      lastStemX = mBox.timeStemX;
+      if (side === -1) topMaxX = baseX + localMaxX;
+      else botMaxX = baseX + localMaxX;
+      milestoneBoxes.push(mBox);
+    });
+
+    rootBox.children = milestoneBoxes;
+    rootBox.timeAxis = {
+      startX: axisStartX,
+      endX: Math.max(axisStartX + 86, lastStemX + 44, topMaxX + 20, botMaxX + 20),
+    };
+
+    const all = [rootBox];
+    const walk = (b) => { all.push(b); b.children.forEach(walk); };
+    milestoneBoxes.forEach(walk);
+    return all;
   }
 
   function computeMindMapLayout(root, forceExpandIds) {
     const q = state.searchQuery.trim().toLowerCase();
+    if (state.layout === 'org-down') return computeOrgDownLayout(root, q, forceExpandIds);
+    if (state.layout === 'fishbone') return computeFishboneLayout(root, q, forceExpandIds);
+    if (state.layout === 'timeline') return computeTimelineLayout(root, q, forceExpandIds);
+
     const topChildren = root.children || [];
     const rootMeasured = buildBox({ ...root, children: [] }, null, 0, -1, 1, q, forceExpandIds);
 
@@ -1349,12 +2093,81 @@ container holding the app. Specify either width or maxWidth, and either height o
     return all;
   }
 
+  function isMinimapVisible() {
+    if (state.layout === 'outline' || !latestBoxes.length || !state.sheets.length) return false;
+    if (state.minimapMode === 'on') return true;
+    if (state.minimapMode === 'off') return false;
+    return latestBoxes.length >= 20;
+  }
+
+  function updateMinimapViewportRect() {
+    const vpRectEl = document.getElementById('minimap-vp-rect');
+    const vpEl = document.getElementById('canvas-viewport');
+    if (!vpRectEl || !vpEl || !latestMinimapTransform || !isMinimapVisible()) return;
+    const rect = vpEl.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const { mScale, mOffX, mOffY } = latestMinimapTransform;
+    const wx = -state.panX / state.scale;
+    const wy = -state.panY / state.scale;
+    const ww = rect.width / state.scale;
+    const wh = rect.height / state.scale;
+    const rx = mOffX + wx * mScale;
+    const ry = mOffY + wy * mScale;
+    const rw = Math.max(8, ww * mScale);
+    const rh = Math.max(6, wh * mScale);
+    vpRectEl.setAttribute('x', rx.toFixed(1));
+    vpRectEl.setAttribute('y', ry.toFixed(1));
+    vpRectEl.setAttribute('width', rw.toFixed(1));
+    vpRectEl.setAttribute('height', rh.toFixed(1));
+  }
+
+  function renderMinimap() {
+    const boxEl = document.getElementById('minimap-box');
+    const svgEl = document.getElementById('minimap-svg');
+    if (!boxEl || !svgEl) return;
+    if (!isMinimapVisible() || !latestStageBounds) {
+      boxEl.style.display = 'none';
+      latestMinimapTransform = null;
+      return;
+    }
+    const theme = activeTheme();
+    boxEl.style.display = 'block';
+    boxEl.classList.toggle('dark-surface', theme.id === 'dark');
+
+    const pad = 36;
+    const bMinX = latestStageBounds.minX - pad;
+    const bMinY = latestStageBounds.minY - pad;
+    const bMaxX = latestStageBounds.maxX + pad;
+    const bMaxY = latestStageBounds.maxY + pad;
+    const worldW = Math.max(120, bMaxX - bMinX);
+    const worldH = Math.max(80, bMaxY - bMinY);
+    const mScale = Math.min(132 / worldW, 82 / worldH);
+    const mOffX = (144 - worldW * mScale) / 2 - bMinX * mScale;
+    const mOffY = (94 - worldH * mScale) / 2 - bMinY * mScale;
+    latestMinimapTransform = { mScale, mOffX, mOffY };
+
+    const palette = theme.colors;
+    const rects = latestBoxes.map((b) => {
+      const c = b.depth === 0 ? theme.rootFill : palette[Math.abs(b.branchIndex) % palette.length];
+      const x = (mOffX + b.x * mScale).toFixed(1);
+      const y = (mOffY + b.y * mScale).toFixed(1);
+      const w = Math.max(2.2, b.w * mScale).toFixed(1);
+      const h = Math.max(1.8, b.h * mScale).toFixed(1);
+      const op = state.selectedId === b.node.id ? '1' : (b.depth === 0 ? '0.95' : '0.68');
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="${c}" fill-opacity="${op}"/>`;
+    }).join('');
+
+    svgEl.innerHTML = `<g pointer-events="none">${rects}<rect id="minimap-vp-rect" x="0" y="0" width="20" height="14" rx="2" fill="${theme.rootFill}" fill-opacity="0.12" stroke="${theme.rootFill}" stroke-width="1.3"/></g>`;
+    updateMinimapViewportRect();
+  }
+
   function applyTransform() {
     const g = document.getElementById('mindmap-stage');
     if (g) g.setAttribute('transform', `translate(${state.panX.toFixed(1)}, ${state.panY.toFixed(1)}) scale(${state.scale.toFixed(3)})`);
     const z = document.getElementById('zoom-readout');
     if (z) z.textContent = `${Math.round(state.scale * 100)}%`;
     positionInlineEditor();
+    updateMinimapViewportRect();
   }
 
   function centerOnNodeId(nodeId) {
@@ -1414,7 +2227,10 @@ container holding the app. Specify either width or maxWidth, and either height o
   }
 
   function subtreeBounds(box) {
-    let minX = box.x, minY = box.y, maxX = box.x + box.w, maxY = box.y + box.h;
+    let minX = box.x;
+    let minY = box.y - (box.calloutPad || 0);
+    let maxX = Math.max(box.x + box.w, box.calloutW ? box.x + 8 + box.calloutW : box.x + box.w);
+    let maxY = box.y + box.h;
     for (const c of box.children || []) {
       const cb = subtreeBounds(c);
       minX = Math.min(minX, cb.minX);
@@ -1425,11 +2241,39 @@ container holding the app. Specify either width or maxWidth, and either height o
     return { minX, minY, maxX, maxY };
   }
 
+  function partitionSliceForLayout(parentBox, rawSlice) {
+    if (!rawSlice.length) return [];
+    if (state.layout === 'fishbone' && parentBox.depth === 0) {
+      return [
+        rawSlice.filter((sb) => sb.fishSide === -1),
+        rawSlice.filter((sb) => sb.fishSide === 1),
+      ].filter((g) => g.length > 0);
+    }
+    if (state.layout === 'timeline' && parentBox.depth === 0) {
+      return [
+        rawSlice.filter((sb) => sb.timeSide === -1),
+        rawSlice.filter((sb) => sb.timeSide === 1),
+      ].filter((g) => g.length > 0);
+    }
+    return [
+      rawSlice.filter((sb) => sb.dir !== -1),
+      rawSlice.filter((sb) => sb.dir === -1),
+    ].filter((g) => g.length > 0);
+  }
+
   function renderMindMapSVG(autoFit, forceExpandIds) {
     const sheet = currentSheet();
     const stage = document.getElementById('mindmap-stage');
+    const vpEl = document.getElementById('canvas-viewport');
     if (!sheet || !stage) return;
-    latestBoxes = computeMindMapLayout(sheet.rootTopic, forceExpandIds);
+    const theme = activeTheme();
+    const palette = theme.colors;
+    if (vpEl) {
+      vpEl.style.backgroundColor = theme.canvasBg || '';
+    }
+
+    const activeRoot = getActiveRoot(sheet);
+    latestBoxes = computeMindMapLayout(activeRoot, forceExpandIds);
     const boxById = new Map(latestBoxes.map((b) => [b.node.id, b]));
 
     const boundariesSvg = [];
@@ -1446,16 +2290,36 @@ container holding the app. Specify either width or maxWidth, and either height o
 
     for (const b of latestBoxes) {
       expandStage(b.x - 28, b.y - 18, b.x + b.w + 28, b.y + b.h + 18);
-      const color = b.depth === 0 ? '#FF5F38' : BRANCH_COLORS[Math.abs(b.branchIndex) % BRANCH_COLORS.length];
+      const color = b.depth === 0 ? theme.rootFill : palette[Math.abs(b.branchIndex) % palette.length];
 
-      // Boundaries (`外框`) & Summaries (`概要`) around visible child ranges (partitioned by side in balanced view)
+      // Fishbone backbone spine + tail fin triangle
+      if (b.depth === 0 && b.fishSpine) {
+        const { startX, endX } = b.fishSpine;
+        expandStage(startX - 8, -22, endX + 30, 22);
+        edges.push(
+          `<line x1="${startX.toFixed(1)}" y1="0" x2="${endX.toFixed(1)}" y2="0" stroke="${theme.rootFill}" stroke-width="3.2" stroke-linecap="round"/>` +
+          `<polygon points="${endX.toFixed(1)},0 ${(endX + 22).toFixed(1)},-13 ${(endX + 16).toFixed(1)},0 ${(endX + 22).toFixed(1)},13" fill="${theme.rootFill}" fill-opacity="0.88"/>`
+        );
+      }
+
+      // Timeline horizontal axis + directional arrow
+      if (b.depth === 0 && b.timeAxis) {
+        const { startX, endX } = b.timeAxis;
+        expandStage(startX - 8, -18, endX + 20, 18);
+        edges.push(
+          `<line x1="${startX.toFixed(1)}" y1="0" x2="${endX.toFixed(1)}" y2="0" stroke="${theme.rootFill}" stroke-width="2.8" stroke-linecap="round"/>` +
+          `<polygon points="${(endX - 2).toFixed(1)},-6.5 ${(endX + 11).toFixed(1)},0 ${(endX - 2).toFixed(1)},6.5" fill="${theme.rootFill}"/>`
+        );
+      }
+
+      // Boundaries (`外框`) & Summaries (`概要`) around visible child ranges
       if (b.children.length > 0) {
         const maxChildIdx = b.children.length - 1;
         if (Array.isArray(b.node.boundaries)) {
           for (const bd of b.node.boundaries) {
             const [rs, re] = parseRangePair(bd.range, maxChildIdx);
             const rawSlice = b.children.slice(rs, re + 1);
-            const sideSlices = [rawSlice.filter((sb) => sb.dir !== -1), rawSlice.filter((sb) => sb.dir === -1)].filter((g) => g.length > 0);
+            const sideSlices = partitionSliceForLayout(b, rawSlice);
             for (const slice of sideSlices) {
               let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
               for (const sb of slice) {
@@ -1465,7 +2329,7 @@ container holding the app. Specify either width or maxWidth, and either height o
               }
               expandStage(bx1 - 16, by1 - (bd.title ? 30 : 16), bx2 + 16, by2 + 16);
               boundariesSvg.push(
-                `<rect x="${bx1 - 10}" y="${by1 - 10}" width="${bx2 - bx1 + 20}" height="${by2 - by1 + 20}" rx="11" fill="${color}" fill-opacity="0.06" stroke="${color}" stroke-width="1.4" stroke-dasharray="5 3"/>` +
+                `<rect x="${bx1 - 10}" y="${by1 - 10}" width="${bx2 - bx1 + 20}" height="${by2 - by1 + 20}" rx="11" fill="${color}" fill-opacity="0.07" stroke="${color}" stroke-width="1.4" stroke-dasharray="5 3"/>` +
                 (bd.title ? `<text x="${bx1 - 4}" y="${by1 - 14}" font-size="11" font-weight="600" fill="${color}">${escapeHtml(bd.title)}</text>` : '')
               );
             }
@@ -1475,7 +2339,9 @@ container holding the app. Specify either width or maxWidth, and either height o
           for (const sm of b.node.summaries) {
             const [rs, re] = parseRangePair(sm.range, maxChildIdx);
             const rawSlice = b.children.slice(rs, re + 1);
-            const sideSlices = [rawSlice.filter((sb) => sb.dir !== -1), rawSlice.filter((sb) => sb.dir === -1)].filter((g) => g.length > 0);
+            const sideSlices = partitionSliceForLayout(b, rawSlice);
+            const sumNodeFill = theme.nodeBg || 'var(--node-bg)';
+            const sumTextFill = theme.nodeText || 'var(--fg-primary)';
             for (const slice of sideSlices) {
               let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
               for (const sb of slice) {
@@ -1483,19 +2349,37 @@ container holding the app. Specify either width or maxWidth, and either height o
                 bx1 = Math.min(bx1, lim.minX); by1 = Math.min(by1, lim.minY);
                 bx2 = Math.max(bx2, lim.maxX); by2 = Math.max(by2, lim.maxY);
               }
-              const dir = slice[0].dir || 1;
-              const syMid = (by1 + by2) / 2;
-              const sxEdge = dir === 1 ? bx2 + 12 : bx1 - 12;
-              const sxTip = dir === 1 ? sxEdge + 12 : sxEdge - 12;
-              const sumLabel = String(sm.title || 'Summary');
-              const sumW = Math.min(180, Math.max(58, sumLabel.length * 9 + 20));
-              const pillX = dir === 1 ? sxTip + 4 : sxTip - 4 - sumW;
-              expandStage(Math.min(bx1, pillX) - 8, Math.min(by1, syMid - 14) - 6, Math.max(bx2, pillX + sumW) + 8, Math.max(by2, syMid + 14) + 6);
-              boundariesSvg.push(
-                `<path d="M ${sxEdge - dir * 5} ${by1 - 2} L ${sxEdge} ${by1 - 2} L ${sxEdge} ${by2 + 2} L ${sxEdge - dir * 5} ${by2 + 2} M ${sxEdge} ${syMid} L ${sxTip} ${syMid}" fill="none" stroke="${color}" stroke-width="1.6"/>` +
-                `<rect x="${pillX}" y="${syMid - 12}" width="${sumW}" height="24" rx="6" fill="var(--node-bg)" stroke="${color}" stroke-width="1.4"/>` +
-                `<text x="${pillX + sumW / 2}" y="${syMid + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg-primary)">${escapeHtml(sumLabel)}</text>`
-              );
+              const sumLabel = String(sm.title || T().summaryDefaultLabel || 'Summary');
+              const sumW = Math.min(186, Math.max(58, sumLabel.length * 9 + 20));
+              const isHorizSiblings =
+                state.layout === 'org-down' ||
+                ((state.layout === 'fishbone' || state.layout === 'timeline') && b.depth === 0);
+              if (isHorizSiblings) {
+                const onTop = (slice[0].fishSide === -1 || slice[0].timeSide === -1) && state.layout !== 'org-down';
+                const sxMid = (bx1 + bx2) / 2;
+                const syEdge = onTop ? by1 - 12 : by2 + 12;
+                const syTip = onTop ? syEdge - 10 : syEdge + 10;
+                const pillY = onTop ? syTip - 26 : syTip + 3;
+                const tickDir = onTop ? 5 : -5;
+                expandStage(Math.min(bx1, sxMid - sumW / 2) - 10, Math.min(by1, pillY) - 10, Math.max(bx2, sxMid + sumW / 2) + 10, Math.max(by2, pillY + 24) + 10);
+                boundariesSvg.push(
+                  `<path d="M ${bx1 - 2} ${syEdge + tickDir} L ${bx1 - 2} ${syEdge} L ${bx2 + 2} ${syEdge} L ${bx2 + 2} ${syEdge + tickDir} M ${sxMid} ${syEdge} L ${sxMid} ${syTip}" fill="none" stroke="${color}" stroke-width="1.6"/>` +
+                  `<rect x="${(sxMid - sumW / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${sumW}" height="24" rx="6" fill="${sumNodeFill}" stroke="${color}" stroke-width="1.4"/>` +
+                  `<text x="${sxMid.toFixed(1)}" y="${(pillY + 16).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${sumTextFill}">${escapeHtml(sumLabel)}</text>`
+                );
+              } else {
+                const dir = slice[0].dir || 1;
+                const syMid = (by1 + by2) / 2;
+                const sxEdge = dir === 1 ? bx2 + 12 : bx1 - 12;
+                const sxTip = dir === 1 ? sxEdge + 12 : sxEdge - 12;
+                const pillX = dir === 1 ? sxTip + 4 : sxTip - 4 - sumW;
+                expandStage(Math.min(bx1, pillX) - 8, Math.min(by1, syMid - 14) - 6, Math.max(bx2, pillX + sumW) + 8, Math.max(by2, syMid + 14) + 6);
+                boundariesSvg.push(
+                  `<path d="M ${sxEdge - dir * 5} ${by1 - 2} L ${sxEdge} ${by1 - 2} L ${sxEdge} ${by2 + 2} L ${sxEdge - dir * 5} ${by2 + 2} M ${sxEdge} ${syMid} L ${sxTip} ${syMid}" fill="none" stroke="${color}" stroke-width="1.6"/>` +
+                  `<rect x="${pillX}" y="${syMid - 12}" width="${sumW}" height="24" rx="6" fill="${sumNodeFill}" stroke="${color}" stroke-width="1.4"/>` +
+                  `<text x="${pillX + sumW / 2}" y="${syMid + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${sumTextFill}">${escapeHtml(sumLabel)}</text>`
+                );
+              }
             }
           }
         }
@@ -1503,12 +2387,50 @@ container holding the app. Specify either width or maxWidth, and either height o
 
       if (b.parent) {
         const p = b.parent;
-        const sx = b.dir === 1 ? p.x + p.w : p.x;
-        const sy = p.y + p.h / 2;
-        const tx = b.dir === 1 ? b.x : b.x + b.w;
-        const ty = b.y + b.h / 2;
-        const dx = (tx - sx) * 0.48;
-        edges.push(`<path d="M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}" fill="none" stroke="${color}" stroke-width="${b.depth === 1 ? 2.6 : 1.8}" stroke-opacity="0.84" stroke-linecap="round"/>`);
+        const isDetachedEdge = Boolean(b.node._detached);
+        const dashAttr = isDetachedEdge ? ' stroke-dasharray="4 3"' : '';
+        const opVal = isDetachedEdge ? '0.52' : '0.84';
+        if (b.layoutMode === 'org-down') {
+          const sx = p.x + p.w / 2;
+          const sy = p.y + p.h;
+          const tx = b.x + b.w / 2;
+          const ty = b.y;
+          const dy = (ty - sy) * 0.48;
+          edges.push(`<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${sx.toFixed(1)} ${(sy + dy).toFixed(1)}, ${tx.toFixed(1)} ${(ty - dy).toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${b.depth === 1 ? 2.5 : 1.8}" stroke-opacity="${opVal}"${dashAttr} stroke-linecap="round"/>`);
+        } else if (b.layoutMode === 'fishbone-cat') {
+          expandStage(Math.min(b.fishJointX, b.fishTipX) - 8, Math.min(0, b.fishTipY) - 8, Math.max(b.fishJointX, b.fishTipX) + 8, Math.max(0, b.fishTipY) + 8);
+          edges.push(
+            `<line x1="${b.fishJointX.toFixed(1)}" y1="0" x2="${b.fishTipX.toFixed(1)}" y2="${b.fishTipY.toFixed(1)}" stroke="${color}" stroke-width="2.6" stroke-opacity="${opVal}"${dashAttr} stroke-linecap="round"/>` +
+            `<circle cx="${b.fishJointX.toFixed(1)}" cy="0" r="3.6" fill="${color}"/>`
+          );
+        } else if (b.layoutMode === 'fishbone-sub') {
+          const midY = b.y + b.h / 2;
+          edges.push(
+            `<line x1="${b.fishRibAttachX.toFixed(1)}" y1="${midY.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${midY.toFixed(1)}" stroke="${color}" stroke-width="1.9" stroke-opacity="${opVal}" stroke-linecap="round"/>` +
+            `<circle cx="${b.fishRibAttachX.toFixed(1)}" cy="${midY.toFixed(1)}" r="2.4" fill="${color}"/>`
+          );
+        } else if (b.layoutMode === 'timeline-milestone') {
+          const stemEndY = b.timeSide === -1 ? b.y + b.h : b.y;
+          const dotFill = theme.canvasBg || 'var(--bg-primary)';
+          edges.push(
+            `<line x1="${b.timeStemX.toFixed(1)}" y1="0" x2="${b.timeStemX.toFixed(1)}" y2="${stemEndY.toFixed(1)}" stroke="${color}" stroke-width="2.3" stroke-opacity="${opVal}"${dashAttr} stroke-linecap="round"/>` +
+            `<circle cx="${b.timeStemX.toFixed(1)}" cy="0" r="5.5" fill="${dotFill}" stroke="${color}" stroke-width="2.6"/>`
+          );
+        } else if (b.layoutMode === 'timeline-sub') {
+          const trunkX = p.x + 18;
+          const startY = p.y + p.h;
+          const midY = b.y + b.h / 2;
+          edges.push(
+            `<path d="M ${trunkX.toFixed(1)} ${startY.toFixed(1)} L ${trunkX.toFixed(1)} ${(midY - 5).toFixed(1)} Q ${trunkX.toFixed(1)} ${midY.toFixed(1)} ${(trunkX + 5).toFixed(1)} ${midY.toFixed(1)} L ${b.x.toFixed(1)} ${midY.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.6" stroke-opacity="${opVal}" stroke-linecap="round"/>`
+          );
+        } else {
+          const sx = b.dir === 1 ? p.x + p.w : p.x;
+          const sy = p.y + p.h / 2;
+          const tx = b.dir === 1 ? b.x : b.x + b.w;
+          const ty = b.y + b.h / 2;
+          const dx = (tx - sx) * 0.48;
+          edges.push(`<path d="M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}" fill="none" stroke="${color}" stroke-width="${b.depth === 1 ? 2.6 : 1.8}" stroke-opacity="${opVal}"${dashAttr} stroke-linecap="round"/>`);
+        }
       }
 
       const isSelected = state.selectedId === b.node.id;
@@ -1517,37 +2439,54 @@ container holding the app. Specify either width or maxWidth, and either height o
       const isMain = b.depth === 1;
       const rx = isRoot ? 12 : isMain ? 9 : 7;
 
-      const fill = isRoot ? '#FF5F38' : isMain ? 'var(--node-main-bg)' : 'var(--node-bg)';
-      const textFill = isRoot ? '#FFFFFF' : 'var(--fg-primary)';
-      const stroke = isDropTarget ? '#10B981' : b.matched ? '#F59E0B' : (isRoot ? (isSelected ? 'var(--fg-primary)' : '#E0431E') : color);
+      const fill = isRoot ? theme.rootFill : isMain ? (theme.nodeMainBg || 'var(--node-main-bg)') : (theme.nodeBg || 'var(--node-bg)');
+      const textFill = isRoot ? theme.rootText : (theme.nodeText || 'var(--fg-primary)');
+      const stroke = isDropTarget ? '#10B981' : b.matched ? '#F59E0B' : (isRoot ? (isSelected ? (theme.nodeText || 'var(--fg-primary)') : theme.rootStroke) : color);
       const strokeW = isDropTarget ? 3 : b.matched ? 3 : (isSelected ? 2.6 : isMain ? 1.8 : 1.3);
+      const detachedDash = b.node._detached ? ' stroke-dasharray="4 2"' : '';
 
       const fontSize = isRoot ? 16 : isMain ? 14 : 13;
       const fontWeight = isRoot ? 700 : isMain ? 600 : 400;
       const lineH = Math.round(fontSize * 1.38);
-      const padX = isRoot ? 22 : isMain ? 16 : 13;
+      const padX = b.padX || (isRoot ? 22 : isMain ? 16 : 13);
+      const padY = b.padY || (isRoot ? 13 : isMain ? 9 : 7);
+
+      let inlineImgSvg = '';
+      let imgBlockH = 0;
+      if (b.imgInfo) {
+        const imgX = b.x + (b.w - b.imgInfo.w) / 2;
+        const imgY = b.y + Math.max(6, padY - 2);
+        imgBlockH = b.imgInfo.h + 8;
+        inlineImgSvg =
+          `<rect x="${imgX.toFixed(1)}" y="${imgY.toFixed(1)}" width="${b.imgInfo.w}" height="${b.imgInfo.h}" rx="5" fill="#FFFFFF" fill-opacity="${isRoot ? '0.92' : '0.55'}"/>` +
+          `<image href="${escapeHtml(b.imgInfo.uri)}" x="${imgX.toFixed(1)}" y="${imgY.toFixed(1)}" width="${b.imgInfo.w}" height="${b.imgInfo.h}" preserveAspectRatio="xMidYMid meet" data-lightbox-src="${escapeHtml(b.imgInfo.uri)}" data-lightbox-title="${escapeHtml(b.node.title)}" style="cursor:zoom-in"/>`;
+      }
+
+      const textBandY = b.y + imgBlockH;
+      const textBandH = b.h - imgBlockH;
+      const textMidY = textBandY + textBandH / 2;
       const textStartX = b.x + padX + (b.markerLeadW || 0);
-      const startTextY = b.y + (b.h - b.lines.length * lineH) / 2 + fontSize * 0.88;
+      const startTextY = textBandY + (textBandH - b.lines.length * lineH) / 2 + fontSize * 0.88;
 
       const tspans = b.lines.map((ln, i) => `<tspan x="${textStartX}" y="${(startTextY + i * lineH).toFixed(1)}">${escapeHtml(ln)}</tspan>`).join('');
 
       let markerSvg = '';
       if (b.visMarkers?.length) {
         let mx = b.x + padX - 2;
-        const my = b.y + b.h / 2;
+        const my = textMidY;
         for (const mk of b.visMarkers) {
           const mw = mk.label.length > 1 ? 22 : 16;
           markerSvg +=
-            `<rect x="${mx}" y="${my - 8}" width="${mw}" height="16" rx="4.5" fill="${isRoot ? '#FFFFFF' : mk.color}" fill-opacity="${isRoot ? '0.24' : '1'}"/>` +
-            `<text x="${mx + mw / 2}" y="${my + 3.8}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" pointer-events="none">${escapeHtml(mk.label)}</text>`;
+            `<rect x="${mx}" y="${(my - 8).toFixed(1)}" width="${mw}" height="16" rx="4.5" fill="${isRoot ? '#FFFFFF' : mk.color}" fill-opacity="${isRoot ? '0.24' : '1'}"/>` +
+            `<text x="${mx + mw / 2}" y="${(my + 3.8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" pointer-events="none">${escapeHtml(mk.label)}</text>`;
           mx += mw + 4;
         }
       }
 
       let badges = '';
       let badgeRightX = b.x + b.w - 10;
-      const cy = b.y + b.h / 2;
-      const badgeColor = isRoot ? '#FFFFFF' : color;
+      const cy = textMidY;
+      const badgeColor = isRoot ? theme.rootText : color;
 
       if (b.node.href) {
         const isCode = b.node.href.toLowerCase().startsWith('vscode://file/');
@@ -1559,39 +2498,61 @@ container holding the app. Specify either width or maxWidth, and either height o
           badgeRightX -= 16;
         }
       }
-      if (b.node.image?.src) {
+      if (b.node.image?.src && !b.imgInfo) {
         badges += `<g class="badge-action" data-note-id="${escapeHtml(b.node.id)}"><title>${escapeHtml(b.node.image.src)}</title><rect x="${badgeRightX - 12}" y="${cy - 6}" width="12" height="12" rx="2.5" fill="none" stroke="${badgeColor}" stroke-width="1.3"/><circle cx="${badgeRightX - 8.5}" cy="${cy - 2.5}" r="1.2" fill="${badgeColor}"/><path d="M${badgeRightX - 11} ${cy + 4} L${badgeRightX - 7.5} ${cy + 0.5} L${badgeRightX - 4.5} ${cy + 3.5}" fill="none" stroke="${badgeColor}" stroke-width="1.1"/></g>`;
         badgeRightX -= 16;
       }
       if (b.node.notes) {
-        badges += `<g class="badge-action" data-note-id="${escapeHtml(b.node.id)}"><title>${escapeHtml(b.node.notes)}</title><rect x="${badgeRightX - 10}" y="${cy - 5.5}" width="10" height="11" rx="2" fill="${badgeColor}" fill-opacity="0.85"/><line x1="${badgeRightX - 8}" y1="${cy - 2}" x2="${badgeRightX - 2}" y2="${cy - 2}" stroke="${isRoot ? '#FF5F38' : '#FFF'}" stroke-width="1.2"/><line x1="${badgeRightX - 8}" y1="${cy + 1.5}" x2="${badgeRightX - 3.5}" y2="${cy + 1.5}" stroke="${isRoot ? '#FF5F38' : '#FFF'}" stroke-width="1.2"/></g>`;
+        badges += `<g class="badge-action" data-note-id="${escapeHtml(b.node.id)}"><title>${escapeHtml(b.node.notes)}</title><rect x="${badgeRightX - 10}" y="${cy - 5.5}" width="10" height="11" rx="2" fill="${badgeColor}" fill-opacity="0.85"/><line x1="${badgeRightX - 8}" y1="${cy - 2}" x2="${badgeRightX - 2}" y2="${cy - 2}" stroke="${isRoot ? theme.rootFill : '#FFF'}" stroke-width="1.2"/><line x1="${badgeRightX - 8}" y1="${cy + 1.5}" x2="${badgeRightX - 3.5}" y2="${cy + 1.5}" stroke="${isRoot ? theme.rootFill : '#FFF'}" stroke-width="1.2"/></g>`;
         badgeRightX -= 15;
       }
       if (b.node.labels?.length) {
         badges += `<g><title>${escapeHtml(b.node.labels.join(', '))}</title><circle cx="${badgeRightX - 4}" cy="${cy}" r="4" fill="${badgeColor}" opacity="0.65"/></g>`;
       }
 
+      // Warm amber Callout speech bubble (`💬`) anchored 26px above topic box
+      let calloutSvg = '';
+      if (b.calloutDisp && b.calloutW > 0) {
+        const cxBox = b.x + 8;
+        const cyBox = b.y - 26;
+        const cw = b.calloutW;
+        const px = Math.min(cxBox + cw - 10, Math.max(cxBox + 10, b.x + Math.min(26, b.w / 2)));
+        expandStage(cxBox - 12, cyBox - 10, cxBox + cw + 12, cyBox + 28);
+        calloutSvg =
+          `<g class="topic-callout"><title>${escapeHtml(b.calloutTextRaw)}</title>` +
+          `<rect x="${cxBox.toFixed(1)}" y="${cyBox.toFixed(1)}" width="${cw}" height="21" rx="6.5" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.3"/>` +
+          `<path d="M ${(px - 4.5).toFixed(1)} ${(cyBox + 20.3).toFixed(1)} L ${px.toFixed(1)} ${(cyBox + 25.5).toFixed(1)} L ${(px + 4.5).toFixed(1)} ${(cyBox + 20.3).toFixed(1)}" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.3" stroke-linejoin="round"/>` +
+          `<line x1="${(px - 3.8).toFixed(1)}" y1="${(cyBox + 20.8).toFixed(1)}" x2="${(px + 3.8).toFixed(1)}" y2="${(cyBox + 20.8).toFixed(1)}" stroke="#FEF3C7" stroke-width="1.8"/>` +
+          `<text x="${(cxBox + 8.5).toFixed(1)}" y="${(cyBox + 14.3).toFixed(1)}" font-size="11" font-weight="600" fill="#92400E" pointer-events="none">💬 ${escapeHtml(b.calloutDisp)}</text>` +
+          `</g>`;
+      }
+
       let collapseBtn = '';
       if (!isRoot && (b.node.children?.length || 0) > 0) {
-        const btnX = b.dir === 1 ? b.x + b.w + 10 : b.x - 10;
+        const isBottomBtn = b.layoutMode === 'org-down';
+        const btnX = isBottomBtn ? (b.x + b.w / 2) : (b.dir === 1 ? b.x + b.w + 10 : b.x - 10);
+        const btnY = isBottomBtn ? (b.y + b.h + 10) : (b.y + b.h / 2);
+        if (b.hiddenCount > 0) expandStage(btnX - 16, btnY - 12, btnX + 16, btnY + 12);
         collapseBtn = b.hiddenCount > 0
-          ? `<g class="toggle-btn" data-toggle-id="${escapeHtml(b.node.id)}"><rect x="${btnX - 12}" y="${cy - 9}" width="24" height="18" rx="9" fill="${color}"/><text x="${btnX}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">${b.hiddenCount}</text></g>`
-          : `<g class="toggle-btn collapse-dot" data-toggle-id="${escapeHtml(b.node.id)}"><circle cx="${btnX}" cy="${cy}" r="7.5" fill="var(--bg-primary)" stroke="${color}" stroke-width="1.6"/><line x1="${btnX - 3.5}" y1="${cy}" x2="${btnX + 3.5}" y2="${cy}" stroke="${color}" stroke-width="1.6"/></g>`;
+          ? `<g class="toggle-btn" data-toggle-id="${escapeHtml(b.node.id)}"><rect x="${btnX - 12}" y="${btnY - 9}" width="24" height="18" rx="9" fill="${color}"/><text x="${btnX}" y="${btnY + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">${b.hiddenCount}</text></g>`
+          : `<g class="toggle-btn collapse-dot" data-toggle-id="${escapeHtml(b.node.id)}"><circle cx="${btnX}" cy="${btnY}" r="7.5" fill="${theme.canvasBg || 'var(--bg-primary)'}" stroke="${color}" stroke-width="1.6"/><line x1="${btnX - 3.5}" y1="${btnY}" x2="${btnX + 3.5}" y2="${btnY}" stroke="${color}" stroke-width="1.6"/></g>`;
       }
 
       const halo = isDropTarget
         ? `<rect class="sel-halo" x="${b.x - 5}" y="${b.y - 5}" width="${b.w + 10}" height="${b.h + 10}" rx="${rx + 4}" fill="none" stroke="#10B981" stroke-width="2.5" stroke-dasharray="4 2"/>`
         : isSelected
-        ? `<rect class="sel-halo" x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}" rx="${rx + 3}" fill="none" stroke="#FF5F38" stroke-width="2" stroke-opacity="0.75"/>`
+        ? `<rect class="sel-halo" x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}" rx="${rx + 3}" fill="none" stroke="${theme.rootFill}" stroke-width="2" stroke-opacity="0.78"/>`
         : '';
 
       nodes.push(
         `<g class="topic-node" data-node-id="${escapeHtml(b.node.id)}">
           ${halo}
-          <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
+          <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${detachedDash}/>
+          ${inlineImgSvg}
           ${markerSvg}
           <text font-size="${fontSize}" font-weight="${fontWeight}" fill="${textFill}" pointer-events="none">${tspans}</text>
           ${badges}
+          ${calloutSvg}
         </g>${collapseBtn}`
       );
     }
@@ -1620,7 +2581,7 @@ container holding the app. Specify either width or maxWidth, and either height o
           const lw = Math.min(180, Math.max(44, rel.title.length * 8 + 16));
           expandStage(lx - lw / 2 - 8, ly - 16, lx + lw / 2 + 8, ly + 16);
           relsSvg.push(
-            `<rect x="${(lx - lw / 2).toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="${lw}" height="20" rx="10" fill="var(--bg-primary)" stroke="#F97316" stroke-width="1.2"/>` +
+            `<rect x="${(lx - lw / 2).toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="${lw}" height="20" rx="10" fill="${theme.nodeBg || 'var(--bg-primary)'}" stroke="#F97316" stroke-width="1.2"/>` +
             `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#F97316">${escapeHtml(rel.title)}</text>`
           );
         }
@@ -1631,6 +2592,7 @@ container holding the app. Specify either width or maxWidth, and either height o
 
     const defsSvg = `<defs><marker id="rel-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F97316"/></marker></defs>`;
     stage.innerHTML = `${defsSvg}<g class="boundaries">${boundariesSvg.join('')}</g><g class="edges">${edges.join('')}</g><g class="rels">${relsSvg.join('')}</g><g class="nodes">${nodes.join('')}</g>`;
+    renderMinimap();
     if (autoFit) requestAnimationFrame(fitToViewport); else applyTransform();
   }
 
@@ -1690,23 +2652,29 @@ container holding the app. Specify either width or maxWidth, and either height o
   }
 
   function renderOutlineHTML(node, depth, branchColor, forceExpandIds) {
+    const theme = activeTheme();
+    const palette = theme.colors;
     const q = state.searchQuery.trim().toLowerCase();
     const matched = q.length > 0 && (
       node.title.toLowerCase().includes(q) ||
       (node.notes || '').toLowerCase().includes(q) ||
       (node.labels || []).some((l) => l.toLowerCase().includes(q)) ||
+      (node.callouts || []).some((c) => String(c?.title || '').toLowerCase().includes(q)) ||
       (node.href || '').toLowerCase().includes(q)
     );
     const isSelected = state.selectedId === node.id;
     const hasChildren = (node.children?.length || 0) > 0;
     const collapsed = Boolean(node.collapsed) && depth > 0 && !forceExpandIds.has(node.id);
     const childrenHtml = hasChildren && !collapsed
-      ? `<div class="outline-children">${node.children.map((ch, idx) => renderOutlineHTML(ch, depth + 1, depth === 0 ? BRANCH_COLORS[idx % BRANCH_COLORS.length] : branchColor, forceExpandIds)).join('')}</div>`
+      ? `<div class="outline-children">${node.children.map((ch, idx) => renderOutlineHTML(ch, depth + 1, depth === 0 ? palette[idx % palette.length] : branchColor, forceExpandIds)).join('')}</div>`
       : '';
     const markersHtml = resolveVisualMarkers(node.markers)
       .map((m) => `<span style="background:${m.color};color:#fff;font-size:10px;font-weight:700;padding:0 5px;border-radius:4px">${escapeHtml(m.label)}</span>`)
       .join('');
     const labelsHtml = (node.labels || []).map((l) => `<span class="tag-pill">${escapeHtml(l)}</span>`).join('');
+    const calloutsHtml = (node.callouts || []).map((c) => `<span class="callout-pill">💬 ${escapeHtml(c.title)}</span>`).join('');
+    const thumbUri = node.image?.src ? state.thumbnails[node.image.src] : null;
+    const imgChip = thumbUri ? `<img src="${escapeHtml(thumbUri)}" data-lightbox-src="${escapeHtml(thumbUri)}" data-lightbox-title="${escapeHtml(node.title)}" style="height:22px;max-width:44px;object-fit:contain;border-radius:3px;border:1px solid var(--border-primary);cursor:zoom-in" alt="" />` : '';
     const isCodeLink = typeof node.href === 'string' && node.href.toLowerCase().startsWith('vscode://file/');
     const linkHtml = node.href ? `<a class="outline-link" href="${escapeHtml(node.href)}" data-ext-href="${escapeHtml(node.href)}">${isCodeLink ? '&lt;/&gt;' : '↗'}</a>` : '';
     const notesHtml = node.notes ? `<div style="padding-left:${depth * 20 + 34}px"><div class="outline-note">${escapeHtml(node.notes)}</div></div>` : '';
@@ -1714,7 +2682,9 @@ container holding the app. Specify either width or maxWidth, and either height o
       <div class="outline-row ${isSelected ? 'selected' : ''} ${matched ? 'matched' : ''}" data-node-id="${escapeHtml(node.id)}" style="padding-left:${depth * 20 + 12}px">
         ${hasChildren && depth > 0 ? `<button class="outline-caret" data-toggle-id="${escapeHtml(node.id)}">${collapsed ? '▸' : '▾'}</button>` : `<span class="outline-bullet" style="background:${branchColor}"></span>`}
         ${markersHtml}
+        ${imgChip}
         <span class="outline-title ${depth === 0 ? 'root-title' : ''}">${escapeHtml(node.title)}</span>
+        ${calloutsHtml}
         ${labelsHtml}
         ${linkHtml}
         ${collapsed ? `<span class="collapsed-pill">${countSubtree(node)}</span>` : ''}
@@ -1773,6 +2743,10 @@ container holding the app. Specify either width or maxWidth, and either height o
   async function saveCurrentFile() {
     if (!state.sheets.length) return;
     commitInlineEdit(true);
+    const activeSh = currentSheet();
+    if (activeSh?.rootTopic && LAYOUT_TO_STRUCTURE[state.layout]) {
+      activeSh.rootTopic.structureClass = LAYOUT_TO_STRUCTURE[state.layout];
+    }
     state.saving = true;
     renderToolbar();
     try {
@@ -1863,13 +2837,15 @@ container holding the app. Specify either width or maxWidth, and either height o
     tempWrap.innerHTML = stage.innerHTML;
     tempWrap.querySelectorAll('.sel-halo, .collapse-dot').forEach((el) => el.remove());
 
+    const theme = activeTheme();
+    const bgHex = theme.exportBg || '#ffffff';
     const cloned = tempWrap.innerHTML
-      .replace(/var\(--node-bg\)/g, '#ffffff')
-      .replace(/var\(--node-main-bg\)/g, '#f8fafc')
-      .replace(/var\(--fg-primary\)/g, '#18181b')
-      .replace(/var\(--bg-primary\)/g, '#ffffff');
-    const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w}" height="${h}" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',sans-serif">${cloned}</svg>`;
-    return { svgDoc, width: w, height: h };
+      .replace(/var\(--node-bg\)/g, theme.exportNodeBg || '#ffffff')
+      .replace(/var\(--node-main-bg\)/g, theme.exportMainBg || '#f8fafc')
+      .replace(/var\(--fg-primary\)/g, theme.exportText || '#18181b')
+      .replace(/var\(--bg-primary\)/g, bgHex);
+    const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w}" height="${h}" style="background:${bgHex};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',sans-serif">${cloned}</svg>`;
+    return { svgDoc, width: w, height: h, bgHex };
   }
 
   function exportSvgFile() {
@@ -1896,7 +2872,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     const blob = new Blob([built.svgDoc], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     img.onload = () => {
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = built.bgHex || '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
@@ -1914,11 +2890,14 @@ container holding the app. Specify either width or maxWidth, and either height o
     img.src = url;
   }
 
-  async function exportXlsxByMode(mode) {
+  async function exportXlsxByMode(choice) {
     state.xlsxMenuOpen = false;
     renderToolbar();
     if (!state.sheets.length) return;
     commitInlineEdit(true);
+    const isPlatformCase = choice === 'metersphere' || choice === 'tapd';
+    const mode = isPlatformCase ? 'testcase' : choice;
+    const platform = choice === 'hierarchy' ? undefined : (isPlatformCase ? choice : 'generic');
     try {
       const res = await apiFetch('/api/export-xlsx', {
         method: 'POST',
@@ -1927,6 +2906,7 @@ container holding the app. Specify either width or maxWidth, and either height o
           file_path: state.filePath || '',
           sheets: state.sheets,
           mode,
+          ...(platform ? { platform } : {}),
           lang: state.lang,
           workspaceUris: state.workspaceUris,
         }),
@@ -1968,6 +2948,7 @@ container holding the app. Specify either width or maxWidth, and either height o
   function reparentTopicOnCanvas(draggedId, newParentId) {
     const sheet = currentSheet();
     if (!sheet || !draggedId || !newParentId || draggedId === newParentId) return false;
+    if (draggedId === state.focusTopicId) return false;
     const src = findNodeAndParent(sheet.rootTopic, draggedId);
     const dst = findNodeAndParent(sheet.rootTopic, newParentId);
     if (!src || !src.parent || !dst) return false;
@@ -1989,7 +2970,7 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   function reorderSelectedSibling(delta) {
     const sheet = currentSheet();
-    if (!sheet || !state.selectedId) return;
+    if (!sheet || !state.selectedId || state.selectedId === state.focusTopicId) return;
     const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
     if (!found || !found.parent) return;
     const sibs = found.parent.children;
@@ -2021,6 +3002,7 @@ container holding the app. Specify either width or maxWidth, and either height o
   function addSiblingTopic() {
     const sheet = currentSheet();
     if (!sheet || !state.selectedId) return;
+    if (state.selectedId === state.focusTopicId) { addChildTopic(); return; }
     const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
     if (!found || !found.parent) { addChildTopic(); return; }
     pushUndo();
@@ -2035,6 +3017,10 @@ container holding the app. Specify either width or maxWidth, and either height o
   function deleteSelectedTopic() {
     const sheet = currentSheet();
     if (!sheet || !state.selectedId) return;
+    if (state.selectedId === state.focusTopicId) {
+      toast(T().toastFocusRootNoDelete, true);
+      return;
+    }
     const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
     if (!found || !found.parent) { toast(T().toastRootNoDelete, true); return; }
     pushUndo();
@@ -2059,8 +3045,30 @@ container holding the app. Specify either width or maxWidth, and either height o
   function navigateByArrow(key) {
     const sheet = currentSheet();
     if (!sheet || !state.selectedId) return;
-    const found = findNodeAndParent(sheet.rootTopic, state.selectedId);
+    const activeRoot = getActiveRoot(sheet);
+    const found = findNodeAndParent(activeRoot, state.selectedId);
     if (!found) return;
+
+    if (state.layout === 'org-down') {
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+        if (!found.parent) return;
+        const sibs = found.parent.children || [];
+        const nextIdx = key === 'ArrowLeft' ? Math.max(0, found.index - 1) : Math.min(sibs.length - 1, found.index + 1);
+        state.selectedId = sibs[nextIdx].id;
+      } else if (key === 'ArrowDown') {
+        if (found.node.children?.length) {
+          found.node.collapsed = false;
+          state.selectedId = found.node.children[0].id;
+        }
+      } else if (key === 'ArrowUp') {
+        if (found.parent) state.selectedId = found.parent.id;
+      }
+      renderMainBody(false);
+      renderToolbar();
+      if (state.showInspector) renderInspector();
+      return;
+    }
+
     const curBox = latestBoxes.find((b) => b.node.id === state.selectedId);
     const dir = curBox ? curBox.dir : 1;
 
@@ -2081,18 +3089,60 @@ container holding the app. Specify either width or maxWidth, and either height o
       }
     }
     renderMainBody(false);
+    renderToolbar();
     if (state.showInspector) renderInspector();
   }
 
   function setCollapseDepth(maxD) {
     const sheet = currentSheet();
     if (!sheet) return;
+    const root = getActiveRoot(sheet);
     const walk = (n, d) => {
       if (d > 0 && (n.children?.length || 0) > 0) n.collapsed = d >= maxD;
       (n.children || []).forEach((c) => walk(c, d + 1));
     };
-    walk(sheet.rootTopic, 0);
+    walk(root, 0);
     renderAll(true);
+  }
+
+  function toggleFocusSubtree(explicitTargetId = null) {
+    const sheet = currentSheet();
+    if (!sheet) return;
+    commitInlineEdit(true);
+    const targetId = explicitTargetId || state.selectedId;
+    if (!targetId || targetId === sheet.rootTopic.id) {
+      if (state.focusTopicId) {
+        state.focusTopicId = null;
+        renderAll(true);
+      }
+      return;
+    }
+    if (state.focusTopicId === targetId) {
+      state.focusTopicId = null;
+      renderAll(true);
+      return;
+    }
+    const found = findNodeAndParent(sheet.rootTopic, targetId);
+    if (!found || !found.parent) return;
+    state.focusTopicId = targetId;
+    state.selectedId = targetId;
+    renderAll(true);
+    toast(T().toastFocused(found.node.title));
+  }
+
+  function exitFocusSubtree() {
+    if (!state.focusTopicId) return false;
+    commitInlineEdit(true);
+    state.focusTopicId = null;
+    renderAll(true);
+    return true;
+  }
+
+  function openImageLightbox(srcUri, titleStr = '') {
+    if (!srcUri) return;
+    state.lightboxSrc = srcUri;
+    state.lightboxTitle = titleStr || '';
+    renderLightboxModal();
   }
 
   function stepSearchMatch(delta = 1) {
@@ -2102,6 +3152,8 @@ container holding the app. Specify either width or maxWidth, and either height o
     state.selectedId = targetId;
     renderMainBody(false);
     updateSearchCounterText();
+    const fBtn = document.getElementById('btn-focus-subtree');
+    if (fBtn) fBtn.disabled = !(state.focusTopicId || (state.selectedId && state.selectedId !== currentSheet()?.rootTopic?.id));
     centerOnNodeId(targetId);
     if (state.showInspector) renderInspector();
   }
@@ -2198,11 +3250,56 @@ container holding the app. Specify either width or maxWidth, and either height o
     });
   }
 
+  function renderFocusBreadcrumb() {
+    const bar = document.getElementById('focus-breadcrumb');
+    if (!bar) return;
+    const sheet = currentSheet();
+    if (!sheet || !state.focusTopicId || state.focusTopicId === sheet.rootTopic.id) {
+      bar.style.display = 'none';
+      return;
+    }
+    const chain = findAncestorChain(sheet.rootTopic, state.focusTopicId);
+    if (!chain || chain.length < 2) {
+      state.focusTopicId = null;
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    const crumbsHtml = chain.map((node, idx) => {
+      const isRoot = idx === 0;
+      const isCur = idx === chain.length - 1;
+      const label = `${isRoot ? '🏠 ' : ''}${node.title}`;
+      return (idx > 0 ? `<span class="focus-sep">›</span>` : '') +
+        `<button type="button" class="focus-crumb ${isCur ? 'current' : ''}" data-crumb-id="${escapeHtml(node.id)}" title="${escapeHtml(node.title)}">${escapeHtml(label)}</button>`;
+    }).join('');
+    bar.innerHTML = `
+      <div class="focus-crumbs">${crumbsHtml}</div>
+      <button type="button" class="btn-mini accent" id="btn-exit-focus">${escapeHtml(T().focusExitBtn)}</button>
+    `;
+    bar.querySelectorAll('[data-crumb-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.crumbId;
+        if (!cid || cid === state.focusTopicId) return;
+        commitInlineEdit(true);
+        if (cid === sheet.rootTopic.id) {
+          state.focusTopicId = null;
+          state.selectedId = sheet.rootTopic.id;
+        } else {
+          state.focusTopicId = cid;
+          state.selectedId = cid;
+        }
+        renderAll(true);
+      });
+    });
+    document.getElementById('btn-exit-focus')?.addEventListener('click', exitFocusSubtree);
+  }
+
   function renderToolbar() {
     const t = T();
     const bar = document.getElementById('topbar');
     const hasMap = state.sheets.length > 0;
     const sheet = currentSheet();
+    const curThemeKey = resolveSheetThemeKey(sheet?.theme);
 
     bar.innerHTML = `
       <div class="toolbar-left">
@@ -2216,6 +3313,9 @@ container holding the app. Specify either width or maxWidth, and either height o
           <div class="seg-group">
             <button class="seg-btn ${state.layout === 'balanced' ? 'active' : ''}" data-layout="balanced">${escapeHtml(t.viewBalanced)}</button>
             <button class="seg-btn ${state.layout === 'right' ? 'active' : ''}" data-layout="right">${escapeHtml(t.viewRight)}</button>
+            <button class="seg-btn ${state.layout === 'org-down' ? 'active' : ''}" data-layout="org-down">${escapeHtml(t.viewOrgDown)}</button>
+            <button class="seg-btn ${state.layout === 'fishbone' ? 'active' : ''}" data-layout="fishbone">${escapeHtml(t.viewFishbone)}</button>
+            <button class="seg-btn ${state.layout === 'timeline' ? 'active' : ''}" data-layout="timeline">${escapeHtml(t.viewTimeline)}</button>
             <button class="seg-btn ${state.layout === 'outline' ? 'active' : ''}" data-layout="outline">${escapeHtml(t.viewOutline)}</button>
           </div>` : ''}
       </div>
@@ -2229,13 +3329,28 @@ container holding the app. Specify either width or maxWidth, and either height o
           <button class="btn-ghost" id="btn-add-child" title="${escapeHtml(t.addChildTip)}">${escapeHtml(t.addChild)}</button>
           <button class="btn-ghost" id="btn-add-sibling" title="${escapeHtml(t.addSiblingTip)}">${escapeHtml(t.addSibling)}</button>
           <button class="btn-ghost ${state.showInspector ? 'active' : ''}" id="btn-toggle-insp" title="${escapeHtml(t.notesLabelsTip)}">${escapeHtml(t.notesLabels)}</button>
+          <span class="xlsx-menu-wrap">
+            <button class="btn-ghost ${state.themeMenuOpen ? 'active' : ''}" id="btn-theme-menu" title="${escapeHtml(t.themeBtnTip)}">🎨</button>
+            <div class="xlsx-popover ${state.themeMenuOpen ? 'open' : ''}" id="theme-popover" style="min-width:176px">
+              ${Object.values(THEME_PALETTES).map((tp) => `
+                <button class="xlsx-opt ${tp.id === curThemeKey ? 'active' : ''}" data-theme-id="${escapeHtml(tp.id)}">
+                  <span style="display:inline-flex;align-items:center;gap:7px">
+                    <span class="theme-swatch" style="background:${tp.swatch}"></span>
+                    <span>${escapeHtml(state.lang === 'zh' ? tp.zh : tp.en)}</span>
+                  </span>
+                  <span>${tp.id === curThemeKey ? '✓' : ''}</span>
+                </button>`).join('')}
+            </div>
+          </span>
           <button class="btn-ghost" id="btn-copy-md" title="${escapeHtml(t.copyMdTip)}">${escapeHtml(t.copyMd)}</button>
           ${state.layout !== 'outline' ? `<button class="btn-ghost" id="btn-export-svg" title="${escapeHtml(t.exportSvgTip)}">${escapeHtml(t.exportSvg)}</button><button class="btn-ghost" id="btn-export-png" title="${escapeHtml(t.exportPngTip)}">${escapeHtml(t.exportPng)}</button>` : ''}
           <span class="xlsx-menu-wrap">
-            <button class="btn-ghost" id="btn-export-xlsx" title="${escapeHtml(t.exportXlsxTip)}">${escapeHtml(t.exportXlsx)}</button>
+            <button class="btn-ghost ${state.xlsxMenuOpen ? 'active' : ''}" id="btn-export-xlsx" title="${escapeHtml(t.exportXlsxTip)}">${escapeHtml(t.exportXlsx)}</button>
             <div class="xlsx-popover ${state.xlsxMenuOpen ? 'open' : ''}" id="xlsx-popover">
               <button class="xlsx-opt" data-xlsx-mode="hierarchy">${escapeHtml(t.xlsxHierarchyOpt)}</button>
               <button class="xlsx-opt" data-xlsx-mode="testcase">${escapeHtml(t.xlsxTestcaseOpt)}</button>
+              <button class="xlsx-opt" data-xlsx-mode="metersphere">${escapeHtml(t.xlsxMetersphereOpt)}</button>
+              <button class="xlsx-opt" data-xlsx-mode="tapd">${escapeHtml(t.xlsxTapdOpt)}</button>
             </div>
           </span>
           <button class="btn-ghost" id="btn-undo" ${state.undoStack.length === 0 ? 'disabled' : ''} title="${escapeHtml(t.undoTip)}">${escapeHtml(t.undo)}</button>
@@ -2257,7 +3372,11 @@ container holding the app. Specify either width or maxWidth, and either height o
     bar.querySelectorAll('[data-layout]').forEach((b) => {
       b.addEventListener('click', () => {
         commitInlineEdit(true);
-        state.layout = b.dataset.layout;
+        const nextL = b.dataset.layout;
+        state.layout = nextL;
+        if (sheet?.rootTopic && LAYOUT_TO_STRUCTURE[nextL]) {
+          sheet.rootTopic.structureClass = LAYOUT_TO_STRUCTURE[nextL];
+        }
         renderAll(true);
       });
     });
@@ -2302,11 +3421,35 @@ container holding the app. Specify either width or maxWidth, and either height o
       renderInspector();
       renderToolbar();
     });
+    document.getElementById('btn-theme-menu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.xlsxMenuOpen = false;
+      state.themeMenuOpen = !state.themeMenuOpen;
+      renderToolbar();
+    });
+    bar.querySelectorAll('[data-theme-id]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tid = btn.dataset.themeId;
+        state.themeMenuOpen = false;
+        if (sheet && THEME_PALETTES[tid]) {
+          pushUndo();
+          sheet.theme = tid;
+          state.dirty = true;
+          renderAll(false);
+          const tp = THEME_PALETTES[tid];
+          toast(t.toastThemeChanged(state.lang === 'zh' ? tp.zh : tp.en));
+        } else {
+          renderToolbar();
+        }
+      });
+    });
     document.getElementById('btn-copy-md')?.addEventListener('click', copyMarkdownOutline);
     document.getElementById('btn-export-svg')?.addEventListener('click', exportSvgFile);
     document.getElementById('btn-export-png')?.addEventListener('click', exportPngFile);
     document.getElementById('btn-export-xlsx')?.addEventListener('click', (e) => {
       e.stopPropagation();
+      state.themeMenuOpen = false;
       state.xlsxMenuOpen = !state.xlsxMenuOpen;
       renderToolbar();
     });
@@ -2323,6 +3466,10 @@ container holding the app. Specify either width or maxWidth, and either height o
     if (!hasMap || !sheet) { bottomBar.style.display = 'none'; return; }
     bottomBar.style.display = 'flex';
     const totalNodes = 1 + countSubtree(sheet.rootTopic);
+    const canFocus = Boolean(state.focusTopicId || (state.selectedId && state.selectedId !== sheet.rootTopic.id));
+    const isFocusedActive = Boolean(state.focusTopicId);
+    const miniVis = isMinimapVisible();
+
     bottomBar.innerHTML = `
       <div class="sheet-tabs">
         ${state.sheets.map((s, idx) => `<button class="sheet-tab ${idx === state.activeSheet ? 'active' : ''}" data-sheet-idx="${idx}">${escapeHtml(s.title)}</button>`).join('')}
@@ -2332,23 +3479,37 @@ container holding the app. Specify either width or maxWidth, and either height o
       <div class="bottom-controls">
         ${sc?.ui?.addArtifactComment ? `<button class="btn-mini" id="btn-attach-ctx" title="${escapeHtml(t.attachChatTip)}">${escapeHtml(t.attachChat)}</button>` : ''}
         ${sc?.agent?.sendMessage && sc?.conversationId ? `<button class="btn-mini accent" id="btn-ai-expand" title="${escapeHtml(t.aiExpandTip)}">${escapeHtml(t.aiExpand)}</button>` : ''}
-        <button class="btn-mini" id="btn-expand-all">${escapeHtml(t.expandAll)}</button>
-        <button class="btn-mini" id="btn-collapse-2">${escapeHtml(t.level2)}</button>
+        <button class="btn-mini ${isFocusedActive ? 'active' : ''}" id="btn-focus-subtree" ${canFocus ? '' : 'disabled'} title="${escapeHtml(t.focusBtnTip)}">${escapeHtml(t.focusBtn)}</button>
+        <div class="depth-group">
+          <button class="depth-btn" data-depth="1">${escapeHtml(t.depthL1)}</button>
+          <button class="depth-btn" data-depth="2">${escapeHtml(t.depthL2)}</button>
+          <button class="depth-btn" data-depth="3">${escapeHtml(t.depthL3)}</button>
+          <button class="depth-btn" data-depth="999">${escapeHtml(t.expandAll)}</button>
+        </div>
         ${state.layout !== 'outline' ? `
           <div class="zoom-controls">
+            <button class="btn-mini ${miniVis ? 'active' : ''}" id="btn-minimap" title="${escapeHtml(t.minimapTip)}">${escapeHtml(t.minimapBtn)}</button>
             <button class="icon-mini" id="btn-zoom-out">−</button>
             <span id="zoom-readout">${Math.round(state.scale * 100)}%</span>
             <button class="icon-mini" id="btn-zoom-in">+</button>
             <button class="btn-mini" id="btn-zoom-fit">${escapeHtml(t.fitView)}</button>
           </div>` : ''}
+        <button class="btn-mini ${state.showShortcutsModal ? 'active' : ''}" id="btn-shortcuts" title="${escapeHtml(t.shortcutsTip)}">?</button>
       </div>
     `;
 
     bottomBar.querySelectorAll('[data-sheet-idx]').forEach((b) => {
       b.addEventListener('click', () => {
+        commitInlineEdit(true);
         const idx = Number(b.dataset.sheetIdx);
         state.activeSheet = idx;
-        state.selectedId = state.sheets[idx].rootTopic.id;
+        state.focusTopicId = null;
+        const nextRoot = state.sheets[idx].rootTopic;
+        state.selectedId = nextRoot.id;
+        if (state.layout !== 'outline') {
+          const autoL = layoutFromStructureClass(nextRoot.structureClass);
+          state.layout = autoL || 'balanced';
+        }
         renderAll(true);
       });
     });
@@ -2358,17 +3519,31 @@ container holding the app. Specify either width or maxWidth, and either height o
       const ns = { id: uid(), title: `${t.sheetPrefix} ${idx}`, relationships: [], rootTopic: { id: uid(), title: `${t.centralTopicPrefix} ${idx}`, children: [] } };
       state.sheets.push(ns);
       state.activeSheet = state.sheets.length - 1;
+      state.focusTopicId = null;
       state.selectedId = ns.rootTopic.id;
+      if (state.layout !== 'outline') state.layout = 'balanced';
       state.dirty = true;
       renderAll(true);
     });
     document.getElementById('btn-attach-ctx')?.addEventListener('click', attachSelectedToChat);
     document.getElementById('btn-ai-expand')?.addEventListener('click', askAiToExpandSelected);
-    document.getElementById('btn-expand-all')?.addEventListener('click', () => setCollapseDepth(99));
-    document.getElementById('btn-collapse-2')?.addEventListener('click', () => setCollapseDepth(1));
+    document.getElementById('btn-focus-subtree')?.addEventListener('click', () => toggleFocusSubtree());
+    bottomBar.querySelectorAll('[data-depth]').forEach((btn) => {
+      btn.addEventListener('click', () => setCollapseDepth(Number(btn.dataset.depth)));
+    });
+    document.getElementById('btn-minimap')?.addEventListener('click', () => {
+      state.minimapMode = isMinimapVisible() ? 'off' : 'on';
+      renderMinimap();
+      renderToolbar();
+    });
     document.getElementById('btn-zoom-out')?.addEventListener('click', () => { state.scale = Math.max(0.2, state.scale / 1.18); applyTransform(); });
     document.getElementById('btn-zoom-in')?.addEventListener('click', () => { state.scale = Math.min(2.8, state.scale * 1.18); applyTransform(); });
     document.getElementById('btn-zoom-fit')?.addEventListener('click', fitToViewport);
+    document.getElementById('btn-shortcuts')?.addEventListener('click', () => {
+      state.showShortcutsModal = !state.showShortcutsModal;
+      renderShortcutsModal();
+      renderToolbar();
+    });
   }
 
   function renderInspector() {
@@ -2380,6 +3555,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     if (!found) { panel.style.display = 'none'; return; }
     panel.style.display = 'flex';
     const n = found.node;
+    const isFocusedRoot = state.focusTopicId === n.id;
     const curMarkers = new Set((n.markers || []).map((m) => String(typeof m === 'string' ? m : m?.markerId || '')));
     const thumbUri = n.image?.src ? state.thumbnails[n.image.src] : null;
 
@@ -2390,17 +3566,22 @@ container holding the app. Specify either width or maxWidth, and either height o
     };
     collectOpts(sheet.rootTopic, '');
     const nodeRels = (sheet.relationships || []).filter((r) => r.end1Id === n.id || r.end2Id === n.id);
+    const nodeCallouts = Array.isArray(n.callouts) ? n.callouts : [];
+    const nodeChildren = Array.isArray(n.children) ? n.children : [];
+    const nodeBoundaries = Array.isArray(n.boundaries) ? n.boundaries : [];
+    const nodeSummaries = Array.isArray(n.summaries) ? n.summaries : [];
 
     panel.innerHTML = `
       <div class="insp-header">
         <span>${escapeHtml(t.inspHeader)}</span>
         <div>
-          ${found.parent ? `<button class="icon-mini" id="btn-move-up" title="${escapeHtml(t.moveUpTip)}">↑</button><button class="icon-mini" id="btn-move-down" title="${escapeHtml(t.moveDownTip)}">↓</button>` : ''}
+          ${found.parent ? `<button class="icon-mini" id="btn-insp-focus" title="${escapeHtml(t.focusBtnTip)}">🎯</button>` : ''}
+          ${found.parent && !isFocusedRoot ? `<button class="icon-mini" id="btn-move-up" title="${escapeHtml(t.moveUpTip)}">↑</button><button class="icon-mini" id="btn-move-down" title="${escapeHtml(t.moveDownTip)}">↓</button>` : ''}
           <button class="icon-mini" id="btn-close-insp">✕</button>
         </div>
       </div>
       <div class="insp-body">
-        ${thumbUri ? `<label class="field-label">${escapeHtml(t.fieldImage)}</label><img class="insp-thumb" src="${escapeHtml(thumbUri)}" alt="Embedded topic asset" />` : ''}
+        ${thumbUri ? `<label class="field-label">${escapeHtml(t.fieldImage)}</label><img class="insp-thumb" id="insp-thumb-img" src="${escapeHtml(thumbUri)}" alt="Embedded topic asset" />` : ''}
         <label class="field-label">${escapeHtml(t.fieldTitle)}</label>
         <input id="insp-title" class="field-input" type="text" value="${escapeHtml(n.title)}" />
         <label class="field-label">${escapeHtml(t.fieldMarkers)}</label>
@@ -2415,7 +3596,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         <textarea id="insp-notes" class="field-textarea" rows="4" placeholder="${escapeHtml(t.fieldNotesPh)}">${escapeHtml(n.notes || '')}</textarea>
         <div class="insp-actions">
           <button class="btn-primary" id="btn-apply-node">${escapeHtml(t.applyBtn)}</button>
-          ${found.parent ? `<button class="btn-danger" id="btn-delete-node">${escapeHtml(t.deleteNodeBtn)}</button>` : ''}
+          ${found.parent && !isFocusedRoot ? `<button class="btn-danger" id="btn-delete-node">${escapeHtml(t.deleteNodeBtn)}</button>` : ''}
         </div>
         ${allSheetTopics.length ? `
           <label class="field-label" style="margin-top:4px">${escapeHtml(t.fieldRelationships)}</label>
@@ -2432,6 +3613,41 @@ container holding the app. Specify either width or maxWidth, and either height o
           <div style="display:flex;gap:5px">
             <input id="insp-rel-title" class="field-input" type="text" placeholder="${escapeHtml(t.relLabelPh)}" />
             <button class="btn-ghost" id="btn-add-rel" style="white-space:nowrap">${escapeHtml(t.addRelBtn)}</button>
+          </div>
+        ` : ''}
+        <label class="field-label" style="margin-top:4px">${escapeHtml(t.fieldCallouts)}</label>
+        ${nodeCallouts.length ? `<div class="rel-list">${nodeCallouts.map((c, idx) =>
+          `<div class="rel-item"><span>💬 ${escapeHtml(c.title)}</span><button class="icon-mini" data-del-callout="${idx}">✕</button></div>`
+        ).join('')}</div>` : ''}
+        <div style="display:flex;gap:5px">
+          <input id="insp-callout-title" class="field-input" type="text" placeholder="${escapeHtml(t.calloutPh)}" />
+          <button class="btn-ghost" id="btn-add-callout" style="white-space:nowrap">${escapeHtml(t.addCalloutBtn)}</button>
+        </div>
+        ${nodeChildren.length > 0 ? `
+          <label class="field-label" style="margin-top:4px">${escapeHtml(t.fieldBoundsSums)}</label>
+          ${(nodeBoundaries.length || nodeSummaries.length) ? `<div class="rel-list">
+            ${nodeBoundaries.map((bd, idx) => {
+              const [rs, re] = parseRangePair(bd.range, nodeChildren.length - 1);
+              return `<div class="rel-item"><span>🔲 [${rs + 1}..${re + 1}] ${escapeHtml(bd.title || t.boundaryDefaultLabel)}</span><button class="icon-mini" data-del-boundary="${idx}">✕</button></div>`;
+            }).join('')}
+            ${nodeSummaries.map((sm, idx) => {
+              const [rs, re] = parseRangePair(sm.range, nodeChildren.length - 1);
+              return `<div class="rel-item"><span>⦄ [${rs + 1}..${re + 1}] ${escapeHtml(sm.title || t.summaryDefaultLabel)}</span><button class="icon-mini" data-del-summary="${idx}">✕</button></div>`;
+            }).join('')}
+          </div>` : ''}
+          <div style="display:flex;gap:5px;align-items:center">
+            <select id="insp-range-start" class="field-input" title="${escapeHtml(t.rangeStartTip)}">
+              ${nodeChildren.map((ch, idx) => `<option value="${idx}">#${idx + 1} ${escapeHtml(ch.title.slice(0, 16))}</option>`).join('')}
+            </select>
+            <span style="color:var(--fg-tertiary);font-size:11px">..</span>
+            <select id="insp-range-end" class="field-input" title="${escapeHtml(t.rangeEndTip)}">
+              ${nodeChildren.map((ch, idx) => `<option value="${idx}" ${idx === nodeChildren.length - 1 ? 'selected' : ''}>#${idx + 1} ${escapeHtml(ch.title.slice(0, 16))}</option>`).join('')}
+            </select>
+          </div>
+          <input id="insp-bs-title" class="field-input" type="text" placeholder="${escapeHtml(t.bsLabelPh)}" />
+          <div style="display:flex;gap:5px">
+            <button class="btn-ghost" id="btn-add-boundary" style="flex:1;white-space:nowrap">${escapeHtml(t.addBoundaryBtn)}</button>
+            <button class="btn-ghost" id="btn-add-summary" style="flex:1;white-space:nowrap">${escapeHtml(t.addSummaryBtn)}</button>
           </div>
         ` : ''}
         <div class="insp-hint">${escapeHtml(t.inspHint)}</div>
@@ -2457,6 +3673,13 @@ container holding the app. Specify either width or maxWidth, and either height o
       if (nEl) n.notes = nEl.value.trim() || undefined;
     };
 
+    document.getElementById('insp-thumb-img')?.addEventListener('click', () => {
+      if (thumbUri) openImageLightbox(thumbUri, n.title);
+    });
+    document.getElementById('btn-insp-focus')?.addEventListener('click', () => {
+      syncDraftInputs();
+      toggleFocusSubtree(n.id);
+    });
     document.getElementById('btn-close-insp')?.addEventListener('click', () => {
       state.showInspector = false;
       renderInspector();
@@ -2511,6 +3734,105 @@ container holding the app. Specify either width or maxWidth, and either height o
       renderMainBody(false);
       renderInspector();
       renderToolbar();
+    });
+
+    // Callouts authoring
+    const addCalloutFn = () => {
+      const val = document.getElementById('insp-callout-title')?.value?.trim() || '';
+      if (!val) return;
+      pushUndo();
+      syncDraftInputs();
+      n.callouts = Array.isArray(n.callouts) ? n.callouts : [];
+      n.callouts.push({ id: uid(), title: val });
+      state.dirty = true;
+      renderMainBody(false);
+      renderInspector();
+      renderToolbar();
+    };
+    document.getElementById('btn-add-callout')?.addEventListener('click', addCalloutFn);
+    document.getElementById('insp-callout-title')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); addCalloutFn(); }
+    });
+    panel.querySelectorAll('[data-del-callout]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.delCallout);
+        pushUndo();
+        syncDraftInputs();
+        if (Array.isArray(n.callouts)) {
+          n.callouts.splice(idx, 1);
+          if (!n.callouts.length) delete n.callouts;
+        }
+        state.dirty = true;
+        renderMainBody(false);
+        renderInspector();
+        renderToolbar();
+      });
+    });
+
+    // Boundaries & Summaries authoring
+    const readChildRange = () => {
+      const maxI = Math.max(0, nodeChildren.length - 1);
+      const a = Number(document.getElementById('insp-range-start')?.value || 0);
+      const b = Number(document.getElementById('insp-range-end')?.value || 0);
+      const rs = Math.max(0, Math.min(a, b, maxI));
+      const re = Math.max(rs, Math.min(Math.max(a, b), maxI));
+      return [rs, re];
+    };
+    document.getElementById('btn-add-boundary')?.addEventListener('click', () => {
+      if (!nodeChildren.length) return;
+      const [rs, re] = readChildRange();
+      const lbl = document.getElementById('insp-bs-title')?.value?.trim() || '';
+      pushUndo();
+      syncDraftInputs();
+      n.boundaries = Array.isArray(n.boundaries) ? n.boundaries : [];
+      n.boundaries.push({ id: uid(), range: `(${rs},${re})`, ...(lbl ? { title: lbl } : {}) });
+      state.dirty = true;
+      renderMainBody(false);
+      renderInspector();
+      renderToolbar();
+    });
+    document.getElementById('btn-add-summary')?.addEventListener('click', () => {
+      if (!nodeChildren.length) return;
+      const [rs, re] = readChildRange();
+      const lbl = document.getElementById('insp-bs-title')?.value?.trim() || t.summaryDefaultLabel;
+      pushUndo();
+      syncDraftInputs();
+      n.summaries = Array.isArray(n.summaries) ? n.summaries : [];
+      n.summaries.push({ id: uid(), topicId: uid(), range: `(${rs},${re})`, title: lbl });
+      state.dirty = true;
+      renderMainBody(false);
+      renderInspector();
+      renderToolbar();
+    });
+    panel.querySelectorAll('[data-del-boundary]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.delBoundary);
+        pushUndo();
+        syncDraftInputs();
+        if (Array.isArray(n.boundaries)) {
+          n.boundaries.splice(idx, 1);
+          if (!n.boundaries.length) delete n.boundaries;
+        }
+        state.dirty = true;
+        renderMainBody(false);
+        renderInspector();
+        renderToolbar();
+      });
+    });
+    panel.querySelectorAll('[data-del-summary]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.delSummary);
+        pushUndo();
+        syncDraftInputs();
+        if (Array.isArray(n.summaries)) {
+          n.summaries.splice(idx, 1);
+          if (!n.summaries.length) delete n.summaries;
+        }
+        state.dirty = true;
+        renderMainBody(false);
+        renderInspector();
+        renderToolbar();
+      });
     });
 
     const applyFn = () => {
@@ -2607,7 +3929,9 @@ container holding the app. Specify either width or maxWidth, and either height o
         },
       }];
       state.activeSheet = 0;
+      state.focusTopicId = null;
       state.selectedId = state.sheets[0].rootTopic.id;
+      if (state.layout !== 'outline') state.layout = 'balanced';
       state.filePath = p || '';
       state.showFileModal = false;
       state.newMapMode = false;
@@ -2662,8 +3986,9 @@ container holding the app. Specify either width or maxWidth, and either height o
       return;
     }
 
+    const activeRoot = getActiveRoot(sheet);
     const qLower = state.searchQuery.trim().toLowerCase();
-    const { matchedIds, forceExpandIds } = computeSearchIndex(sheet.rootTopic, qLower);
+    const { matchedIds, forceExpandIds } = computeSearchIndex(activeRoot, qLower);
     state.searchMatches = matchedIds;
     if (state.searchMatchIdx >= matchedIds.length) state.searchMatchIdx = 0;
 
@@ -2671,7 +3996,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     if (state.layout === 'outline') {
       viewport.style.display = 'none';
       outlinePane.style.display = 'block';
-      outlinePane.innerHTML = `<div class="outline-container">${renderOutlineHTML(sheet.rootTopic, 0, '#FF5F38', forceExpandIds)}</div>`;
+      outlinePane.innerHTML = `<div class="outline-container">${renderOutlineHTML(activeRoot, 0, activeTheme().rootFill, forceExpandIds)}</div>`;
     } else {
       outlinePane.style.display = 'none';
       viewport.style.display = 'block';
@@ -2679,13 +4004,96 @@ container holding the app. Specify either width or maxWidth, and either height o
     }
   }
 
+  function renderLightboxModal() {
+    const el = document.getElementById('image-lightbox');
+    if (!el) return;
+    if (!state.lightboxSrc) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    el.style.display = 'flex';
+    el.innerHTML = `
+      <div class="lightbox-inner">
+        <button type="button" class="lightbox-close" id="btn-close-lightbox">✕</button>
+        <img class="lightbox-img" src="${escapeHtml(state.lightboxSrc)}" alt="${escapeHtml(state.lightboxTitle)}" />
+        ${state.lightboxTitle ? `<div class="lightbox-caption">${escapeHtml(state.lightboxTitle)}</div>` : ''}
+      </div>
+    `;
+    document.getElementById('btn-close-lightbox')?.addEventListener('click', () => {
+      state.lightboxSrc = null;
+      renderLightboxModal();
+    });
+    el.onclick = (e) => {
+      if (e.target === el) {
+        state.lightboxSrc = null;
+        renderLightboxModal();
+      }
+    };
+  }
+
+  function renderShortcutsModal() {
+    const el = document.getElementById('shortcuts-modal');
+    if (!el) return;
+    if (!state.showShortcutsModal) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    const items = [
+      ['Tab', 'Add child subtopic · 添加子主题'],
+      ['Enter', 'Add sibling topic · 添加同级主题'],
+      ['F2 / DblClick', 'Rename inline · 原位重命名节点'],
+      ['Del / Backspace', 'Delete topic · 删除选中节点'],
+      ['Alt + ↑ / ↓', 'Reorder siblings · 同级上下移动'],
+      ['Drag & Drop', 'Reparent branch · 拖拽跨分支移动'],
+      ['↑ ↓ ← →', 'Navigate topics · 方向键切换节点'],
+      ['Space', 'Fold / unfold · 折叠或展开分支'],
+      ['F6 / Shift+F6', 'Focus subtree / Exit · 聚焦子树 / 退出'],
+      ['Esc', 'Exit focus / Close modal · 退出聚焦或弹窗'],
+      ['M', 'Bird\'s-eye minimap · 开关鸟瞰小地图'],
+      ['0', 'Fit canvas to view · 适应画布视图'],
+      ['Wheel / ' + MOD_KEY + 'Wheel', 'Pan / Zoom canvas · 平移 / 缩放画布'],
+      [MOD_KEY + 'Z', 'Undo last edit · 撤销上一步修改'],
+      [MOD_KEY + 'S', 'Save .xmind file · 保存写回文件'],
+      ['?', 'Shortcuts guide · 查看快捷键指南'],
+    ];
+    el.style.display = 'flex';
+    el.innerHTML = `
+      <div class="shortcuts-card">
+        <div class="modal-header">
+          <span>⌨️ ${escapeHtml(T().shortcutsTitle)}</span>
+          <button type="button" class="icon-mini" id="btn-close-shortcuts">✕</button>
+        </div>
+        <div class="shortcuts-grid">
+          ${items.map(([k, desc]) => `<div class="sc-row"><span class="sc-kbd">${escapeHtml(k)}</span><span class="sc-desc">${escapeHtml(desc)}</span></div>`).join('')}
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-close-shortcuts')?.addEventListener('click', () => {
+      state.showShortcutsModal = false;
+      renderShortcutsModal();
+      renderToolbar();
+    });
+    el.onclick = (e) => {
+      if (e.target === el) {
+        state.showShortcutsModal = false;
+        renderShortcutsModal();
+        renderToolbar();
+      }
+    };
+  }
+
   function renderAll(autoFit) {
     renderMainBody(autoFit);
+    renderFocusBreadcrumb();
     renderToolbar();
     renderFileStrip();
     renderUpdateBanner();
     renderInspector();
     renderModal();
+    renderLightboxModal();
+    renderShortcutsModal();
   }
 
   const viewport = document.getElementById('canvas-viewport');
@@ -2700,25 +4108,54 @@ container holding the app. Specify either width or maxWidth, and either height o
   inlineInp.addEventListener('blur', () => commitInlineEdit(true));
 
   let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  let minimapDragging = false;
   let nodeDrag = null; // { id, title, startX, startY, active }
   const dragGhost = document.getElementById('drag-ghost');
+  const minimapBox = document.getElementById('minimap-box');
+
+  function panMainCanvasFromMinimapEvent(e) {
+    if (!minimapBox || !latestMinimapTransform) return;
+    const mRect = minimapBox.getBoundingClientRect();
+    const vpRect = viewport.getBoundingClientRect();
+    if (mRect.width < 10 || vpRect.width < 10) return;
+    const mx = Math.max(0, Math.min(mRect.width, e.clientX - mRect.left));
+    const my = Math.max(0, Math.min(mRect.height, e.clientY - mRect.top));
+    const worldX = (mx - latestMinimapTransform.mOffX) / latestMinimapTransform.mScale;
+    const worldY = (my - latestMinimapTransform.mOffY) / latestMinimapTransform.mScale;
+    state.panX = vpRect.width / 2 - worldX * state.scale;
+    state.panY = vpRect.height / 2 - worldY * state.scale;
+    applyTransform();
+  }
+
+  minimapBox?.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    commitInlineEdit(true);
+    minimapDragging = true;
+    panMainCanvasFromMinimapEvent(e);
+  });
 
   window.addEventListener('click', () => {
-    if (state.xlsxMenuOpen) {
+    if (state.xlsxMenuOpen || state.themeMenuOpen) {
       state.xlsxMenuOpen = false;
+      state.themeMenuOpen = false;
       renderToolbar();
     }
   });
 
   viewport.addEventListener('mousedown', (e) => {
-    if (e.target === inlineInp) return;
+    if (e.target === inlineInp || e.target.closest('#minimap-box')) return;
 
     // Capture hit targets BEFORE commitInlineEdit(true), because committing an edit re-renders SVG DOM
+    const lbEl = e.target.closest('[data-lightbox-src]');
     const hrefEl = e.target.closest('[data-href]');
     const noteBadgeEl = e.target.closest('[data-note-id]');
     const toggleEl = e.target.closest('[data-toggle-id]');
     const nodeEl = e.target.closest('[data-node-id]');
 
+    const lbSrc = lbEl ? lbEl.dataset.lightboxSrc : null;
+    const lbTitle = lbEl ? (lbEl.dataset.lightboxTitle || '') : '';
     const hrefVal = hrefEl ? hrefEl.dataset.href : null;
     const noteNodeId = noteBadgeEl ? noteBadgeEl.dataset.noteId : null;
     const toggleId = toggleEl ? toggleEl.dataset.toggleId : null;
@@ -2726,6 +4163,11 @@ container holding the app. Specify either width or maxWidth, and either height o
 
     commitInlineEdit(true);
 
+    if (lbSrc) {
+      e.stopPropagation();
+      openImageLightbox(lbSrc, lbTitle);
+      return;
+    }
     if (hrefVal) {
       e.stopPropagation();
       openExternalUrl(hrefVal);
@@ -2745,7 +4187,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       e.stopPropagation();
       const sheet = currentSheet();
       const found = sheet ? findNodeAndParent(sheet.rootTopic, toggleId) : null;
-      if (found) { found.node.collapsed = !found.node.collapsed; renderMainBody(false); }
+      if (found) { found.node.collapsed = !found.node.collapsed; renderMainBody(false); renderToolbar(); }
       return;
     }
     if (clickedNodeId) {
@@ -2753,9 +4195,10 @@ container holding the app. Specify either width or maxWidth, and either height o
       if (state.selectedId !== clickedNodeId) {
         state.selectedId = clickedNodeId;
         renderMainBody(false);
+        renderToolbar();
         if (state.showInspector) renderInspector();
       }
-      if (e.button === 0) {
+      if (e.button === 0 && clickedNodeId !== state.focusTopicId) {
         const sheet = currentSheet();
         const found = sheet ? findNodeAndParent(sheet.rootTopic, clickedNodeId) : null;
         if (found && found.parent) {
@@ -2769,6 +4212,10 @@ container holding the app. Specify either width or maxWidth, and either height o
     viewport.classList.add('grabbing');
   });
   window.addEventListener('mousemove', (e) => {
+    if (minimapDragging) {
+      panMainCanvasFromMinimapEvent(e);
+      return;
+    }
     if (nodeDrag) {
       const dist = Math.hypot(e.clientX - nodeDrag.startX, e.clientY - nodeDrag.startY);
       if (!nodeDrag.active && dist > 7) {
@@ -2804,6 +4251,9 @@ container holding the app. Specify either width or maxWidth, and either height o
     applyTransform();
   });
   window.addEventListener('mouseup', () => {
+    if (minimapDragging) {
+      minimapDragging = false;
+    }
     if (nodeDrag) {
       const wasActive = nodeDrag.active;
       const draggedId = nodeDrag.id;
@@ -2845,6 +4295,13 @@ container holding the app. Specify either width or maxWidth, and either height o
   }, { passive: false });
 
   outlinePane.addEventListener('click', (e) => {
+    const lbEl = e.target.closest('[data-lightbox-src]');
+    if (lbEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      openImageLightbox(lbEl.dataset.lightboxSrc, lbEl.dataset.lightboxTitle || '');
+      return;
+    }
     const extLink = e.target.closest('[data-ext-href]');
     if (extLink) {
       e.preventDefault();
@@ -2864,6 +4321,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     if (row && state.selectedId !== row.dataset.nodeId) {
       state.selectedId = row.dataset.nodeId;
       renderMainBody(false);
+      renderToolbar();
       if (state.showInspector) renderInspector();
     }
   });
@@ -2874,10 +4332,47 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   window.addEventListener('keydown', (e) => {
     const tag = (document.activeElement?.tagName || '').toLowerCase();
-    const inInput = tag === 'input' || tag === 'textarea';
+    const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === 'Escape') {
+      if (state.lightboxSrc) { e.preventDefault(); state.lightboxSrc = null; renderLightboxModal(); return; }
+      if (state.showShortcutsModal) { e.preventDefault(); state.showShortcutsModal = false; renderShortcutsModal(); renderToolbar(); return; }
+      if (state.showFileModal) { e.preventDefault(); state.showFileModal = false; renderModal(); return; }
+      if (state.xlsxMenuOpen || state.themeMenuOpen) {
+        e.preventDefault();
+        state.xlsxMenuOpen = false;
+        state.themeMenuOpen = false;
+        renderToolbar();
+        return;
+      }
+      if (!inInput && state.focusTopicId) {
+        e.preventDefault();
+        exitFocusSubtree();
+        return;
+      }
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentFile(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inInput) { e.preventDefault(); undo(); return; }
-    if (inInput || !state.sheets.length) return;
+    if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?') {
+      e.preventDefault();
+      state.showShortcutsModal = !state.showShortcutsModal;
+      renderShortcutsModal();
+      renderToolbar();
+      return;
+    }
+    if (inInput || !state.sheets.length || state.lightboxSrc || state.showShortcutsModal || state.showFileModal) return;
+    if (e.key === 'F6') {
+      e.preventDefault();
+      if (e.shiftKey) exitFocusSubtree();
+      else toggleFocusSubtree();
+      return;
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'm' || e.key === 'M') && state.layout !== 'outline') {
+      e.preventDefault();
+      state.minimapMode = isMinimapVisible() ? 'off' : 'on';
+      renderMinimap();
+      renderToolbar();
+      return;
+    }
     if (e.key === 'Tab') { e.preventDefault(); addChildTopic(); }
     else if (e.key === 'Enter') { e.preventDefault(); addSiblingTopic(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelectedTopic(); }
@@ -2891,7 +4386,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       e.preventDefault();
       const sheet = currentSheet();
       const found = sheet ? findNodeAndParent(sheet.rootTopic, state.selectedId) : null;
-      if (found && found.parent && found.node.children?.length) {
+      if (found && found.parent && found.node.id !== state.focusTopicId && found.node.children?.length) {
         found.node.collapsed = !found.node.collapsed;
         renderMainBody(false);
       }
@@ -2935,7 +4430,10 @@ container holding the app. Specify either width or maxWidth, and either height o
         const cr = entries[0]?.contentRect;
         if (cr && cr.width >= 20 && cr.height >= 20) {
           if (state.needsFit) fitToViewport();
-          else positionInlineEditor();
+          else {
+            positionInlineEditor();
+            updateMinimapViewportRect();
+          }
         }
       });
       ro.observe(viewport);

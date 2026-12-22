@@ -1,8 +1,8 @@
 {
   "name": "xmind",
   "displayName": "Xmind",
-  "version": "2.1.1",
-  "description": "Interactive Xmind (.xmind) Side Pane Canvas & zero-dependency MCP toolkit (EN/中文): create, surgically edit & move branches, render markers/relationships/summaries/images, link nodes to source code, extract embedded images for multimodal AI, and convert Markdown/Word/Excel/HTML/CSV ↔ Xmind & QA Test-Case Excel.",
+  "version": "2.2.0",
+  "description": "Interactive Xmind (.xmind) Side Pane Canvas & zero-dependency 12-tool MCP suite (EN/中文): full-duplex embedded image read/write, structural mind-map diff, 6 canvas layouts (Map/Logic/Org/Fishbone/Timeline/Outline) & themes, subtree focus & minimap, code-line links, and 10-format bidirectional sync (.md/.docx/.xlsx/.csv/.opml/.mm/.canvas & ZenTao/MeterSphere/TAPD/TestLink QA suites).",
   "author": {
     "name": "Joseph_OY",
     "url": "https://github.com/JosephBH0622"
@@ -14,8 +14,9 @@
   },
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Reverse-engineer this codebase into a multi-sheet Xmind architecture map with clickable code links and open it in the side pane",
-    "Generate a comprehensive P0-P3 Xmind test case mind map from my PRD and export a standard .xlsx test case sheet",
-    "围绕当前项目架构生成带模块关联线与优先级标记的 Xmind 思维导图并在侧边栏打开"
+    "Reverse-engineer this codebase into a multi-sheet Xmind architecture map with clickable </> code links and dark theme",
+    "Design a P0-P3 MECE Xmind test-case map from my PRD and export ZenTao / MeterSphere / TestLink test suites",
+    "Analyze this production bug into a Fishbone root-cause + Timeline postmortem Xmind map and open it in the side pane",
+    "对比 PRD_v1.xmind 与 PRD_v2.xmind 的结构差异，生成高亮变更评审导图并在右侧边栏打开"
   ]
 }

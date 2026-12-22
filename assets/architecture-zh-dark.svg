@@ -34,19 +34,19 @@
   <rect x="26" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
   <rect x="40" y="97" width="168" height="40" rx="8" fill="#2B1B1B" stroke="#6B2D24"/>
   <text x="124.0" y="114" text-anchor="middle" fill="#FF8B6E" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">Antigravity 对话端</text>
-  <text x="124.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">智能体与 4 大技能层</text>
+  <text x="124.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">智能体与 5 大技能层</text>
   <circle cx="48" cy="156.5" r="2.5" fill="#FF5F38"/>
-  <text x="58" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">架构 · 测试 · 文献技能</text>
+  <text x="58" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">架构·测试·文献·故障复盘</text>
   <circle cx="48" cy="177.5" r="2.5" fill="#FF5F38"/>
   <text x="58" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">输出 sidecar:// 胶囊</text>
   <circle cx="48" cy="198.5" r="2.5" fill="#FF5F38"/>
-  <text x="58" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">多模态内嵌图片直读</text>
+  <text x="58" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">多模态写图与读图闭环</text>
   <rect x="304" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
   <rect x="318" y="97" width="168" height="40" rx="8" fill="#152238" stroke="#264673"/>
   <text x="402.0" y="114" text-anchor="middle" fill="#93C5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">xmind_mcp 服务端</text>
   <text x="402.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">STDIO JSON-RPC 2.0</text>
   <circle cx="326" cy="156.5" r="2.5" fill="#2563EB"/>
-  <text x="336" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">10 项核心导图工具</text>
+  <text x="336" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">12 项核心导图工具</text>
   <circle cx="326" cy="177.5" r="2.5" fill="#2563EB"/>
   <text x="336" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">5 项前端桥接接口</text>
   <circle cx="326" cy="198.5" r="2.5" fill="#2563EB"/>
@@ -54,21 +54,21 @@
   <rect x="582" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
   <rect x="596" y="97" width="168" height="40" rx="8" fill="#122923" stroke="#1E5947"/>
   <text x="680.0" y="114" text-anchor="middle" fill="#6EE7B7" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">核心引擎层 (lib/)</text>
-  <text x="680.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">编解码 · Excel · 变更</text>
+  <text x="680.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">编解码 · Diff · 互转</text>
   <circle cx="604" cy="156.5" r="2.5" fill="#10B981"/>
-  <text x="614" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">ZIP CRC-32 原子落盘</text>
+  <text x="614" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">魔数安全写图与双格式</text>
   <circle cx="604" cy="177.5" r="2.5" fill="#10B981"/>
-  <text x="614" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">兼容 JSON 与 Xmind 8</text>
+  <text x="614" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">三级对齐结构化 Diff</text>
   <circle cx="604" cy="198.5" r="2.5" fill="#10B981"/>
-  <text x="614" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">7 格式导入 / 5 格式导出</text>
+  <text x="614" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">10 格式入 / 13 格式出</text>
   <rect x="860" y="84" width="196" height="136" rx="13" fill="#161922" stroke="#2A2E3D" stroke-width="1.3"/>
   <rect x="874" y="97" width="168" height="40" rx="8" fill="#211B34" stroke="#4C357D"/>
   <text x="958.0" y="114" text-anchor="middle" fill="#C4B5FD" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="13" font-weight="700">Xmind 侧边栏画布</text>
   <text x="958.0" y="130" text-anchor="middle" fill="#64748B" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="9.8">右侧边栏 · 全屏工作台</text>
   <circle cx="882" cy="156.5" r="2.5" fill="#7C3AED"/>
-  <text x="892" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">拖拽移动 · 关联线外框</text>
+  <text x="892" y="160" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">6 大图型与 5 套主题</text>
   <circle cx="882" cy="177.5" r="2.5" fill="#7C3AED"/>
-  <text x="892" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">&lt;/&gt; 源码行号直跳</text>
+  <text x="892" y="181" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">F6 下钻聚焦 · 小地图</text>
   <circle cx="882" cy="198.5" r="2.5" fill="#7C3AED"/>
-  <text x="892" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">2x PNG · SVG · Excel</text>
+  <text x="892" y="202" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" font-size="11.4">&lt;/&gt; 跳转 · PNG/Excel</text>
 </svg>

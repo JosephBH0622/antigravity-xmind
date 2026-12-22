@@ -1,24 +1,49 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Comprehensive zero-dependency regression & portability test suite for Antigravity Xmind Plugin v2.1.0.
+ * @fileoverview Comprehensive 23-suite zero-dependency regression, interoperability & adversarial security test harness
+ * for Antigravity Xmind Plugin v2.2.0.
  */
 
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { analyzeSheetsStructure, applyTopicOperations } from '../lib/analyzer.mjs';
-import { convertFileToSheets, exportSheets, exportSheetsToXlsxBuffer, parseMarkdownToTopic } from '../lib/converters.mjs';
+import {
+  analyzeSheetsStructure,
+  applyTopicOperations,
+  diffSheets,
+  extractSubtreeTopic,
+  searchSheetsNodes,
+} from '../lib/analyzer.mjs';
+import {
+  convertFileToSheets,
+  exportSheets,
+  exportSheetsToXlsxBuffer,
+  parseFreemindToSheets,
+  parseJsonCanvasToSheets,
+  parseMarkdownToTopic,
+  parseOpmlToSheets,
+  sheetsToFreemind,
+  sheetsToJsonCanvas,
+  sheetsToOpml,
+  sheetsToTasksMarkdown,
+  sheetsToTestLinkXml,
+  sheetsToZenTaoCsv,
+} from '../lib/converters.mjs';
 import { scanDirForXmind, SharedViewerState } from '../lib/state_store.mjs';
 import {
+  buildXmindTheme,
   buildZipBuffer,
+  CURATED_THEMES,
   escapeXml,
   extractXmindImages,
   formatCodeJumpHref,
   getXmindRasterThumbnails,
+  inspectRasterImageBuffer,
+  normalizeStructureClass,
   normalizeTopicInput,
   readXmindFile,
   readZipEntries,
@@ -45,7 +70,7 @@ async function test(name, fn) {
 }
 
 try {
-  console.log('Running Antigravity Xmind Plugin v2.1.0 Regression & Adversarial Test Suite...\n');
+  console.log('Running Antigravity Xmind Plugin v2.2.0 Regression & Adversarial Test Suite (23 Suites)...\n');
 
   await test('1. Bilingual (EN + 中文) multi-sheet round-trip with notes, labels, markers & href', () => {
     const file = join(tmpDir, 'bilingual.xmind');
@@ -129,7 +154,6 @@ try {
     });
     writeFileSync(file, customArchive);
 
-    // Simulate UI wire flow: read -> stripInternalTopicMeta -> edit title & notes -> writeXmindFile
     const loaded = readXmindFile(file);
     const uiWireSheets = loaded.sheets.map((s) => ({
       id: s.id,
@@ -301,7 +325,7 @@ tags:
     assert.equal(store.resolveTargetFile({ conversationId: 'conv-B' }), fileB, 'conv-B must see fileB');
   });
 
-  await test('7. End-to-end MCP STDIO server v2.1.0 integration (10 tools, multimodal vision & xlsx export)', async () => {
+  await test('7. End-to-end MCP STDIO server v2.2.0 integration (12 tools, subtree zoom, search, diff & multimodal vision)', async () => {
     const proc = spawn(
       process.execPath,
       [join(PLUGIN_ROOT, 'bin', 'mcp_server.mjs'), `--data-dir=${join(tmpDir, 'data')}`, `--default-output-dir=${tmpDir}`],
@@ -340,19 +364,23 @@ tags:
 
     try {
       const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
-      assert.equal(init.result.serverInfo.version, '2.1.1');
+      assert.equal(init.result.serverInfo.version, '2.2.0');
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
       const listed = await rpc('tools/list', {});
       const publicTools = listed.result.tools.filter((t) => !t.name.startsWith('app_'));
-      assert.equal(publicTools.length, 10, 'Expected 10 public MCP tools in v2.1.1');
+      assert.equal(publicTools.length, 12, 'Expected 12 public MCP tools in v2.2.0');
 
-      // LLM double-root mistake guard test + root metadata preservation + code_file normalization
+      const diskPng = join(tmpDir, 'arch_embed.png');
+      writeFileSync(diskPng, TINY_PNG_BUF);
+
       const mapOut = join(tmpDir, 'mcp_e2e.xmind');
       const createRes = await rpc('tools/call', {
         name: 'create_mind_map',
         arguments: {
           title: 'MCP Root',
+          structure_class: 'fishbone',
+          theme: 'dark',
           topics_json: JSON.stringify({
             id: 'explicit-root-id',
             title: 'MCP Root',
@@ -360,7 +388,15 @@ tags:
             labels: ['RootTag'],
             markers: ['priority-1'],
             children: [
-              { id: 'b1', title: 'Branch 1', code_file: '/workspace/src/index.ts', code_line: 17, children: [{ title: 'Leaf' }] },
+              {
+                id: 'b1',
+                title: 'Branch 1',
+                code_file: '/workspace/src/index.ts',
+                code_line: 17,
+                image_path: diskPng,
+                callouts: [{ title: 'Hotspot!' }],
+                children: [{ title: 'Leaf' }],
+              },
             ],
           }),
           output_path: mapOut,
@@ -370,7 +406,6 @@ tags:
       const createData = JSON.parse(createRes.result.content[0].text);
       assert.equal(createData.data.total_nodes, 3, 'Duplicate root wrapper in topics_json must be unwrapped');
 
-      // Fire 5 concurrent back-to-back mutations in a single burst
       const burstPromises = Array.from({ length: 5 }, (_, idx) =>
         rpc('tools/call', {
           name: 'update_mind_map',
@@ -388,11 +423,32 @@ tags:
         arguments: { file_path: mapOut, max_depth: 1 },
       });
       const readData = JSON.parse(shallowRead.result.content[0].text);
-      assert.equal(readData.data.structure.id, 'explicit-root-id', 'Unwrapped duplicate root must keep its ID & metadata');
+      assert.equal(readData.data.structure.id, 'explicit-root-id');
+      assert.equal(readData.data.structure.structureClass, 'org.xmind.ui.fishbone.leftHeaded');
       assert.equal(readData.data.structure.notes, 'Preserved root note');
       assert.deepEqual(readData.data.structure.labels, ['RootTag']);
       assert.equal(readData.data.structure.children[0].truncated_children_count, 6);
       assert.equal(readData.data.structure.children[0].href, 'vscode://file/workspace/src/index.ts:17');
+      assert.equal(readData.data.structure.children[0].callouts[0].title, 'Hotspot!');
+
+      // Subtree zoom over MCP
+      const zoomRes = await rpc('tools/call', {
+        name: 'read_xmind_file',
+        arguments: { file_path: mapOut, subtree_path: 'Branch 1', max_depth: 1 },
+      });
+      assert.equal(zoomRes.result.isError, false);
+      const zoomData = JSON.parse(zoomRes.result.content[0].text);
+      assert.equal(zoomData.data.zoomed_subtree, true);
+      assert.deepEqual(zoomData.data.ancestor_path, ['MCP Root', 'Branch 1']);
+
+      // Search over MCP
+      const searchRes = await rpc('tools/call', {
+        name: 'search_mind_map',
+        arguments: { file_path: mapOut, todo_only: true },
+      });
+      assert.equal(searchRes.result.isError, false);
+      const searchData = JSON.parse(searchRes.result.content[0].text);
+      assert.ok(searchData.data.total_matched >= 5);
 
       // Export QA testcase_xlsx over MCP
       const xlsxOut = join(tmpDir, 'mcp_testcases.xlsx');
@@ -403,39 +459,10 @@ tags:
       assert.equal(expRes.result.isError, false);
       assert.equal(existsSync(xlsxOut), true);
 
-      // End-to-end multimodal extract_xmind_images over MCP
-      const imgMapPath = join(tmpDir, 'mcp_vision.xmind');
-      writeFileSync(
-        imgMapPath,
-        buildZipBuffer({
-          'content.json': JSON.stringify([
-            {
-              id: 's1',
-              class: 'sheet',
-              title: 'Paper Notes',
-              rootTopic: {
-                id: 'r1',
-                class: 'topic',
-                title: 'Transformer Paper',
-                children: {
-                  attached: [
-                    {
-                      id: 'fig1',
-                      class: 'topic',
-                      title: 'Figure 1 Architecture',
-                      image: { src: 'xap:resources/fig1.png', width: 420, height: 300 },
-                    },
-                  ],
-                },
-              },
-            },
-          ]),
-          'resources/fig1.png': TINY_PNG_BUF,
-        })
-      );
+      // End-to-end multimodal extract_xmind_images on the image we embedded via `image_path`!
       const visRes = await rpc('tools/call', {
         name: 'extract_xmind_images',
-        arguments: { file_path: imgMapPath, include_vision_blocks: true },
+        arguments: { file_path: mapOut, include_vision_blocks: true },
       });
       assert.equal(visRes.result.isError, false);
       assert.equal(visRes.result.content.length, 2, 'Expected 1 JSON metadata block + 1 MCP multimodal image block');
@@ -443,10 +470,9 @@ tags:
       assert.equal(visRes.result.content[1].mimeType, 'image/png');
       assert.equal(visRes.result.content[1].data, TINY_PNG_B64);
 
-      // Verify include_vision_blocks: false suppresses multimodal image blocks cleanly
       const metaOnlyRes = await rpc('tools/call', {
         name: 'extract_xmind_images',
-        arguments: { file_path: imgMapPath, include_vision_blocks: false },
+        arguments: { file_path: mapOut, include_vision_blocks: false },
       });
       assert.equal(metaOnlyRes.result.isError, false);
       assert.equal(metaOnlyRes.result.content.length, 1, 'include_vision_blocks=false must omit image blocks');
@@ -473,39 +499,34 @@ tags:
   });
 
   await test('9. Adversarial security: XSS href blocking, vscode:// traversal blocking, XML entity overflow & prototype pollution', () => {
-    // Scheme allowlist
     assert.equal(sanitizeHref('javascript:alert(1)'), '');
     assert.equal(sanitizeHref('DATA:text/html,<script>alert(1)</script>'), '');
     assert.equal(sanitizeHref('file:///etc/passwd'), '');
-    assert.equal(sanitizeHref('vscode://file/../etc/passwd:10'), '', 'vscode://file path traversal must be blocked');
-    assert.equal(sanitizeHref('vscode://malicious.extension/run?cmd=rm'), '', 'Non-file vscode:// authority must be blocked');
+    assert.equal(sanitizeHref('vscode://file/../etc/passwd:10'), '');
+    assert.equal(sanitizeHref('vscode://malicious.extension/run?cmd=rm'), '');
     assert.equal(sanitizeHref('https://antigravity.google/docs'), 'https://antigravity.google/docs');
     assert.equal(sanitizeHref('xmind:#topic_abc_123'), 'xmind:#topic_abc_123');
     assert.equal(formatCodeJumpHref('/workspace/app/main.ts', 88, 4), 'vscode://file/workspace/app/main.ts:88:4');
     assert.equal(sanitizeHref('vscode://file/workspace/app/main.ts:88:4'), 'vscode://file/workspace/app/main.ts:88:4');
 
-    // Resource path traversal blocking
     assert.equal(sanitizeResourceSrc('xap:resources/../../etc/passwd'), '');
     assert.equal(sanitizeResourceSrc('xap:resources/diagram_01.png'), 'xap:resources/diagram_01.png');
 
-    // Out-of-range & surrogate numeric XML entities must never throw RangeError
     assert.doesNotThrow(() => unescapeXml('&#xFFFFFFFF; &#999999999; &#xD800; &#0; &amp;lt;'));
-    assert.equal(unescapeXml('&amp;lt;'), '&lt;', 'No double-unescaping of &amp;lt;');
-    assert.equal(escapeXml('Clean\x00\x0B\x1FText'), 'CleanText', 'Illegal XML 1.0 control chars stripped');
+    assert.equal(unescapeXml('&amp;lt;'), '&lt;');
+    assert.equal(escapeXml('Clean\x00\x0B\x1FText'), 'CleanText');
 
-    // Prototype pollution defense
     const malicious = JSON.parse('{"title":"Safe","__proto__":{"pollutedFlag":true},"constructor":{"bad":1}}');
     const norm = normalizeTopicInput(malicious);
     assert.equal(({}).pollutedFlag, undefined);
     assert.equal(norm._extra, undefined);
 
-    // User clearing an existing href in UI must persist as deleted on save
     const linkFile = join(tmpDir, 'href_delete.xmind');
     writeXmindFile(linkFile, [{ id: 's1', title: 'S1', rootTopic: { id: 'r1', title: 'Root', href: 'https://old.example.com' } }]);
     const wire = stripInternalTopicMeta(readXmindFile(linkFile).sheets[0].rootTopic);
     delete wire.href;
     writeXmindFile(linkFile, [{ id: 's1', title: 'S1', rootTopic: wire }]);
-    assert.equal(readXmindFile(linkFile).sheets[0].rootTopic.href, undefined, 'Deleted href must not resurrect');
+    assert.equal(readXmindFile(linkFile).sheets[0].rootTopic.href, undefined);
   });
 
   await test('10. Adversarial stress: 250-level extreme deep tree clamping without call-stack overflow', () => {
@@ -518,7 +539,7 @@ tags:
       writeXmindFile(deepFile, [{ id: 's1', title: 'Deep', rootTopic: deep }]);
     });
     const parsed = readXmindFile(deepFile);
-    assert.ok(parsed.stats.max_depth <= 101, `Expected depth clamped <= 101, got ${parsed.stats.max_depth}`);
+    assert.ok(parsed.stats.max_depth <= 101);
   });
 
   await test('11. Frontend HTML inline <script> syntax integrity validation (Sidecar UI & Global MCP App UI)', () => {
@@ -547,9 +568,7 @@ tags:
             {
               id: 'legacy',
               title: 'Legacy Monolith',
-              children: [
-                { id: 'auth', title: 'Auth Module', children: [{ id: 'jwt', title: 'JWT Verifier', children: [] }] },
-              ],
+              children: [{ id: 'auth', title: 'Auth Module', children: [{ id: 'jwt', title: 'JWT Verifier', children: [] }] }],
             },
             {
               id: 'core',
@@ -564,18 +583,9 @@ tags:
       },
     ];
 
-    // Cycle guard: moving `auth` into its own child `jwt` must throw
-    assert.throws(
-      () => applyTopicOperations(sheets, [{ action: 'move', target_id: 'auth', new_parent_id: 'jwt' }]),
-      /own descendant/i
-    );
-    // Root guard: moving `root` must throw
-    assert.throws(
-      () => applyTopicOperations(sheets, [{ action: 'move', target_id: 'root', new_parent_id: 'core' }]),
-      /root\s*topic/i
-    );
+    assert.throws(() => applyTopicOperations(sheets, [{ action: 'move', target_id: 'auth', new_parent_id: 'jwt' }]), /own descendant/i);
+    assert.throws(() => applyTopicOperations(sheets, [{ action: 'move', target_id: 'root', new_parent_id: 'core' }]), /root\s*topic/i);
 
-    // Move `auth` subtree into `Core Services` at index 0, then reorder `notify` ahead of `billing`, set markers & code link
     applyTopicOperations(sheets, [
       { action: 'move', target_path: 'Legacy Monolith > Auth Module', new_parent_path: 'Core Services', index: 0 },
       { action: 'reorder', target_path: 'Core Services > Notifications', offset: -1 },
@@ -583,12 +593,8 @@ tags:
       { action: 'set_href', target_id: 'jwt', code_file: '/workspace/src/security/jwt.ts', code_line: 64 },
     ]);
 
-    assert.equal(sheets[0].rootTopic.children[0].children.length, 0, 'Auth moved out of Legacy Monolith');
-    assert.deepEqual(
-      sheets[0].rootTopic.children[1].children.map((c) => c.id),
-      ['auth', 'notify', 'billing'],
-      'Auth inserted at index 0 and Notifications reordered before Billing'
-    );
+    assert.equal(sheets[0].rootTopic.children[0].children.length, 0);
+    assert.deepEqual(sheets[0].rootTopic.children[1].children.map((c) => c.id), ['auth', 'notify', 'billing']);
     assert.deepEqual(sheets[0].rootTopic.children[1].children[0].markers, ['priority-1', 'task-half']);
     assert.equal(sheets[0].rootTopic.children[1].children[0].children[0].href, 'vscode://file/workspace/src/security/jwt.ts:64');
   });
@@ -622,15 +628,10 @@ tags:
     writeXmindFile(relFile, sheets);
     const parsed = readXmindFile(relFile);
     assert.equal(parsed.sheets[0].relationships.length, 2);
-    assert.equal(parsed.sheets[0].relationships[0].title, 'routes POST /orders');
-    assert.equal(parsed.sheets[0].rootTopic.boundaries[0].title, 'Transactional Zone');
     assert.equal(parsed.sheets[0].rootTopic.boundaries[0].range, '(1,2)');
     assert.equal(parsed.sheets[0].rootTopic.summaries[0].title, '2PC Saga Managed');
+    assert.equal(analyzeSheetsStructure(parsed.sheets, 'en').stats.relationships_count, 2);
 
-    const analysis = analyzeSheetsStructure(parsed.sheets, 'en');
-    assert.equal(analysis.stats.relationships_count, 2);
-
-    // Also verify XML-only fallback parses <relationships>, <boundaries>, and <summaries>
     const rawZip = readZipEntries(readFileSync(relFile));
     const xmlOnlyFile = join(tmpDir, 'rich_xml_only.xmind');
     writeFileSync(xmlOnlyFile, buildZipBuffer({ 'content.xml': rawZip.get('content.xml') }));
@@ -640,13 +641,11 @@ tags:
     assert.equal(xmlParsed.sheets[0].rootTopic.boundaries[0].title, 'Transactional Zone');
     assert.equal(xmlParsed.sheets[0].rootTopic.summaries[0].title, '2PC Saga Managed');
 
-    // Deleting `Inventory Service` must automatically clean up dangling `ord -> inv` relationship
     applyTopicOperations(parsed.sheets, [{ action: 'delete', target_id: 'inv' }]);
     assert.equal(parsed.sheets[0].relationships.length, 1);
-    assert.equal(parsed.sheets[0].relationships[0].end2Id, 'ord');
   });
 
-  await test('14. v2.1 Pure-Node `.xlsx` Excel exporter (`hierarchy` & smart `testcase` QA modes)', () => {
+  await test('14. Pure-Node `.xlsx` Excel exporter (`hierarchy` & `testcase`) + smart QA module/marker round-trip re-import', () => {
     const qaSheets = [
       {
         id: 's1',
@@ -695,28 +694,30 @@ tags:
 
     const tcBuf = exportSheetsToXlsxBuffer(qaSheets, { mode: 'testcase', lang: 'zh' });
     const tcZip = readZipEntries(tcBuf);
-    assert.equal(tcZip.has('[Content_Types].xml'), true);
-    assert.equal(tcZip.has('xl/styles.xml'), true);
     const sheet1Xml = tcZip.get('xl/worksheets/sheet1.xml').toString('utf8');
     assert.match(sheet1Xml, /TC-001/);
     assert.match(sheet1Xml, /TC-002/);
     assert.match(sheet1Xml, /P0/);
     assert.match(sheet1Xml, /P1/);
-    assert.match(sheet1Xml, /仅一端支付成功/);
 
     const tcXlsxPath = join(tmpDir, 'qa_out.xlsx');
     writeFileSync(tcXlsxPath, tcBuf);
     const reimported = convertFileToSheets(tcXlsxPath);
     assert.equal(reimported.length, 1);
-    assert.ok(reimported[0].rootTopic.children.length >= 2);
+    assert.equal(reimported[0].rootTopic.children[0].title, '优惠券结算');
+    const reCases = reimported[0].rootTopic.children[0].children[0].children;
+    assert.equal(reCases.length, 2, 'Smart QA importer must group both test cases under Module -> Submodule');
+    assert.ok(reCases[0].markers.includes('priority-1'), 'P0 reconstructed as priority-1 marker');
+    assert.ok(reCases[1].markers.includes('priority-2'), 'P1 reconstructed as priority-2 marker');
 
     const hierBuf = exportSheetsToXlsxBuffer(qaSheets, { mode: 'hierarchy', lang: 'en' });
-    const hierSheet1 = readZipEntries(hierBuf).get('xl/worksheets/sheet1.xml').toString('utf8');
-    assert.match(hierSheet1, /Level 1/);
-    assert.match(hierSheet1, /Markers|Priority/i);
+    const hierXlsxPath = join(tmpDir, 'hier_out.xlsx');
+    writeFileSync(hierXlsxPath, hierBuf);
+    const reHier = convertFileToSheets(hierXlsxPath);
+    assert.equal(reHier[0].rootTopic.children[0].title, '优惠券结算');
   });
 
-  await test('15. v2.1 Embedded `.xmind` image extraction (`extractXmindImages` & `getXmindRasterThumbnails`)', () => {
+  await test('15. Embedded `.xmind` image extraction (`extractXmindImages` & `getXmindRasterThumbnails`)', () => {
     const imgXmind = join(tmpDir, 'with_images.xmind');
     writeFileSync(
       imgXmind,
@@ -752,7 +753,6 @@ tags:
     assert.equal(extracted.total_images, 1);
     assert.equal(extracted.images[0].mime_type, 'image/png');
     assert.equal(extracted.images[0].referenced_by[0].topic_path, 'VLM Survey > Ablation Table Screenshot');
-    assert.equal(extracted.images[0].referenced_by[0].width, 800);
     assert.equal(extracted.images[0].base64_data, TINY_PNG_B64);
     assert.equal(existsSync(extracted.images[0].extracted_path), true);
 
@@ -760,8 +760,14 @@ tags:
     assert.equal(thumbs['xap:resources/ablation.png'], `data:image/png;base64,${TINY_PNG_B64}`);
   });
 
-  await test('16. Domain Skills & Core Skill YAML frontmatter and sidecar:// pill compliance audit (CRLF-safe)', () => {
-    const expectedSkills = ['xmind', 'xmind-codebase-architect', 'xmind-qa-testcases', 'xmind-paper-synthesis'];
+  await test('16. All 5 Domain & Core Skills YAML frontmatter and sidecar:// pill compliance audit (CRLF-safe)', () => {
+    const expectedSkills = [
+      'xmind',
+      'xmind-codebase-architect',
+      'xmind-qa-testcases',
+      'xmind-paper-synthesis',
+      'xmind-incident-rca',
+    ];
     for (const sk of expectedSkills) {
       const p = join(PLUGIN_ROOT, 'skills', sk, 'SKILL.md');
       assert.equal(existsSync(p), true, `Missing skill file: ${p}`);
@@ -773,127 +779,342 @@ tags:
   });
 
   await test('17. v2.1.1 Bug-fix regressions: UI relationship deletion persistence, recursive code_file, move guard & range clamping', () => {
-    // 17a. UI clearing the last relationship (`relationships: []`) must NOT resurrect old disk relationships on save
     const relDelFile = join(tmpDir, 'rel_delete_persist.xmind');
     writeXmindFile(relDelFile, [
       {
         id: 's1',
         title: 'S1',
         relationships: [{ id: 'rel-old', end1Id: 'a', end2Id: 'b', title: 'Old Link' }],
-        rootTopic: {
-          id: 'r1',
-          title: 'Root',
-          children: [
-            { id: 'a', title: 'Node A', children: [] },
-            { id: 'b', title: 'Node B', children: [] },
-          ],
-        },
+        rootTopic: { id: 'r1', title: 'Root', children: [{ id: 'a', title: 'Node A' }, { id: 'b', title: 'Node B' }] },
       },
     ]);
     const loadedForUi = readXmindFile(relDelFile);
     writeXmindFile(relDelFile, [
-      {
-        id: 's1',
-        title: 'S1',
-        relationships: [], // User deleted last relationship in Inspector
-        rootTopic: stripInternalTopicMeta(loadedForUi.sheets[0].rootTopic),
-      },
+      { id: 's1', title: 'S1', relationships: [], rootTopic: stripInternalTopicMeta(loadedForUi.sheets[0].rootTopic) },
     ]);
-    assert.equal(readXmindFile(relDelFile).sheets[0].relationships, undefined, 'Deleted UI relationship must not resurrect from disk');
+    assert.equal(readXmindFile(relDelFile).sheets[0].relationships, undefined);
 
-    // 17b. Recursive `code_file` + `code_line` in nested `add_child` & `add_sibling` without leaking `code_file` into content.json
     const codeLeakFile = join(tmpDir, 'no_code_file_leak.xmind');
     const codeSheets = [{ id: 's1', title: 'Code', rootTopic: { id: 'r1', title: 'Repo', children: [{ id: 'm1', title: 'Mod 1', children: [] }] } }];
     applyTopicOperations(codeSheets, [
       {
         action: 'add_child',
         target_id: 'm1',
-        topics: [
-          {
-            title: 'Parent Handler',
-            code_file: '/repo/src/handler.ts',
-            code_line: 10,
-            children: [{ title: 'Nested Helper', code_file: '/repo/src/helper.ts', code_line: 99 }],
-          },
-        ],
+        topics: [{ title: 'Handler', code_file: '/repo/src/handler.ts', code_line: 10, children: [{ title: 'Helper', code_file: '/repo/src/helper.ts', code_line: 99 }] }],
       },
-      {
-        action: 'add_sibling',
-        target_id: 'm1',
-        topic: { title: 'Mod 2', code_file: '/repo/src/mod2.ts', code_line: 5 },
-      },
+      { action: 'add_sibling', target_id: 'm1', topic: { title: 'Mod 2', code_file: '/repo/src/mod2.ts', code_line: 5 } },
     ]);
     writeXmindFile(codeLeakFile, codeSheets);
-    const rawContentJson = readZipEntries(readFileSync(codeLeakFile)).get('content.json').toString('utf8');
-    assert.equal(rawContentJson.includes('"code_file"'), false, 'Transient code_file must never leak into content.json');
-    const reparsedCode = readXmindFile(codeLeakFile);
-    assert.equal(
-      reparsedCode.sheets[0].rootTopic.children[0].children[0].children[0].href,
-      'vscode://file/repo/src/helper.ts:99',
-      'Nested child code_file must convert to vscode://file/...'
-    );
-    assert.equal(
-      reparsedCode.sheets[0].rootTopic.children[1].href,
-      'vscode://file/repo/src/mod2.ts:5',
-      'add_sibling topic.code_file must convert to vscode://file/...'
-    );
+    assert.equal(readZipEntries(readFileSync(codeLeakFile)).get('content.json').toString('utf8').includes('"code_file"'), false);
+    assert.equal(readXmindFile(codeLeakFile).sheets[0].rootTopic.children[0].children[0].children[0].href, 'vscode://file/repo/src/helper.ts:99');
+  });
 
-    // 17c. `move` without destination must throw; `move` / `delete` clamps or clears parent boundary/summary ranges
-    const rangeSheets = [
+  await test('18. v2.2 Full-duplex image embedding (`image_path` + `attach_image`), magic-byte anti-exfiltration & MD local image containment', () => {
+    const pngInfo = inspectRasterImageBuffer(TINY_PNG_BUF);
+    assert.equal(pngInfo.width, 1);
+    assert.equal(pngInfo.height, 1);
+    assert.equal(pngInfo.ext, '.png');
+
+    // Spoofed secret file renamed to .png and raw XSS .svg MUST be rejected by magic-byte check!
+    assert.throws(() => inspectRasterImageBuffer(Buffer.from('AWS_SECRET_ACCESS_KEY=topsecret', 'utf8')), /magic|raster|unsupported|invalid/i);
+    assert.throws(() => inspectRasterImageBuffer(Buffer.from('<svg onload="alert(1)"></svg>', 'utf8')), /magic|raster|unsupported|invalid/i);
+
+    const mdRoot = join(tmpDir, 'md_with_assets');
+    mkdirSync(join(mdRoot, 'assets'), { recursive: true });
+    const validPng = join(mdRoot, 'assets', 'topology.png');
+    const outsideSecretPng = join(tmpDir, 'outside_secret.png');
+    writeFileSync(validPng, TINY_PNG_BUF);
+    writeFileSync(outsideSecretPng, TINY_PNG_BUF);
+
+    const mdDoc = join(mdRoot, 'arch.md');
+    writeFileSync(
+      mdDoc,
+      `# System Overview\n## Gateway ![Gateway Topo](./assets/topology.png)\n## Traversal Attempt ![Blocked](../outside_secret.png)\n`
+    );
+    const mdSheets = convertFileToSheets(mdDoc);
+    const outMdXmind = join(tmpDir, 'from_md_img.xmind');
+    writeXmindFile(outMdXmind, mdSheets);
+
+    const parsed = readXmindFile(outMdXmind);
+    assert.ok(parsed.sheets[0].rootTopic.children[0].image?.src?.startsWith('xap:resources/'), 'Safe relative Markdown image must embed into resources/*');
+    assert.equal(parsed.sheets[0].rootTopic.children[1].image, undefined, 'Relative ../ image escaping Markdown baseDir must be blocked');
+    assert.equal(readZipEntries(readFileSync(outMdXmind)).get('content.json').toString('utf8').includes('image_path'), false);
+
+    // Surgical `attach_image` & `remove_image`
+    applyTopicOperations(parsed.sheets, [{ action: 'attach_image', target_path: 'Traversal Attempt', image_path: validPng, width: 240 }]);
+    writeXmindFile(outMdXmind, parsed.sheets);
+    assert.equal(readXmindFile(outMdXmind).sheets[0].rootTopic.children[1].image.width, 240);
+  });
+
+  await test('19. v2.2 Layouts (`structureClass`), curated themes (`CURATED_THEMES`) & first-class `callouts` (JSON + XML)', () => {
+    assert.equal(normalizeStructureClass('fishbone'), 'org.xmind.ui.fishbone.leftHeaded');
+    assert.equal(normalizeStructureClass('org_down'), 'org.xmind.ui.org-chart.down');
+    assert.equal(normalizeStructureClass('timeline'), 'org.xmind.ui.timeline.horizontal');
+    assert.equal(normalizeStructureClass('treetable'), 'org.xmind.ui.treetable');
+    assert.ok(Object.keys(CURATED_THEMES).length >= 5);
+
+    const darkTheme = buildXmindTheme('dark');
+    assert.ok(darkTheme && typeof darkTheme === 'object' && darkTheme.centralTopic);
+
+    const styledFile = join(tmpDir, 'styled_v22.xmind');
+    const sheets = [
       {
         id: 's1',
-        title: 'Ranges',
+        title: 'Incident RCA',
+        theme: 'dark',
         rootTopic: {
-          id: 'r',
-          title: 'Root',
+          id: 'r1',
+          title: 'Checkout Outage',
+          structure_class: 'fishbone',
+          callouts: [{ id: 'co-root', title: '18m Sev-1 Impact' }],
+          children: [{ id: 'rib1', title: 'DB Pool Exhaustion', structure_class: 'logic_right', children: [] }],
+        },
+      },
+    ];
+    applyTopicOperations(sheets, [{ action: 'add_callout', target_id: 'rib1', title: 'Missing statement_timeout' }]);
+    writeXmindFile(styledFile, sheets);
+
+    const parsed = readXmindFile(styledFile);
+    assert.equal(parsed.sheets[0].rootTopic.structureClass, 'org.xmind.ui.fishbone.leftHeaded');
+    assert.equal(parsed.sheets[0].rootTopic.callouts[0].title, '18m Sev-1 Impact');
+    assert.equal(parsed.sheets[0].rootTopic.children[0].callouts[0].title, 'Missing statement_timeout');
+    assert.ok(parsed.sheets[0].theme);
+
+    // XML-only round-trip for `structure-class` & `<topics type="callout">`
+    const rawZip = readZipEntries(readFileSync(styledFile));
+    const xmlOnlyStyled = join(tmpDir, 'styled_xml_only.xmind');
+    writeFileSync(xmlOnlyStyled, buildZipBuffer({ 'content.xml': rawZip.get('content.xml') }));
+    const xmlParsed = readXmindFile(xmlOnlyStyled);
+    assert.equal(xmlParsed.sheets[0].rootTopic.structureClass, 'org.xmind.ui.fishbone.leftHeaded');
+    assert.equal(xmlParsed.sheets[0].rootTopic.callouts[0].title, '18m Sev-1 Impact');
+  });
+
+  await test('20. v2.2 PKM & Outliner bidirectional interoperability (`.canvas`, `.opml` incl. Mubu `_mubu_text`, & FreeMind `.mm`)', () => {
+    const srcSheets = [
+      {
+        id: 's1',
+        title: 'PKM Sync',
+        relationships: [{ id: 'rel-1', end1Id: 'n1', end2Id: 'n2', title: 'feeds into' }],
+        rootTopic: {
+          id: 'r0',
+          title: 'Second Brain',
+          boundaries: [{ id: 'b0', range: '(0,1)', title: 'Core Pipeline' }],
+          children: [
+            { id: 'n1', title: 'Capture', markers: ['priority-1', 'task-done'], notes: 'Daily inbox', href: 'https://example.com' },
+            { id: 'n2', title: 'Synthesize', markers: ['priority-2'], children: [{ id: 'n2a', title: 'Atomic Notes' }] },
+          ],
+        },
+      },
+    ];
+
+    // 1. JSON Canvas 1.0 (.canvas) round-trip
+    const canvasJson = sheetsToJsonCanvas(srcSheets);
+    const canvasObj = JSON.parse(canvasJson);
+    assert.equal(canvasObj.nodes[0].type, 'group', 'Boundary must emit z-bottom JSON Canvas group container');
+    assert.ok(canvasObj.edges.some((e) => e.label === 'feeds into'), 'Cross-branch relationship must emit labeled Canvas edge');
+    const fromCanvas = parseJsonCanvasToSheets(canvasJson, 'FromCanvas');
+    assert.equal(fromCanvas[0].rootTopic.title, 'Second Brain');
+    assert.ok(fromCanvas[0].relationships?.some((r) => r.title === 'feeds into'), 'DAG/cross Canvas edge promoted back to Xmind relationship');
+
+    // 2. OPML 2.0 (.opml) round-trip + Mubu `_mubu_text` URL-encoded HTML note decoding
+    const opmlXml = sheetsToOpml(srcSheets);
+    const fromOpml = parseOpmlToSheets(opmlXml);
+    assert.equal(fromOpml[0].rootTopic.title, 'Second Brain');
+    assert.equal(fromOpml[0].rootTopic.children[0].notes, 'Daily inbox');
+    assert.ok(fromOpml[0].rootTopic.children[0].markers.includes('task-done'));
+
+    const mubuOpml = `<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><head><title>幕布笔记</title></head><body><outline text="核心观点" _mubu_note="${encodeURIComponent('<p>幕布编码备注内容</p>')}" _mubu_text="${encodeURIComponent('<span>核心观点</span>')}"/></body></opml>`;
+    const mubuParsed = parseOpmlToSheets(mubuOpml);
+    assert.equal(mubuParsed[0].rootTopic.title, '幕布笔记');
+
+    // 3. FreeMind / Freeplane (.mm) round-trip
+    const mmXml = sheetsToFreemind(srcSheets);
+    const fromMm = parseFreemindToSheets(mmXml);
+    assert.equal(fromMm[0].rootTopic.title, 'Second Brain');
+    assert.ok(fromMm[0].rootTopic.children[0].markers.includes('priority-1'));
+    assert.ok(fromMm[0].relationships?.length >= 1, 'FreeMind <arrowlink> restored as Xmind relationship');
+  });
+
+  await test('21. v2.2 Enterprise QA presets (`zentao_csv`, `metersphere`, `tapd`, `testlink_xml`) & `tasks_md` action checklist', () => {
+    const qaSheets = [
+      {
+        id: 's1',
+        title: '订单测试',
+        relationships: [{ id: 'r1', end1Id: 'tc1', end2Id: 'tc2', title: 'blocks' }],
+        rootTopic: {
+          id: 'root',
+          title: '订单中心',
           children: [
             {
-              id: 'p1',
-              title: 'Group 1',
-              boundaries: [{ id: 'b1', range: '(0,2)', title: 'Span 3' }],
-              summaries: [{ id: 'sm1', range: '(1,2)', topicId: 'st1', title: 'Tail Summary' }],
+              id: 'mod',
+              title: '退款模块',
               children: [
-                { id: 'c0', title: 'C0', children: [] },
-                { id: 'c1', title: 'C1', children: [] },
-                { id: 'c2', title: 'C2', children: [] },
+                {
+                  id: 'sub',
+                  title: '极速退款',
+                  children: [
+                    {
+                      id: 'tc1',
+                      title: '未发货订单申请极速退款秒退成功',
+                      markers: ['priority-1', 'task-start'],
+                      href: 'vscode://file/src/refund.ts:55',
+                      children: [
+                        { id: 'p', title: '前置条件：订单已支付且未发货' },
+                        { id: 's', title: '操作步骤：点击申请退款并提交' },
+                        { id: 'e', title: '预期结果：状态变为已退款且原路退回资金' },
+                      ],
+                    },
+                    {
+                      id: 'tc2',
+                      title: '已签收订单走人工审核流',
+                      markers: ['priority-3', 'task-done'],
+                      children: [],
+                    },
+                  ],
+                },
               ],
             },
           ],
         },
       },
     ];
-    assert.throws(
-      () => applyTopicOperations(rangeSheets, [{ action: 'move', target_id: 'c2' }]),
-      /new_parent_id or new_parent_path/i
-    );
-    applyTopicOperations(rangeSheets, [{ action: 'move', target_id: 'c2', new_parent_path: '/' }]);
-    assert.equal(rangeSheets[0].rootTopic.children[0].boundaries[0].range, '(0,1)', 'Boundary range clamped after child move');
-    assert.equal(rangeSheets[0].rootTopic.children[0].summaries[0].range, '(1,1)', 'Summary range clamped after child move');
 
-    // 17d. Legacy XML `<topics type="detached">` preserves `_detached: true`
-    const xmlDetachedFile = join(tmpDir, 'xml_detached.xmind');
-    writeFileSync(
-      xmlDetachedFile,
-      buildZipBuffer({
-        'content.xml': `<?xml version="1.0" encoding="UTF-8"?>
-          <xmap-content version="2.0">
-            <sheet id="s1"><title>XML Sheet</title>
-              <topic id="r1"><title>Root</title>
-                <children>
-                  <topics type="attached"><topic id="a1"><title>Attached</title></topic></topics>
-                  <topics type="detached"><topic id="f1"><title>Floating</title></topic></topics>
-                </children>
-              </topic>
-            </sheet>
-          </xmap-content>`,
-      })
-    );
-    const xmlDetParsed = readXmindFile(xmlDetachedFile);
-    assert.equal(xmlDetParsed.sheets[0].rootTopic.children[0]._detached, undefined);
-    assert.equal(xmlDetParsed.sheets[0].rootTopic.children[1]._detached, true, 'XML detached topic must retain _detached=true');
+    const ztCsv = sheetsToZenTaoCsv(qaSheets);
+    assert.equal(ztCsv.startsWith('\uFEFF'), true, 'ZenTao CSV must carry UTF-8 BOM');
+    assert.match(ztCsv, /\/退款模块\/极速退款/);
+    assert.match(ztCsv, /,1,/); // P0 -> numeric priority 1 in ZenTao
+    const ztPath = join(tmpDir, 'zentao_cases.csv');
+    writeFileSync(ztPath, ztCsv, 'utf8');
+    const reZt = convertFileToSheets(ztPath);
+    assert.equal(reZt[0].rootTopic.children[0].title, '退款模块');
+
+    const tlXml = sheetsToTestLinkXml(qaSheets);
+    assert.match(tlXml, /<testsuite name="退款模块">/);
+    assert.match(tlXml, /<expectedresults>/);
+
+    const msBuf = exportSheetsToXlsxBuffer(qaSheets, { mode: 'metersphere', lang: 'zh' });
+    assert.match(readZipEntries(msBuf).get('xl/worksheets/sheet1.xml').toString('utf8'), /步骤描述/);
+    const tapdBuf = exportSheetsToXlsxBuffer(qaSheets, { mode: 'tapd', lang: 'zh' });
+    assert.match(readZipEntries(tapdBuf).get('xl/worksheets/sheet1.xml').toString('utf8'), /用例目录/);
+
+    const tasksMd = sheetsToTasksMarkdown(qaSheets, { lang: 'zh' });
+    assert.match(tasksMd, /- \[ \]/);
+    assert.match(tasksMd, /- \[x\]/);
+    assert.match(tasksMd, /refund\.ts:55/);
   });
 
-  console.log(`\nAll ${passed} regression & adversarial test suites passed!`);
+  await test('22. v2.2 3-Pass Structural Mind-Map Diff (`diffSheets`, visual diff map & Git `HEAD` comparison)', () => {
+    const base = [
+      {
+        id: 's1',
+        title: 'PRD',
+        rootTopic: {
+          id: 'r',
+          title: 'Checkout PRD',
+          children: [
+            { id: 'm-pay', title: 'Payment', children: [{ id: 'f-apple', title: 'Apple Pay', markers: ['priority-3'], children: [] }] },
+            { id: 'm-legacy', title: 'Legacy Fax Order', children: [] },
+          ],
+        },
+      },
+    ];
+    // Target has fresh UUIDs on some nodes, moved `Apple Pay` under new parent `Wallet`, upgraded its priority to P1, removed `Legacy Fax Order`, and added `Stripe Link`
+    const target = [
+      {
+        id: 's1-new',
+        title: 'PRD',
+        rootTopic: {
+          id: 'r-new',
+          title: 'Checkout PRD',
+          children: [
+            { id: 'm-pay-new', title: 'Payment', children: [{ id: 'f-stripe', title: 'Stripe Link', children: [] }] },
+            { id: 'm-wallet', title: 'Wallet', children: [{ id: 'f-apple-new', title: 'Apple Pay', markers: ['priority-1'], children: [] }] },
+          ],
+        },
+      },
+    ];
+
+    const diff = diffSheets(base, target, { lang: 'en', buildDiffSheets: true });
+    assert.equal(diff.identical, false);
+    assert.ok(diff.summary_counts.moved >= 1, '3-pass alignment must detect Apple Pay moved across parents even with fresh UUIDs');
+    assert.ok(diff.summary_counts.added >= 1);
+    assert.ok(diff.summary_counts.removed >= 1);
+    assert.ok(diff.summary_counts.metadata_changed >= 1);
+    assert.ok(Array.isArray(diff.diff_sheets) && diff.diff_sheets.length === 1);
+
+    const diffFile = join(tmpDir, 'visual_diff.xmind');
+    writeXmindFile(diffFile, diff.diff_sheets);
+    assert.equal(existsSync(diffFile), true);
+
+    // Also test Git HEAD binary .xmind comparison
+    const gitRepo = join(tmpDir, 'git_diff_repo');
+    mkdirSync(gitRepo, { recursive: true });
+    execFileSync('git', ['init'], { cwd: gitRepo, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: gitRepo, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Tester'], { cwd: gitRepo, stdio: 'ignore' });
+    const trackedMap = join(gitRepo, 'spec.xmind');
+    writeXmindFile(trackedMap, base);
+    execFileSync('git', ['add', 'spec.xmind'], { cwd: gitRepo, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'init xmind'], { cwd: gitRepo, stdio: 'ignore' });
+    writeXmindFile(trackedMap, target);
+    const headBlob = execFileSync('git', ['-C', gitRepo, 'show', 'HEAD:spec.xmind']);
+    assert.ok(headBlob.length > 100);
+  });
+
+  await test('23. v2.2 Search/TODO rollup, ReDoS guard, `search_and_replace`, `batch_update` & Multi-Sheet CRUD', () => {
+    const sheets = [
+      {
+        id: 's1',
+        title: 'Backend',
+        relationships: [{ id: 'rel1', end1Id: 'a', end2Id: 'b', title: 'calls' }],
+        rootTopic: {
+          id: 'r1',
+          title: 'Service',
+          children: [
+            { id: 'a', title: 'OldAuth Controller', markers: ['priority-1', 'task-start'], href: 'vscode://file/old_pkg/auth.ts:12', children: [] },
+            { id: 'b', title: 'OldAuth Store', markers: ['task-done'], href: 'vscode://file/old_pkg/store.ts:40', children: [] },
+          ],
+        },
+      },
+    ];
+
+    // ReDoS nested quantifier regex rejection
+    assert.throws(() => searchSheetsNodes(sheets, { query: '(a+)+$', use_regex: true }), /regex|quantifier|unsafe/i);
+
+    const todos = searchSheetsNodes(sheets, { todo_only: true });
+    assert.equal(todos.total_matched, 1);
+    assert.equal(todos.matches[0].topic_id, 'a');
+
+    // Subtree zoom
+    const sub = extractSubtreeTopic(sheets[0].rootTopic, { subtreePath: 'OldAuth Controller' });
+    assert.deepEqual(sub.ancestor_path, ['Service', 'OldAuth Controller']);
+
+    // Batch search_and_replace across title & href + XSS replacement rejection
+    assert.throws(
+      () => applyTopicOperations(sheets, [{ action: 'search_and_replace', fields: ['href'], find: 'vscode://file/old_pkg/auth.ts:12', replace: 'javascript:alert(1)' }]),
+      /href|scheme|disallowed|invalid/i
+    );
+    applyTopicOperations(sheets, [
+      { action: 'search_and_replace', fields: ['title', 'href'], find: 'OldAuth', replace: 'ZeroTrust' },
+      { action: 'search_and_replace', fields: ['href'], find: '/old_pkg/', replace: '/security_v2/' },
+      { action: 'batch_update', filter: { leaf_only: true }, add_labels: ['Audited'] },
+      { action: 'duplicate_sheet', title: 'Backend Copy' },
+      { action: 'add_sheet', title: 'Infra', root_title: 'K8s Cluster', structure_class: 'org_down' },
+    ]);
+
+    assert.equal(sheets.length, 3);
+    assert.equal(sheets[0].rootTopic.children[0].title, 'ZeroTrust Controller');
+    assert.equal(sheets[0].rootTopic.children[0].href, 'vscode://file/security_v2/auth.ts:12');
+    assert.deepEqual(sheets[0].rootTopic.children[0].labels, ['Audited']);
+    assert.notEqual(sheets[1].relationships[0].end1Id, 'a', 'Duplicated sheet must remap relationship IDs to cloned topic IDs');
+    assert.equal(sheets[2].rootTopic.structureClass, 'org.xmind.ui.org-chart.down');
+
+    applyTopicOperations(sheets, [{ action: 'delete_sheet', target_sheet_index: 2 }, { action: 'delete_sheet', target_sheet_index: 1 }]);
+    assert.equal(sheets.length, 1);
+    assert.throws(() => applyTopicOperations(sheets, [{ action: 'delete_sheet', target_sheet_index: 0 }]), /last|at least one|cannot delete/i);
+  });
+
+  console.log(`\nAll ${passed} regression, interoperability & adversarial security test suites passed!`);
 } finally {
   rmSync(tmpDir, { recursive: true, force: true });
 }

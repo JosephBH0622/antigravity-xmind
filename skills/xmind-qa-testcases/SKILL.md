@@ -40,12 +40,18 @@ Structure each sheet cleanly so both human reviewers on the Xmind canvas and the
     - `操作步骤：1. <动作一>；2. <动作二>`
     - `预期结果：<界面提示 + 接口状态码 + 落库/幂等校验>`
 
-## 3. Execution & Export Checklist
+## 3. Execution, PRD Diffing & Multi-Platform Export Checklist
 
-1. Create the `.xmind` file via `create_mind_map` (or expand incrementally per module with `update_mind_map` for large PRDs with 50+ test cases).
-2. Run `analyze_mind_map` to verify total test-case count, priority distribution, and branch balance.
-3. Whenever the user wants an Excel test sheet (or asks for ZenTao / Jira / TestRail / PingCode import), call `export_xmind` with `format: "testcase_xlsx"` and `lang: "zh"` or `"en"`.
-4. Always surface the interactive Side Pane pill in your reply (users can also click **`XLSX ▾` → `QA Test-Case Excel`** directly in the Side Pane toolbar at any time):
+1. **Author with Clean Right-Logic Layout**: Pass `structure_class: "logic_right"` and `theme: "business"` to `create_mind_map` (the standard QA review layout), or expand incrementally per module with `update_mind_map` for large 50+ case PRDs. Attach failure/UI screenshots onto test-case nodes via `image_path` / `attach_image` when doing regression reviews.
+2. **PRD / Test-Suite Version Diffing (`diff_mind_maps`)**: When a PM provides `PRD_v1.xmind` and `PRD_v2.xmind`, call `diff_mind_maps` (with `output_diff_path` to generate a visual `[+新增]/[~修改]/[-已删]/[⇄迁移]` review map) so zero modified requirements escape QA coverage!
+3. **Reverse Import Existing Platform Sheets (`convert_to_xmind`)**: Users can convert legacy ZenTao / MeterSphere / TAPD / Jira `.xlsx` or `.csv` test exports directly back into `.xmind` via `convert_to_xmind` — slash module paths (`/A/B/C`), `P0–P3` / `1–4` priority markers, and precondition/step/expected children are automatically reconstructed!
+4. **Export Exact Target Platform Format (`export_xmind`)**:
+   - Generic Jira / PingCode / TestRail Excel: `format: "testcase_xlsx"`
+   - **ZenTao (`禅道`) CSV** (UTF-8 BOM, numeric `1–4` priority, `/模块/子模块`, numbered step alignment): `format: "zentao_csv"`
+   - **MeterSphere v2/v3 Excel** (`步骤描述` / `编辑模式: STEP` / full `/A/B/C` path): `format: "metersphere_xlsx"`
+   - **Tencent TAPD Excel** (`用例目录` / `用例等级` / `用例步骤`): `format: "tapd_xlsx"`
+   - **TestLink XML** (nested `<testsuite>` + `<steps>`): `format: "testlink_xml"`
+5. Always surface the interactive Side Pane pill in your reply (users can also click **`XLSX ▾`** in the Side Pane toolbar to export Generic, MeterSphere, or TAPD `.xlsx` in one click):
 
    ```markdown
    [🧠 <filename.xmind>](sidecar://xmind/xmind_viewer/ui.html)
