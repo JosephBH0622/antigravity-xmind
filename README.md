@@ -38,25 +38,25 @@
 <table>
   <tr>
     <td width="100%" valign="top">
-      <h3>⚡ One-Click <code>sidecar://</code> Chat-to-Canvas</h3>
+      <p><strong>⚡ One-Click <code>sidecar://</code> Chat-to-Canvas</strong></p>
       <p>Every mind map created, updated, converted, or inspected in chat automatically surfaces a clickable <code>[🧠 Map.xmind](sidecar://xmind/xmind_viewer/ui.html)</code> pill. One click opens the interactive viewer directly in the right-hand Side Pane (or full-page Global Workspace), with per-conversation state isolation and live on-disk hot reload.</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <h3>🌐 Bilingual <code>EN / 中文</code> Interactive Editor</h3>
+      <p><strong>🌐 Bilingual <code>EN / 中文</code> Interactive Editor</strong></p>
       <p>Switch seamlessly between <b>Balanced Map</b>, <b>Logic Chart</b>, and <b>Indented Outline</b> views with automatic locale &amp; dark/light theme sync. Edit nodes inline on canvas, cycle folded search matches (<code>1/N</code>), export vector <code>SVG</code> or Markdown, and co-create via <b>Attach to Chat</b> &amp; <b>AI Expand</b>.</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <h3>🛡️ Lossless Xmind Desktop Round-Trip</h3>
+      <p><strong>🛡️ Lossless Xmind Desktop Round-Trip</strong></p>
       <p>Hardened pure-Node ZIP &amp; codec engine parses both modern Xmind (<code>content.json</code>) and legacy Xmind 8 (<code>content.xml</code>). Saving from the Side Pane or <code>update_mind_map</code> preserves existing Xmind Desktop attachments (<code>resources/*</code>), themes, markers, relationships, callouts, and floating topics.</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <h3>🧩 Zero Dependencies · 9 MCP Tools · 7 Formats</h3>
+      <p><strong>🧩 Zero Dependencies · 9 MCP Tools · 7 Formats</strong></p>
       <p>Built 100% on Antigravity's bundled Node.js runtime (<code>node:zlib</code>) — no Python, <code>uv</code>, or <code>npm install</code> required on <b>macOS, Linux, or Windows</b>. Convert <code>.md</code>, <code>.docx</code>, <code>.xlsx</code>, <code>.csv</code>, <code>.tsv</code>, <code>.html</code>, and <code>.txt</code> straight into <code>.xmind</code>.</p>
     </td>
   </tr>
