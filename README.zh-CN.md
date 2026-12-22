@@ -37,21 +37,25 @@
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="100%" valign="top">
       <h3>⚡ 对话胶囊一键直达侧边栏（<code>sidecar://</code>）</h3>
       <p>每次创建、局部修改、格式转换或读取 <code>.xmind</code> 导图后，AI 回复均会自动附上可点击的 <code>[🧠 导图.xmind](sidecar://xmind/xmind_viewer/ui.html)</code> 胶囊按钮。点击即可直接在右侧边栏（或左侧全屏工作台）渲染导图，支持按对话 ID 独立记忆文件并实时热同步磁盘修改。</p>
     </td>
-    <td width="50%" valign="top">
+  </tr>
+  <tr>
+    <td width="100%" valign="top">
       <h3>🌐 中英双语画布原位编辑与 AI 协同</h3>
       <p>顶栏一键切换 <b><code>EN / 中文</code></b> 界面并自动跟随深色/浅色主题。内置 <b>左右平衡导图</b>、<b>右侧逻辑图</b>、<b>层级大纲</b> 三种视图，支持折叠分支搜索跳转（<code>1/N</code>）、双击原位改名、导出高清矢量 <code>SVG</code>，以及 <b>引用到对话</b> 与 <b>AI 扩展节点</b>。</p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
+    <td width="100%" valign="top">
       <h3>🛡️ Xmind 桌面端无损往返兼容</h3>
       <p>纯 Node 自研 ZIP 与双格式编解码引擎同时支持现代 Xmind（<code>content.json</code>）与经典 Xmind 8（<code>content.xml</code>）。在侧边栏保存或通过 <code>update_mind_map</code> 局部修改时，<b>完整保留原文件中的附件资源（<code>resources/*</code>）、主题样式、图标标记、关联连线与自由主题</b>。</p>
     </td>
-    <td width="50%" valign="top">
+  </tr>
+  <tr>
+    <td width="100%" valign="top">
       <h3>🧩 零外部依赖 · 9 项 MCP 工具 · 7 种导入格式</h3>
       <p>100% 基于 Antigravity 内置 Node 运行时（<code>node:zlib</code>）构建，在 <b>macOS、Linux、Windows</b> 上无需安装 Python、<code>uv</code> 或执行 <code>npm install</code>。支持将 <code>.md</code>、<code>.docx</code>、<code>.xlsx</code>、<code>.csv</code>、<code>.tsv</code>、<code>.html</code>、<code>.txt</code> 一键转换为 <code>.xmind</code>。</p>
     </td>
