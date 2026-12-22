@@ -1,74 +1,253 @@
+<div align="center">
+
+<img src="./assets/logo.svg" width="84" height="84" alt="Antigravity Xmind 插件图标" />
+
 # Antigravity Xmind 思维导图插件
 
-[![CI](https://github.com/JosephBH0622/antigravity-xmind/actions/workflows/ci.yml/badge.svg)](https://github.com/JosephBH0622/antigravity-xmind/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](./LICENSE)
+**面向 Google Antigravity 的零依赖内置侧边栏 Xmind 可视化编辑器与全功能 MCP 服务端**
 
-[English](./README.md) | 简体中文
+[![最新版本](https://img.shields.io/github/v/release/JosephBH0622/antigravity-xmind?style=flat-square&label=Release&color=FF5F38)](https://github.com/JosephBH0622/antigravity-xmind/releases)
+[![CI 状态](https://img.shields.io/github/actions/workflow/status/JosephBH0622/antigravity-xmind/ci.yml?branch=main&style=flat-square&label=CI&color=16A34A)](https://github.com/JosephBH0622/antigravity-xmind/actions/workflows/ci.yml)
+[![零外部依赖](https://img.shields.io/badge/Dependencies-Zero-2563EB?style=flat-square)](#architecture)
+[![跨平台支持](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-475569?style=flat-square)](#quick-start)
+[![中英双语](https://img.shields.io/badge/Bilingual-EN%20%7C%20%E4%B8%AD%E6%96%87-7C3AED?style=flat-square)](#highlights)
+[![开源协议: MIT](https://img.shields.io/badge/License-MIT-0D9488?style=flat-square)](./LICENSE)
 
-零外部依赖、跨平台开箱即用的 Google Antigravity **Xmind（`.xmind`）侧边栏可视化查看器与 MCP 工具集插件**，完整支持 **中/英双语（`中文 / EN`）** 界面与指令交互。
+[English](./README.md) · **简体中文**
+
+[核心亮点](#highlights) · [一键安装](#quick-start) · [系统架构](#architecture) · [多格式互转](#formats) · [MCP 工具集](#mcp-tools) · [快捷键](#shortcuts) · [安全与测试](#testing)
+
+</div>
+
+<br />
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/preview-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/preview-light.svg" />
+    <img alt="Antigravity Xmind 侧边栏可视化查看器与 MCP 工具集预览" src="./assets/preview-light.svg" width="100%" />
+  </picture>
+</p>
+
+---
+
+<a id="highlights"></a>
+
+## 核心亮点
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⚡ 对话胶囊一键直达侧边栏（<code>sidecar://</code>）</h3>
+      <p>每次创建、局部修改、格式转换或读取 <code>.xmind</code> 导图后，AI 回复均会自动附上可点击的 <code>[🧠 导图.xmind](sidecar://xmind/xmind_viewer/ui.html)</code> 胶囊按钮。点击即可直接在右侧边栏（或左侧全屏工作台）渲染导图，支持按对话 ID 独立记忆文件并实时热同步磁盘修改。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🌐 中英双语画布原位编辑与 AI 协同</h3>
+      <p>顶栏一键切换 <b><code>EN / 中文</code></b> 界面并自动跟随深色/浅色主题。内置 <b>左右平衡导图</b>、<b>右侧逻辑图</b>、<b>层级大纲</b> 三种视图，支持折叠分支搜索跳转（<code>1/N</code>）、双击原位改名、导出高清矢量 <code>SVG</code>，以及 <b>引用到对话</b> 与 <b>AI 扩展节点</b>。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🛡️ Xmind 桌面端无损往返兼容</h3>
+      <p>纯 Node 自研 ZIP 与双格式编解码引擎同时支持现代 Xmind（<code>content.json</code>）与经典 Xmind 8（<code>content.xml</code>）。在侧边栏保存或通过 <code>update_mind_map</code> 局部修改时，<b>完整保留原文件中的附件资源（<code>resources/*</code>）、主题样式、图标标记、关联连线与自由主题</b>。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧩 零外部依赖 · 9 项 MCP 工具 · 7 种导入格式</h3>
+      <p>100% 基于 Antigravity 内置 Node 运行时（<code>node:zlib</code>）构建，在 <b>macOS、Linux、Windows</b> 上无需安装 Python、<code>uv</code> 或执行 <code>npm install</code>。支持将 <code>.md</code>、<code>.docx</code>、<code>.xlsx</code>、<code>.csv</code>、<code>.tsv</code>、<code>.html</code>、<code>.txt</code> 一键转换为 <code>.xmind</code>。</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+<a id="quick-start"></a>
 
 ## 一键安装
 
-直接克隆至 Antigravity 全局插件目录即可自动加载，无需编译，也无需安装 Python 或任何第三方依赖：
+直接克隆至 Antigravity 全局插件目录即可开箱使用，**无需编译、无需安装任何第三方依赖**：
 
-**macOS / Linux：**
+**macOS / Linux**
 
 ```bash
 git clone https://github.com/JosephBH0622/antigravity-xmind.git ~/.gemini/config/plugins/xmind
 ```
 
-**Windows (PowerShell)：**
+**Windows (PowerShell)**
 
 ```powershell
 git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFILE\.gemini\config\plugins\xmind"
 ```
 
-克隆完成后，Antigravity 会自动识别并启用 `xmind` 插件（包含 `xmind_mcp` 服务端、`xmind/xmind_viewer` 侧边栏面板、配套技能与 `sidecar://` 一键跳转规则）。
+> [!TIP]
+> **即装即用自动发现：** 克隆完成后，Antigravity 会自动加载 `xmind_mcp` 服务端、`xmind/xmind_viewer` 右侧边栏与全局视图、`xmind` 专属技能以及 `sidecar://` 双语响应规则。你可以直接在对话中试试：
+> - *“帮我梳理一份大模型 RAG 系统架构思维导图，并在侧边栏打开。”*
+> - *“把工作区里的 `./docs/项目规划.md` 转换成 `.xmind` 思维导图。”*
+> - *“分析 `./研究方案.xmind` 的分支结构均衡度，并在『实验设计』下补充消融实验子节点。”*
 
-## 核心特性
+---
 
-- **零外部依赖、跨平台即装即用**：100% 基于 Antigravity 内置 Node 运行时（`node:zlib` + `sidecar_sdk`）构建，不依赖本地 Python、`uv` 或任何第三方 `node_modules`，在 **Linux、macOS、Windows** 上均可直接运行。
-- **对话内一键胶囊直达侧边栏（`sidecar://`）**：每次创建、增量修改、格式转换或读取 `.xmind` 文件后，AI 都会在回复中自动附上 `[🧠 文件名.xmind](sidecar://xmind/xmind_viewer/ui.html)` 胶囊按钮，点击即可直接在右侧边栏打开导图，并支持按对话 ID 独立记忆打开状态。
-- **中英双语交互式侧边栏查看与编辑器**：
-  - 自动识别系统语言，顶栏支持 **`EN / 中文`** 一键无缝切换，完美跟随宿主深色/浅色主题；
-  - **三种视图模式**：左右平衡思维导图、右侧逻辑图、层级大纲视图，支持多画布（Sheet）标签、多导图快捷切换条与关键词高亮搜索；
-  - **画布原位编辑与无损写回**：双击任意节点原位改名，支持方向键（`↑ ↓ ← →`）在分支间快速导航、`Tab` 新增子节点、`Enter` 新增同级节点、`Delete` 删除、`Ctrl/⌘+Z` 多步撤销、`Ctrl/⌘+S` 原子写回 `.xmind`（**自动保留原 Xmind 桌面端文件中的附件资源、主题样式、图标标记与超链接**）；
-  - **导出与 AI 协同**：一键复制整张导图为 Markdown 大纲（`复制MD`）、导出高清矢量图（`SVG`）、将选中分支插入聊天输入框（`引用到对话`）或一键让 AI 深化选中节点（`AI 扩展节点`）。
-- **9 项完备 MCP 工具**：覆盖导图创建、读取、**大导图局部增量修改（`update_mind_map`）**、中英双语结构诊断（`analyze_mind_map`）、多格式导入（`.md` / `.txt` / `.html` / `.docx` / `.xlsx` / `.csv` / `.tsv` → `.xmind`）、逆向导出（`.xmind` → Markdown / Mermaid / JSON）以及多语言标题翻译。
+<a id="architecture"></a>
 
-## MCP 工具一览（`xmind_mcp`）
+## 系统架构
 
-| 工具名称 | 功能说明 |
+```mermaid
+flowchart LR
+    Chat["Antigravity 对话智能体"] -->|"JSON-RPC 2.0 (STDIO)"| MCP["xmind_mcp 服务端 (9 项工具)"]
+    Chat -.->|"点击 sidecar:// 胶囊"| UI["Xmind Viewer 侧边栏与全屏画布"]
+    MCP --> Core["零依赖核心引擎 (lib/)"]
+    Core -->|"CRC-32 校验 + 原子写入"| File[(".xmind 归档文件 (JSON & XML)")]
+    Core <-->|"按对话隔离同步"| State[("viewer_state.json")]
+    State <-->|"mtime 与版本号监听"| Sidecar["Sidecar 宿主进程 (main.mjs)"]
+    Sidecar <-->|"双向 RPC 通信"| UI
+    UI -.->|"引用到对话 / AI 扩展节点"| Chat
+```
+
+<details>
+<summary><b>📂 项目目录结构说明</b></summary>
+
+<br />
+
+```text
+xmind/
+├── plugin.json                        # Antigravity 插件清单与推荐提示词配置
+├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
+├── assets/
+│   ├── logo.svg                       # 插件高清矢量图标
+│   ├── preview-dark.svg               # GitHub 深色模式自适应产品界面预览图
+│   └── preview-light.svg              # GitHub 浅色模式自适应产品界面预览图
+├── bin/
+│   └── mcp_server.mjs                 # JSON-RPC 2.0 MCP 服务端与 MCP App 桥接层
+├── lib/
+│   ├── xmind_codec.mjs                # 安全加固 ZIP 与 content.json / content.xml 编解码器
+│   ├── converters.mjs                 # MD / TXT / HTML / DOCX / XLSX / CSV / TSV ↔ Xmind 转换器
+│   ├── analyzer.mjs                   # 中英双语结构诊断分析器与路径增量修改引擎
+│   └── state_store.mjs                # 按对话隔离与磁盘实时监听的原子状态存储
+├── sidecars/xmind_viewer/
+│   ├── sidecar.json                   # 右侧边栏与全局全屏工作台注册清单
+│   ├── main.mjs                       # Sidecar 后端（RPC 读写、原生文件选择、热同步）
+│   └── ui.html                        # 中英双语交互式思维导图画布查看与编辑器
+├── ui/
+│   └── viewer.html                    # 内置 MCP App 视图入口
+├── rules/
+│   └── AGENTS.md                      # 自动输出 sidecar:// 胶囊与中英双语自适应规则
+├── skills/xmind/
+│   └── SKILL.md                       # 智能体工作流规范与工具编排指南
+└── test/
+    └── run_tests.mjs                  # 覆盖 11 大测试套件的回归与安全对抗测试集
+```
+
+</details>
+
+---
+
+<a id="formats"></a>
+
+## 多格式互转矩阵
+
+| 转换方向 | 支持格式 | 层级解析与元数据映射机制 |
+| :--- | :--- | :--- |
+| **导入 → `.xmind`** | **Markdown** (`.md`, `.markdown`) | 自动剥离 YAML Frontmatter；精准解析 `#`–`######` 多级标题、嵌套无序/有序列表以及多 `#` 顶层章节文档。 |
+| **导入 → `.xmind`** | **Word 文档** (`.docx`) | 纯 Node 解析 OOXML 结构，按 `Heading 1–6` 标题样式与大纲级别生成层级树，并将正文段落归入对应主题。 |
+| **导入 → `.xmind`** | **Excel 表格** (`.xlsx`) | 支持多工作表（每个 Sheet 自动映射为独立 Xmind 画布），按从左至右的列层级自动聚类合并公共前缀分支。 |
+| **导入 → `.xmind`** | **CSV / TSV** (`.csv`, `.tsv`) | 支持带引号转义字段的标准表格解析，按多列层级关系自动构建树状主题。 |
+| **导入 → `.xmind`** | **HTML 与纯文本** (`.html`, `.txt`) | 解析网页 `<h1>`–`<h6>` 与嵌套 `<ul>`/`<ol>` 列表，或按 Tab / 空格缩进解析纯文本大纲。 |
+| **导出 ← `.xmind`** | **Markdown / Mermaid / JSON / SVG** | 通过 `export_xmind` 逆向导出整洁 Markdown 大纲、Mermaid `mindmap` 语法或结构化 JSON；侧边栏顶栏支持一键导出高清矢量 `SVG`。 |
+
+---
+
+<a id="mcp-tools"></a>
+
+## MCP 工具全集（`xmind_mcp`）
+
+| 工具名称 | 核心用途 | 功能细节 |
+| :--- | :--- | :--- |
+| `open_xmind_viewer` | 侧边栏打开导图 | 将指定 `.xmind` 注册为当前对话的激活导图，并立即唤醒右侧边栏（及全局全屏）查看器。 |
+| `create_mind_map` | 创建全新导图 | 根据单画布或多画布 JSON 结构生成 `.xmind` 文件（同时写入新版 JSON 与 Xmind 8 XML），支持备注、标签、标记与链接。 |
+| `read_xmind_file` | 解析读取导图 | 解析新版或旧版 `.xmind` 全部画布、节点 ID、层级统计、备注与标签，支持 `max_depth` 按需截断大导图。 |
+| `update_mind_map` | 局部增量修改 | 按节点 `target_id` 或路径 `target_path` 执行 `add_child`、`add_sibling`、`rename`、`set_notes`、`set_labels`、`delete`，无需重写整张导图。 |
+| `analyze_mind_map` | 双语结构诊断 | 统计层级深度分布、分支失衡率、过载节点与孤立叶子，自动生成中文或英文（`zh` / `en` / `auto`）结构优化建议。 |
+| `convert_to_xmind` | 7 格式一键导入 | 将 `.md`、`.txt`、`.html`、`.docx`、`.xlsx`、`.csv`、`.tsv` 文档直接转换为 `.xmind` 并同步至侧边栏。 |
+| `export_xmind` | 逆向多格式导出 | 将 `.xmind` 导出为 `markdown` 大纲、`mermaid`（`mindmap` 代码）或干净 `json`，可直接落盘保存。 |
+| `list_xmind_files` | 工作区导图检索 | 防符号链接死循环、深度可控的 `.xmind` 目录扫描器，支持按文件名关键字快速过滤。 |
+| `translate_xmind_titles` | 多语言导图克隆 | 按词典映射批量翻译整张 `.xmind` 所有画布节点标题（可选含备注），输出全新双语/译文导图文件。 |
+
+<details>
+<summary><b>🧪 进阶示例：<code>update_mind_map</code> 局部增量更新 JSON 与常用指令</b></summary>
+
+<br />
+
+**常用自然语言指令示例：**
+
+- `“读取 ./产品路线图.xmind，诊断各分支是否均衡，并帮我把过密的节点拆分为子模块。”`
+- `“把 ./会议纪要.docx 转换为 Xmind 思维导图，并在侧边栏打开。”`
+- `“将 ./architecture.xmind 所有节点翻译为简体中文，另存为 ./architecture.zh.xmind。”`
+
+**按路径精准增量修改（`update_mind_map` 参数示例）：**
+
+```json
+{
+  "file_path": "/path/to/workspace/System_Architecture.xmind",
+  "sheet_index": 0,
+  "operations": [
+    {
+      "action": "add_child",
+      "target_path": ["侧边栏交互", "热同步"],
+      "topic": {
+        "title": "磁盘 mtime 与对话版本号双通道监听",
+        "labels": ["v2.0"],
+        "notes": "外部 Xmind 桌面端或 MCP 工具修改文件后，侧边栏自动无感刷新。"
+      }
+    },
+    {
+      "action": "set_labels",
+      "target_path": "9 MCP Tools",
+      "labels": ["STDIO", "零依赖"]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+<a id="shortcuts"></a>
+
+## 侧边栏交互与快捷键
+
+| 快捷键 / 手势 | 功能说明 |
 | :--- | :--- |
-| `open_xmind_viewer` | 在内置侧边栏窗口（及左侧全局全屏工作台）激活并展示指定 `.xmind` 文件 |
-| `create_mind_map` | 根据单画布或多画布 JSON 结构创建标准 `.xmind` 思维导图（同时兼容新版与 Xmind 8） |
-| `read_xmind_file` | 解析 `.xmind` 文件全部画布、节点 ID、标题、备注、标签与统计信息 |
-| `update_mind_map` | 按节点 ID 或路径（如 `"第一章 > 研究方法"`）局部增删改节点与备注标签，无需重写整棵树 |
-| `analyze_mind_map` | 分析节点分布、分支均衡度、过密节点并输出中/英文结构优化建议 |
-| `convert_to_xmind` | 将 Markdown、TXT、HTML、Word (`.docx`)、Excel (`.xlsx`)、CSV/TSV 转换为 `.xmind` |
-| `export_xmind` | 将 `.xmind` 导图逆向导出为 Markdown 大纲、Mermaid `mindmap` 代码或干净 JSON |
-| `list_xmind_files` | 按目录、深度与关键字检索 `.xmind` 文件 |
-| `translate_xmind_titles` | 批量翻译 `.xmind` 各级节点标题并输出新文件 |
+| `双击节点` / `F2` | 在画布节点上直接开启原位编辑框修改标题 |
+| `↑` `↓` `←` `→` | 按空间与层级逻辑在父节点、子节点与同级分支间快速导航 |
+| `Tab` | 为当前选中节点新增子主题（自动进入原位输入状态） |
+| `Enter` | 在当前选中节点旁新增同级主题 |
+| `Delete` / `Backspace` | 删除选中分支（中心根节点受保护不可误删） |
+| `Space` / `点击数字徽章` | 折叠或展开当前节点的子分支 |
+| `滚轮缩放` / `拖拽画布` | 以鼠标光标为中心平滑无级缩放（`22%` – `280%`）及自由拖拽平移 |
+| `0` | 一键自适应缩放并居中整张思维导图 |
+| `Ctrl/⌘ + Z` | 多步撤销编辑操作（最高保留 35 步结构快照） |
+| `Ctrl/⌘ + S` | 原子无损保存修改回 `.xmind` 文件 |
 
-## 侧边栏快捷键
+---
 
-| 快捷键 | 功能 |
-| :--- | :--- |
-| `双击节点` / `F2` | 在画布节点上直接原位编辑标题 |
-| `↑` `↓` `←` `→` | 在同级、父级与子级节点之间键盘导航 |
-| `Tab` | 为选中节点新增子主题 |
-| `Enter` | 为选中节点新增同级主题 |
-| `Delete` / `Backspace` | 删除选中节点 |
-| `0` | 画布自动缩放适应窗口大小 |
-| `Ctrl/⌘ + Z` | 撤销上一步修改（最高 35 步） |
-| `Ctrl/⌘ + S` | 保存修改回 `.xmind` 文件 |
+<a id="testing"></a>
 
-## 自动化测试
+## 安全加固与自动化测试
+
+核心编解码器与侧边栏前端针对异常压缩包与跨平台边界场景进行了系统性安全加固，并通过 GitHub Actions 在 **Ubuntu、macOS、Windows** 三大系统持续集成验证：
+
+- **归档完整性与防炸弹保护**：内置 IEEE 802.3 CRC-32 校验、路径穿越拦截（Zip-Slip 防护）、压缩炸弹文件数与解压体积上限保护（`2,500` 条目 / `80 MB`）、原型链污染防护以及 250 层显式栈迭代深度保护。
+- **XSS 与超链接白名单过滤**：严格执行 `sanitizeHref` 协议白名单（仅允许 `http:`、`https:`、`mailto:` 及导图内跨画布跳转 `xmind:#topicId`），彻底阻断 `javascript:` / `data:` 注入。
+- **跨平台原子落盘**：采用兼容 Windows 文件锁的临时文件原子替换写入机制（`atomicWriteFileSync`），杜绝并发读写导致 `.xmind` 损坏。
+
+在本地运行完整 11 项回归与对抗测试套件：
 
 ```bash
 node test/run_tests.mjs
 ```
 
+---
+
 ## 开源许可
 
-[MIT](./LICENSE)
+本项目基于 [MIT License](./LICENSE) 开源许可发布，由 [Joseph_OY](https://github.com/JosephBH0622) 设计与维护。
