@@ -118,6 +118,78 @@ export async function runUpgradeChecks({ test, withMcp, cli, skillDir, root, tmp
   make('base');
   const commands = actionCases(image);
 
+  await test('Both editions ship matching bilingual privacy and security guidance', () => {
+    const manifest = JSON.parse(text(join(root, 'plugin.json')));
+    const skill = text(join(skillDir, 'SKILL.md'));
+    assert.equal(manifest.homepage, 'https://josephbh0622.github.io/antigravity-xmind/');
+    assert.ok(skill.includes(`author: "${manifest.author.name}"`));
+    for (const file of ['PRIVACY.md', 'SECURITY.md']) {
+      const doc = text(join(root, file));
+      assert.equal(text(join(skillDir, file)), doc);
+      assert.ok(skill.includes(file));
+      assert.ok(doc.includes('## English') && doc.includes('## 简体中文'));
+      assert.ok(doc.includes('/antigravity-xmind/security/advisories/new'));
+      for (const readme of ['README.md', 'README.zh-CN.md']) {
+        const content = text(join(root, readme));
+        assert.ok(content.includes('./' + file));
+        assert.ok(content.includes(manifest.homepage));
+      }
+    }
+    const policy = text(join(skillDir, 'PRIVACY.md'));
+    for (const term of ['viewer_state.json', 'translate.googleapis.com', 'translations_json', 'allow_network: false',
+      'include_notes: true', 'return_multimodal_images: false', '--translations-file']) assert.ok(policy.includes(term), term);
+  });
+
+  await test('All six Pages documents work under the repository subpath and reference local assets', () => {
+    const { homepage, author } = JSON.parse(text(join(root, 'plugin.json')));
+    const docs = join(root, 'docs');
+    const sitemap = text(join(docs, 'sitemap.xml'));
+    assert.equal((sitemap.match(/<loc>/g) || []).length, 6);
+    assert.ok(existsSync(join(docs, '.nojekyll')));
+    for (const lang of ['', 'zh/']) {
+      for (const route of ['', 'privacy/', 'security/']) {
+        const path = lang + route;
+        const url = homepage + path;
+        const html = text(join(docs, path, 'index.html'));
+        assert.ok(sitemap.includes(`<loc>${url}</loc>`));
+        assert.ok(html.includes(`rel="canonical" href="${url}"`));
+        assert.ok(html.includes(`lang="${lang ? 'zh-CN' : 'en'}"`));
+        assert.ok(html.includes(author.url) && html.includes(author.name));
+        const locale = html.match(/class="locale"[^>]*href="([^"]+)"/);
+        assert.equal(new URL(locale[1], url).href, homepage + (lang ? '' : 'zh/') + route);
+        for (const [, attr, link] of html.matchAll(/\b(href|src)="([^"]+)"/g)) {
+          const target = new URL(link, url);
+          assert.equal(target.protocol, 'https:', link);
+          if (attr === 'src') assert.ok(target.href.startsWith(homepage), link);
+          if (target.origin !== new URL(homepage).origin) continue;
+          assert.ok(target.href.startsWith(homepage), link);
+          const rel = target.pathname.slice(new URL(homepage).pathname.length);
+          const file = join(docs, rel, rel && !rel.endsWith('/') ? '' : 'index.html');
+          assert.ok(existsSync(file), file);
+          if (target.hash) assert.ok(text(file).includes(`id="${target.hash.slice(1)}"`), link);
+        }
+        if (route) assert.ok(html.includes('/security/advisories/new'));
+        else {
+          assert.ok(html.includes('www.agensi.io/skills/xmind-mind-map-toolkit'));
+          assert.ok(html.includes('/releases/tag/v' + VERSION));
+          assert.ok(html.includes('allow_network: false'));
+        }
+      }
+    }
+  });
+
+  await test('Both site downloads are complete three-sheet workbooks for the plugin and offline CLI', () => {
+    for (const lang of ['en', 'zh']) {
+      const file = join(root, 'docs', 'media', 'atlas-' + lang + '.xmind');
+      const { sheets } = readXmindFile(file);
+      assert.equal(sheets.length, 3);
+      assert.equal(sheets[0].rootTopic.title, lang === 'en' ? 'Atlas 1.0' : '星图 1.0');
+      assert.ok(sheets.every(sheet => sheet.rootTopic.children.length > 1));
+      const cliSheets = invoke(cli, 'read', '--file', file).sheets;
+      assert.deepEqual(cliSheets.map(s => s.rootTopic.title), sheets.map(s => s.rootTopic.title));
+    }
+  });
+
   await test('G01–03. ZIP contents, MCP registration, generated UI and CLI reference agree', async () => {
     const help = invoke(cli, '--help');
     assert.equal(help.version, VERSION);

@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.4.1] - 2026-12-26
+
+### Tool registration
+
+- Register all 12 public tools and 5 viewer tools together with their handlers. The server and the reference tables use the same registry. Existing names, schemas, annotations, visibility and result shapes are preserved.
+- Check that each registered tool is callable, reject unknown names and verify that Excel XML namespace strings do not trigger network requests.
+
+### Privacy, security and distribution
+
+- Publish bilingual [privacy](./PRIVACY.md) and [security](./SECURITY.md) policies with local history controls, offline translation settings and a private reporting channel. Include both documents in the standalone ZIP.
+- Add an English and Chinese [project site](https://josephbh0622.github.io/antigravity-xmind/) with installation instructions for both editions. Generate the policy pages from the same documents shipped to users.
+- Keep the CLI offline. No new runtime dependencies, permissions or account requirements were added.
+
 ## [2.4.0] - 2026-12-26
 
 ### MCP tools and privacy

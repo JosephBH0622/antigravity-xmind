@@ -17,7 +17,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-EN_%7C_%E4%B8%AD%E6%96%87-7c3aed?style=flat-square&labelColor=1e293b)](#highlights)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0d9488?style=flat-square&labelColor=1e293b)](./LICENSE)
 
-**English** · [简体中文](./README.zh-CN.md)
+**English** · [简体中文](./README.zh-CN.md) · [Project website](https://josephbh0622.github.io/antigravity-xmind/) · [Standalone skill](https://www.agensi.io/skills/xmind-mind-map-toolkit) · [Privacy](./PRIVACY.md) · [Security](./SECURITY.md)
 
 [Highlights](#highlights) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Format Matrix](#formats) · [MCP Tools](#mcp-tools) · [Domain Skills](#domain-skills) · [Shortcuts](#shortcuts) · [Security & CI](#testing)
 
@@ -69,6 +69,8 @@ The plugin includes **12 public MCP tools**, 5 internal viewer calls and 5 built
 
 ### Standalone skill
 
+Get [Xmind Mind Map Toolkit on Agensi](https://www.agensi.io/skills/xmind-mind-map-toolkit) for free or build it from source. The ZIP includes the same English and Chinese privacy and security policies as the plugin.
+
 Run `node tools/build.mjs` to produce `dist/xmind-mindmap.zip` and its verified extraction. Install the extracted directory and follow [SKILL.md](./skill/SKILL.md) for the 11 offline CLI commands. Both editions share 30 update actions and 5 aliases. The plugin provides the viewer, chat controls, MCP image blocks and an optional online translator. The CLI uses a local dictionary.
 
 ### Editing and saving
@@ -109,8 +111,10 @@ Run `node tools/build.mjs` to produce `dist/xmind-mindmap.zip` and its verified 
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity plugin manifest (v2.4.0) & suggested prompts
+├── plugin.json                        # Antigravity plugin manifest (v2.4.1) & suggested prompts
 ├── mcp_config.json                    # Zero-dependency Node STDIO MCP configuration
+├── PRIVACY.md / SECURITY.md          # Bilingual privacy and security policies
+├── docs/                             # Published site and policy pages
 ├── assets/                            # Theme-adaptive vector mark, hero & UI diagrams
 │   ├── logo.svg
 │   ├── hero-{en,zh}-{light,dark}.svg
@@ -118,9 +122,10 @@ xmind/
 │   ├── features-{en,zh}-{light,dark}.svg
 │   └── architecture-{en,zh}-{light,dark}.svg
 ├── bin/
-│   └── mcp_server.mjs                 # 12-tool JSON-RPC 2.0 MCP server + MCP App UI bridge
+│   └── mcp_server.mjs                 # JSON-RPC transport and MCP App resources
 ├── lib/
-│   ├── commands.mjs / interface.mjs / mcp_tools.mjs   # Shared commands, options and formats
+│   ├── commands.mjs / interface.mjs   # Shared commands, options and formats
+│   ├── mcp_tools.mjs                  # Schemas and handlers for 12 public and 5 app tools
 │   ├── files.mjs / workbook.mjs       # Version checks, output paths and groups
 │   ├── viewer.mjs / text_layout.mjs   # Viewer file service and text layout
 │   ├── xmind_codec.mjs                # Hardened ZIP + JSON/XML codec, themes, layouts & image read/write
@@ -142,10 +147,11 @@ xmind/
 │   ├── xmind-paper-synthesis/SKILL.md # Academic literature synthesis & full-duplex figure embedding
 │   └── xmind-incident-rca/SKILL.md    # 5-Whys Fishbone root-cause analysis & incident timelines
 ├── skill/                            # Standalone skill and CLI entry point
-├── tools/build.mjs                    # Viewer sync and standalone build
+├── tools/                             # Build and check viewers, project site and standalone ZIP
 └── test/
     ├── run_tests.mjs                  # Plugin and packaged CLI regressions
     ├── image_resources.mjs            # Image and attachment preservation
+    ├── mcp_contract.mjs               # Registration, runtime calls and network behavior
     ├── upgrade_checks.mjs             # File safety and interoperability
     └── browser/                       # Optional editor and layout tests
 ```
@@ -277,6 +283,10 @@ When the whole map is hard to read, choose **Read by branch**. Use <kbd>PageUp</
 <a id="testing"></a>
 
 ## 🛡️ Security Hardening & CI Verification
+
+Use the [private vulnerability form](https://github.com/JosephBH0622/antigravity-xmind/security/advisories/new) for sensitive reports. See [SECURITY.md](./SECURITY.md) for supported versions and [PRIVACY.md](./PRIVACY.md) for file history, images, host data and offline translation.
+
+Each tool’s schema and executable handler are registered together in [lib/mcp_tools.mjs](./lib/mcp_tools.mjs). The stdio server and generated reference share that registry. The [M8ven listing](https://m8ven.ai/mcp/josephbh0622/antigravity-xmind) describes an external source scan. Check its commit before comparing it with an installed release.
 
 GitHub Actions is configured for Ubuntu, macOS and Windows with Node.js 22. Each job checks both viewer files and skill documentation, builds and extracts the standalone ZIP, then exercises both editions. Tests include archive CRCs and size limits, file types, link and path handling, concurrent saves, conflict copies and update parity. The protocol checks require a successful `tools/call` response for every entry in `tools/list` and verify the four hints on each one. Translation tests use a local stub.
 

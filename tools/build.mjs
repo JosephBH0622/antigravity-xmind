@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /** node tools/build.mjs [--check] [--out-dir <directory>] */
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIONS, ACTION_ALIASES, VERSION, cliHelp } from '../lib/interface.mjs';
+import { buildSite } from './site.mjs';
 import { TOOLS } from '../lib/mcp_tools.mjs';
 import { buildZipBuffer, readZipEntries } from '../lib/xmind_codec.mjs';
 
@@ -14,8 +15,9 @@ const arg = process.argv.indexOf('--out-dir');
 const out = arg >= 0 ? resolve(process.argv[arg + 1]) : join(root, 'dist');
 const source = path => readFileSync(join(root, path), 'utf8');
 const sync = (file, data) => {
-  if (source(file) === data) return;
+  if (existsSync(join(root, file)) && source(file) === data) return;
   if (check) throw new Error(`${file} is out of sync. Run node tools/build.mjs.`);
+  mkdirSync(dirname(join(root, file)), { recursive: true });
   writeFileSync(join(root, file), data);
 };
 
@@ -89,9 +91,13 @@ for (const tone of ['light', 'dark']) {
   }
 }
 
+buildSite(source, sync);
+
 const name = 'xmind-mindmap';
 const files = {
   [name + '/LICENSE']: source('LICENSE'),
+  [name + '/PRIVACY.md']: source('PRIVACY.md'),
+  [name + '/SECURITY.md']: source('SECURITY.md'),
   [name + '/SKILL.md']: skill,
   [name + '/scripts/xmind_cli.mjs']: source('skill/scripts/xmind_cli.mjs'),
 };

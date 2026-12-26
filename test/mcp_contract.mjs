@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TOOLS } from '../lib/mcp_tools.mjs';
 import { createMap } from '../lib/commands.mjs';
 import { readXmindFile, readZipEntries } from '../lib/xmind_codec.mjs';
 import { SharedViewerState } from '../lib/state_store.mjs';
@@ -73,6 +74,24 @@ export async function checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cl
     assert.match(translation.inputSchema.properties.include_notes.description, /Google Translate/);
     assert.equal(translation.inputSchema.properties.include_notes.default, false);
     assert.equal(translation.inputSchema.properties.allow_network.default, true);
+  }));
+
+  await test('Literal registrations, executable dispatch and wire descriptors stay in sync', () => run(async rpc => {
+    const code = readFileSync(new URL('../lib/mcp_tools.mjs', import.meta.url), 'utf8');
+    // Keep literal names discoverable without running the server or the build.
+    const names = [...code.matchAll(/^\s*server\.registerTool\(\s*['"](\w+)['"]\s*,\s*\{/gm)].map(m => m[1]);
+    assert.deepEqual(names, [...registered]);
+    const { tools } = (await rpc('tools/list')).result;
+    assert.deepEqual(tools, TOOLS);
+    for (const tool of tools) {
+      assert.equal(Object.hasOwn(tool, 'handler'), false);
+      assert.equal(typeof tool.description, 'string');
+      assert.equal(tool.inputSchema.type, 'object');
+    }
+    for (const name of ['missing_tool', 'constructor', 'toString', '__proto__']) {
+      await call(rpc, name, {}, /Unknown tool/);
+    }
+    assert.deepEqual((await rpc('tools/list')).result.tools, tools);
   }));
 
   await test('Open the selected sheet, restore it and preserve the revision on app-only loads', () => run(async rpc => {
@@ -232,6 +251,18 @@ export async function checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cl
 
   const requests = () => existsSync(requestLog)
     ? readFileSync(requestLog, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
+  await test('Excel namespaces and relationship types are XML identifiers, with no outbound fetch', () => run(async rpc => {
+    const before = requests();
+    const target = path('namespaces.xlsx');
+    const out = await call(rpc, 'export_xmind', { file_path: file, format: 'xlsx', output_filepath: target });
+    assert.equal(out.output_filepath, target);
+    const entries = readZipEntries(readFileSync(target));
+    const namespace = 'http://schemas.openxmlformats.org/';
+    assert.ok(entries.get('xl/workbook.xml').toString().includes(`xmlns="${namespace}spreadsheetml/2006/main"`));
+    assert.ok(entries.get('_rels/.rels').toString().includes(`Type="${namespace}officeDocument/2006/relationships/officeDocument"`));
+    assert.deepEqual(requests(), before);
+  }));
+
   await test('No network fallback for partial or invalid dictionaries, offline policy, or the CLI', () => run(async rpc => {
     const blocked = path('blocked.xmind');
     const source = { source_filepath: file, output_filepath: blocked };

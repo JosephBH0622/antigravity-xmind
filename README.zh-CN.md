@@ -17,7 +17,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-EN_%7C_%E4%B8%AD%E6%96%87-7c3aed?style=flat-square&labelColor=1e293b)](#highlights)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0d9488?style=flat-square&labelColor=1e293b)](./LICENSE)
 
-[English](./README.md) · **简体中文**
+[English](./README.md) · **简体中文** · [项目主页](https://josephbh0622.github.io/antigravity-xmind/zh/) · [独立技能](https://www.agensi.io/skills/xmind-mind-map-toolkit) · [隐私说明](./PRIVACY.md#简体中文) · [安全政策](./SECURITY.md#简体中文)
 
 [核心亮点](#highlights) · [一键安装](#quick-start) · [系统架构](#architecture) · [导入与导出](#formats) · [MCP 工具集](#mcp-tools) · [五项内置技能](#domain-skills) · [快捷键](#shortcuts) · [安全与测试](#testing)
 
@@ -69,6 +69,8 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ### 独立技能包
 
+可在 [Agensi 免费获取 Xmind Mind Map Toolkit](https://www.agensi.io/skills/xmind-mind-map-toolkit)，也可以从源码构建。压缩包内附与插件相同的中英文隐私说明和安全政策。
+
 运行 `node tools/build.mjs` 可生成 `dist/xmind-mindmap.zip` 和经过校验的解压目录。解压到技能目录后，按 [SKILL.md](./skill/SKILL.md) 使用 11 条离线 CLI 命令。两端共用 30 个更新动作和 5 个别名。界面、对话联动、MCP 视觉块和可选在线翻译由插件提供。独立版使用本地翻译词典。
 
 ### 编辑和保存
@@ -109,8 +111,10 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.4.0）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.4.1）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
+├── PRIVACY.md / SECURITY.md          # 中英双语隐私与安全政策
+├── docs/                              # GitHub Pages 中英文项目主页和政策页
 ├── assets/                            # 深浅色自适应矢量图标、头图、特性卡片与架构图
 │   ├── logo.svg
 │   ├── hero-{en,zh}-{light,dark}.svg
@@ -118,9 +122,10 @@ xmind/
 │   ├── features-{en,zh}-{light,dark}.svg
 │   └── architecture-{en,zh}-{light,dark}.svg
 ├── bin/
-│   └── mcp_server.mjs                 # 12 项工具 JSON-RPC 2.0 MCP 服务端与 MCP App 桥接层
+│   └── mcp_server.mjs                 # JSON-RPC 标准输入输出与 MCP App 资源
 ├── lib/
-│   ├── commands.mjs / interface.mjs / mcp_tools.mjs   # 共用命令、参数与格式表
+│   ├── commands.mjs / interface.mjs   # 共用命令、参数与格式表
+│   ├── mcp_tools.mjs                  # 12 项公开工具和 5 项应用工具的声明与实现
 │   ├── files.mjs / workbook.mjs       # 版本校验、输出路径和分组
 │   ├── viewer.mjs / text_layout.mjs   # 查看器文件服务和文字排版
 │   ├── xmind_codec.mjs                # 安全加固 ZIP、双格式、主题布局与多模态图片读写引擎
@@ -142,10 +147,11 @@ xmind/
 │   ├── xmind-paper-synthesis/SKILL.md # 学术论文精读、多文献流派综述与多模态配图读写技能
 │   └── xmind-incident-rca/SKILL.md    # 线上故障复盘、5-Whys 鱼骨根因分析与时间轴回溯技能
 ├── skill/                            # 独立技能和 CLI 入口源文件
-├── tools/build.mjs                    # 同步双入口并构建独立技能包
+├── tools/                             # 同步查看器、项目网站与独立技能包
 └── test/
     ├── run_tests.mjs                  # 插件与打包后的独立技能回归
     ├── image_resources.mjs            # 图片和附件保留
+    ├── mcp_contract.mjs               # 工具注册、实际调用与联网范围
     ├── upgrade_checks.mjs             # 写入安全、互操作与数据保留
     └── browser/                       # 可选界面与排版测试
 ```
@@ -277,6 +283,10 @@ xmind/
 <a id="testing"></a>
 
 ## 🛡️ 安全加固与持续集成验证
+
+涉及敏感信息时请使用 [GitHub 私密漏洞报告](https://github.com/JosephBH0622/antigravity-xmind/security/advisories/new)。[安全政策](./SECURITY.md#简体中文)说明支持的版本和权限边界。[隐私说明](./PRIVACY.md#简体中文)介绍文件历史、图片、宿主数据和离线翻译。
+
+[lib/mcp_tools.mjs](./lib/mcp_tools.mjs) 将每个工具的声明与处理函数放在一起注册，stdio 服务与生成的参数表都读取这份注册表。[M8ven 项目页](https://m8ven.ai/mcp/josephbh0622/antigravity-xmind)提供外部源码扫描结果，比较时请先核对扫描的提交号。
 
 GitHub Actions 配置了 Ubuntu、macOS 和 Windows 三个平台，使用 Node.js 22。每个平台先校验两份查看器和技能说明，再构建、解压并测试独立包。测试校验归档 CRC、解压上限、图片格式、链接协议和路径处理，还会验证并发写入、冲突副本及两端的更新动作。 协议测试要求 `tools/list` 返回的每一项都有成功的 `tools/call` 调用记录，并核对四项行为提示。翻译测试使用本地模拟服务。
 

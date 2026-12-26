@@ -10,15 +10,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  analyzeMap, convertMap, createMap, diffMaps, exportMap,
-  listMaps, readMap, searchMaps, translateMap, updateMap, userPath,
-} from '../lib/commands.mjs';
 import { VERSION as PLUGIN_VERSION } from '../lib/interface.mjs';
-import { APP_URI, TOOLS } from '../lib/mcp_tools.mjs';
+import { APP_URI, TOOLS, handleToolCall } from '../lib/mcp_tools.mjs';
 import { resolveDefaultOutputDir, SharedViewerState } from '../lib/state_store.mjs';
-import { extractXmindImages } from '../lib/xmind_codec.mjs';
-import { ViewerService, viewerResult } from '../lib/viewer.mjs';
+import { ViewerService } from '../lib/viewer.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolvePath(__dirname, '..');
@@ -49,205 +44,7 @@ const store = new SharedViewerState({
   defaultOutputDir: defaultOutDir,
 });
 
-const viewer = new ViewerService(store);
-function appResult(action) {
-  const payload = viewerResult(action);
-  const summary = payload.sheets ? {
-    status: payload.status, mode: payload.mode, file_path: payload.file_path, filename: payload.filename,
-    root_title: payload.sheets[payload.active_sheet]?.rootTopic.title, active_sheet: payload.active_sheet,
-    stats: payload.stats, sidecar_link: 'sidecar://xmind/xmind_viewer/ui.html',
-  } : payload;
-  return textToolResult(summary, { structuredContent: payload, isError: payload.status === 'error' });
-}
-
-async function translateSingleText(text, targetLang) {
-  const trimmed = String(text || '').trim();
-  if (!trimmed) return { ok: true, value: text };
-  const url =
-    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(trimmed)}`;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 7000);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal, redirect: 'error' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (Array.isArray(data?.[0])) {
-        return { ok: true, value: data[0].map((seg) => seg?.[0] || '').join('') || text };
-      }
-      return { ok: true, value: text };
-    } catch (err) {
-      if (attempt === 0) {
-        await new Promise((r) => setTimeout(r, 350));
-      } else {
-        return { ok: false, value: text, error: err instanceof Error ? err.message : String(err) };
-      }
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  return { ok: false, value: text };
-}
-
-async function translateTexts(uniqueTitles, targetLang, concurrency = 6) {
-  const cache = new Map();
-  let successCount = 0;
-  let failCount = 0;
-  let lastErr = '';
-  let cursor = 0;
-
-  async function worker() {
-    while (cursor < uniqueTitles.length) {
-      const idx = cursor++;
-      const orig = uniqueTitles[idx];
-      const res = await translateSingleText(orig, targetLang);
-      cache.set(orig, res.value);
-      if (res.ok) successCount++;
-      else {
-        failCount++;
-        lastErr = res.error || 'network failure';
-      }
-    }
-  }
-
-  await Promise.all(Array.from({ length: Math.min(concurrency, uniqueTitles.length) }, () => worker()));
-
-  if (uniqueTitles.length > 0 && successCount === 0) {
-    throw new Error(`Translation service unreachable (${lastErr}).`);
-  }
-
-  return { cache, failCount };
-}
-
-function validateOptions(name, args) {
-  const tool = TOOLS.find(t => t.name === name);
-  if (!tool) throw new Error(`Unknown tool: ${name}`);
-  const { properties, required = [] } = tool.inputSchema;
-  if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('Arguments must be an object.');
-  // Validate bridge arguments here as well as in clients. A missing filename
-  // or language must never silently create a map or change a preference.
-  if (name.startsWith('app_')) {
-    for (const key of required) {
-      if (!Object.hasOwn(args, key)) throw new Error('Missing required argument for ' + name + ': ' + key);
-    }
-  }
-  for (const [key, value] of Object.entries(args)) {
-    if (!Object.hasOwn(properties, key)) throw new Error(`Unsupported argument for ${name}: ${key}`);
-    const { type, enum: choices } = properties[key];
-    if (choices && key !== 'format' && !choices.includes(value)) throw new Error(`Invalid ${key}: ${value}`);
-    // *_json fields also accept direct structured payloads from local callers.
-    if (type === 'string' && !key.endsWith('_json') && typeof value !== 'string') throw new Error(`${key} must be text.`);
-    if (type === 'number' && !Number.isFinite(value)) throw new Error(`${key} must be numeric.`);
-    if (type === 'boolean' && typeof value !== 'boolean') throw new Error(`${key} must be true or false.`);
-    if (type === 'integer' && (!Number.isSafeInteger(value) || (value < 0 && key !== 'rev'))) throw new Error(`Invalid integer: ${key}`);
-  }
-}
-
-function textToolResult(obj, { structuredContent, isError = false } = {}) {
-  const res = {
-    content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }],
-    isError,
-  };
-  if (structuredContent !== undefined) {
-    res.structuredContent = structuredContent;
-  }
-  return res;
-}
-
-async function handleToolCall(name, args = {}) {
-  try {
-    validateOptions(name, args);
-    if (name === 'open_xmind_viewer' || name === 'app_load_xmind') {
-      return appResult(() => viewer.load({
-        file: args.file_path, activeSheet: args.active_sheet,
-        workspacePaths: [process.cwd()], broadcast: name === 'open_xmind_viewer',
-      }));
-    }
-    if (name === 'app_get_initial_state') {
-      return appResult(() => args.poll ? viewer.poll(args) : viewer.load({ workspacePaths: [process.cwd()] }));
-    }
-
-    if (name === 'app_set_lang') {
-      const lang = args.lang;
-      store.setUiLanguage(lang);
-      const payload = { status: 'success', ui_lang: lang };
-      return textToolResult(payload, { structuredContent: payload });
-    }
-
-    if (name === 'app_save_xmind') return appResult(() => viewer.save(args));
-    if (name === 'app_export_xlsx') return appResult(() => viewer.exportExcel(args));
-
-    const commands = {
-      create_mind_map: () => createMap(args, defaultOutDir),
-      read_xmind_file: () => readMap(args),
-      update_mind_map: () => updateMap(args, defaultOutDir),
-      analyze_mind_map: () => analyzeMap(args),
-      convert_to_xmind: () => convertMap(args, defaultOutDir),
-      diff_mind_maps: () => diffMaps(args, defaultOutDir),
-      search_mind_map: () => searchMaps(args),
-      export_xmind: () => exportMap(args),
-      list_xmind_files: () => listMaps(args, defaultOutDir),
-      translate_xmind_titles: () => translateMap(args, translateTexts, defaultOutDir),
-    };
-    if (Object.hasOwn(commands, name)) {
-      const data = await commands[name]();
-      const viewed = data.output_diff_path || data.file_path;
-      if (viewed && !data.dry_run) {
-        store.recordFile(viewed, { activeSheet: args.sheet_index ?? data.active_sheet });
-        data.sidecar_link = 'sidecar://xmind/xmind_viewer/ui.html';
-      }
-      return textToolResult({ status: 'success', data, ...(name === 'read_xmind_file' ? { stats: data.stats } : {}) });
-    }
-
-    if (name === 'extract_xmind_images') {
-      const srcPath = userPath(args.file_path);
-      const returnMultimodal = args.return_multimodal_images !== false && args.include_vision_blocks !== false;
-      const maxImages = Number.isInteger(args.max_images) ? Math.max(0, Math.min(30, args.max_images)) : 12;
-      const extracted = extractXmindImages(srcPath, {
-        outputDir: args.output_dir || null,
-        includeBase64: returnMultimodal && maxImages > 0,
-        includeUnreferenced: args.include_unreferenced,
-      });
-
-      const metaImages = extracted.images.map(({ base64_data, ...rest }, i) => ({
-        ...rest, ...(base64_data && i >= maxImages ? { inline_status: 'count_limit' } : {}),
-      }));
-      const contentBlocks = [
-        {
-          type: 'text',
-          text: JSON.stringify(
-            {
-              status: 'success',
-              ...extracted,
-              images: metaImages,
-            },
-            null,
-            2
-          ),
-        },
-      ];
-
-      if (returnMultimodal && maxImages > 0) {
-        for (const img of extracted.images.slice(0, maxImages)) {
-          if (img.base64_data) {
-            contentBlocks.push({
-              type: 'image',
-              data: img.base64_data,
-              mimeType: img.mime_type,
-            });
-          }
-        }
-      }
-      return { content: contentBlocks, isError: false };
-    }
-
-    return textToolResult({ status: 'error', message: `Unknown tool: ${name}` }, { isError: true });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return textToolResult({ status: 'error', message: msg, code: err.code, candidates: err.candidates }, { isError: true });
-  }
-}
+const toolContext = { store, viewer: new ViewerService(store), defaultOutDir };
 
 // JSON-RPC 2.0 STDIO Server (supports both newline-delimited JSON and Content-Length framing)
 let useContentLengthFraming = false;
@@ -305,7 +102,7 @@ async function dispatchRpc(req) {
     if (method === 'tools/call') {
       const toolName = params?.name;
       const toolArgs = params?.arguments || {};
-      const result = await handleToolCall(toolName, toolArgs);
+      const result = await handleToolCall(toolName, toolArgs, toolContext);
       sendJsonRpc({ jsonrpc: '2.0', id, result });
       return;
     }

@@ -3,9 +3,11 @@ name: xmind
 description: Create, read (with subtree zoom & multimodal embedded images), embed local images/diagrams into nodes, visualize in the 6-layout Xmind Viewer side pane (Map/Logic/Org/Fishbone/Timeline/Outline), structurally diff two .xmind versions or Git HEAD, search/rollup TODOs across maps, surgically edit/move/batch-refactor, link to source code lines, export (Markdown, Mermaid, JSON, OPML, FreeMind .mm, Obsidian .canvas, Action Tasks .md, Hierarchy .xlsx, and ZenTao/MeterSphere/TAPD/TestLink QA suites), translate, and convert 10 formats into .xmind (EN/中文).
 ---
 
-# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.4.0)
+# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.4.1)
 
 Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmind_mcp"`) to create, surgically update, embed/extract images, structurally diff, search across files, convert, export, analyze, translate, and display `.xmind` mind maps in Antigravity's built-in **Xmind Viewer** side pane.
+
+See [privacy and offline controls](../../PRIVACY.md) and [safe file handling](../../SECURITY.md). Use `return_multimodal_images: false` when only image metadata is needed.
 
 > **Specialized Domain Skills**: Read the matching domain skill when working on:
 > - **Codebase architecture & refactoring blast radius**: `xmind-codebase-architect`
