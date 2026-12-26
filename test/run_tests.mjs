@@ -5,6 +5,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { runUpgradeChecks } from './upgrade_checks.mjs';
 import { checkMcpTools } from './mcp_contract.mjs';
 import { VERSION } from '../lib/interface.mjs';
@@ -97,6 +98,9 @@ async function withMcp(run, { mockTranslation = false, requestLog, dataDir = joi
     ],
     { cwd: workDir, stdio: ['pipe', 'pipe', 'pipe'] }
   );
+  // Windows keeps the child's current directory locked until the child exits.
+  // Register before the handshake so even an early close is observed.
+  const closed = once(proc, 'close');
 
   const pending = new Map();
   let buf = '';
@@ -136,6 +140,8 @@ async function withMcp(run, { mockTranslation = false, requestLog, dataDir = joi
     await run(rpc);
   } finally {
     proc.stdin.end();
+    const [code, signal] = await closed;
+    assert.equal(code, 0, `MCP subprocess did not exit cleanly (${signal ?? code})`);
   }
 }
 
@@ -1176,8 +1182,7 @@ tags:
   await runUpgradeChecks({ test, withMcp, cli, skillDir, root: PLUGIN_ROOT, tmp: tmpDir, png: TINY_PNG_BUF });
   await checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cli, png: TINY_PNG_BUF });
   console.log(`Plugin: ${pluginCount} original suites. Standalone skill: ${cliCount} image suite. Additional release checks: ${passed - pluginCount - cliCount}.`);
-
-  console.log(`\nAll ${passed} regression, interoperability & adversarial security test suites passed!`);
 } finally {
-  rmSync(tmpDir, { recursive: true, force: true });
+  rmSync(tmpDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 });
 }
+console.log(`\nAll ${passed} regression, interoperability & adversarial security test suites passed!`);
