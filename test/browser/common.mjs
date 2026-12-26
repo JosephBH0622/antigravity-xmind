@@ -44,8 +44,10 @@ export const click = async (sel) => {
 };
 export const onLayout = async (layout) => {
   const sel = '[data-layout="' + layout + '"]';
-  if (!(await page.locator(sel + '.active').count())) await click(sel);
-  else await click('#btn-zoom-fit');
+  if (!(await page.locator(sel + '.active').count())) {
+    await click('#btn-layout');
+    await click(sel);
+  } else if (layout !== 'outline') await click('#btn-zoom-fit');
 };
 export const fill = async (sel, val) => {
   await page.locator(sel).fill(val, { timeout: 2000 });

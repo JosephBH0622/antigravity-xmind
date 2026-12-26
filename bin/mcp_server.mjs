@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin (v2.3.0).
+ * @fileoverview Portable, zero-dependency Node.js MCP Server for Antigravity Xmind Plugin.
  *
  * Implements MCP JSON-RPC 2.0 over STDIO (compatible with protocol revisions 2024-11-05 through 2026-07-28),
  * exposing 12 model tools, 5 MCP-App-only UI tools, and the `ui://xmind/viewer.html` MCP App resource.
@@ -70,7 +70,7 @@ async function translateSingleText(text, targetLang) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 7000);
     try {
-      const res = await fetch(url, { signal: ctrl.signal });
+      const res = await fetch(url, { signal: ctrl.signal, redirect: 'error' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (Array.isArray(data?.[0])) {
@@ -123,8 +123,15 @@ async function translateTexts(uniqueTitles, targetLang, concurrency = 6) {
 function validateOptions(name, args) {
   const tool = TOOLS.find(t => t.name === name);
   if (!tool) throw new Error(`Unknown tool: ${name}`);
-  const { properties } = tool.inputSchema;
+  const { properties, required = [] } = tool.inputSchema;
   if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('Arguments must be an object.');
+  // Validate bridge arguments here as well as in clients. A missing filename
+  // or language must never silently create a map or change a preference.
+  if (name.startsWith('app_')) {
+    for (const key of required) {
+      if (!Object.hasOwn(args, key)) throw new Error('Missing required argument for ' + name + ': ' + key);
+    }
+  }
   for (const [key, value] of Object.entries(args)) {
     if (!Object.hasOwn(properties, key)) throw new Error(`Unsupported argument for ${name}: ${key}`);
     const { type, enum: choices } = properties[key];
@@ -162,7 +169,7 @@ async function handleToolCall(name, args = {}) {
     }
 
     if (name === 'app_set_lang') {
-      const lang = args.lang === 'en' ? 'en' : 'zh';
+      const lang = args.lang;
       store.setUiLanguage(lang);
       const payload = { status: 'success', ui_lang: lang };
       return textToolResult(payload, { structuredContent: payload });

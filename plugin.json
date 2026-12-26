@@ -1,7 +1,7 @@
 {
   "name": "xmind",
   "displayName": "Xmind",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Create, edit and inspect .xmind files in the Antigravity side pane and full-screen viewer. Includes 12 public MCP tools, 5 editing skills, 6 views, 5 themes, image handling, search, diff, 10 import file types and 13 export formats. English and Chinese UI.",
   "author": {
     "name": "Joseph_OY",

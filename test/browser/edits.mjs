@@ -21,7 +21,7 @@ import {
 } from './common.mjs';
 import { readFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
 import { readZipEntries } from '../../lib/xmind_codec.mjs';
-const node = (id) => '#mindmap-stage [data-node-id="' + id + '"] > rect:not(.sel-halo)';
+const node = (id) => '#mindmap-stage [data-node-id="' + id + '"] > .topic-shape';
 const inline = async (id) => {
   await page.locator(node(id)).dblclick();
   await page.waitForSelector('#inline-editor');
@@ -214,6 +214,8 @@ await check('E04+05+06', async () => {
 await check('E07+V10', async () => {
   await open('types', 7);
   await panel(true);
+  await click('#insp-relations summary');
+  await page.waitForFunction(() => document.querySelector('#insp-rel-target').options.length === 121);
   for (let i of [1, 80, 81, 120]) {
     assert.equal(await page.locator('#insp-rel-target option').count(), 121);
     const id = 'item' + i;
@@ -227,6 +229,7 @@ await check('E07+V10', async () => {
   }
   await open('control');
   await click(node('a'));
+  await click('#insp-callouts summary');
   for (let i = 0; i < 5; i++) {
     await fill('#insp-callout-title', '第' + i + '条标注');
     await click('#btn-add-callout');

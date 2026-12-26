@@ -3,7 +3,7 @@ name: xmind
 description: Create, read (with subtree zoom & multimodal embedded images), embed local images/diagrams into nodes, visualize in the 6-layout Xmind Viewer side pane (Map/Logic/Org/Fishbone/Timeline/Outline), structurally diff two .xmind versions or Git HEAD, search/rollup TODOs across maps, surgically edit/move/batch-refactor, link to source code lines, export (Markdown, Mermaid, JSON, OPML, FreeMind .mm, Obsidian .canvas, Action Tasks .md, Hierarchy .xlsx, and ZenTao/MeterSphere/TAPD/TestLink QA suites), translate, and convert 10 formats into .xmind (EN/中文).
 ---
 
-# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.3.0)
+# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.4.0)
 
 Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmind_mcp"`) to create, surgically update, embed/extract images, structurally diff, search across files, convert, export, analyze, translate, and display `.xmind` mind maps in Antigravity's built-in **Xmind Viewer** side pane.
 
@@ -35,7 +35,8 @@ Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmi
 - Batch filters must be specific. For a deliberate whole-sheet edit use `"filter":{"all":true}`. Apply `all_sheets: true` only when intended. A missing or invalid selector should be corrected before retrying.
 - A normal update saves in place. Automatic output names avoid existing files. Only set `overwrite: true` when replacing an explicitly named output is intended. Never export or write a visual diff over its inputs.
 - Search and listing return 100 results per page by default. Use `limit` (1–500) and `offset` for more. Check `errors`, `files_truncated` and `truncated` separately. Use `scan_depth` for directory search and `max_depth` for directory listing. Both default to 4.
-- Use `translations_json` for local translation. With no dictionary the plugin sends the requested text to Google Translate. Only include notes when intended.
+- For local-only translation, pass `translations_json` and `allow_network: false`. Unmatched text stays unchanged. With no dictionary the plugin sends distinct, nonblank topic titles and the target language to Google Translate at `translate.googleapis.com` over HTTPS. Mention this before an online translation. Include note text only if the user intends it by setting `include_notes: true`. The workbook archive and image bytes stay local.
+- Search and listing only read. Open, read and analyze also update recent files and notify the viewer. Review output paths and overwrite flags on file-writing tools. Repeating a call that picks a new filename can create multiple files.
 - Keep the original workbook. The export formats omit embedded images and may omit extension fields, styles, grouping or relationships. The viewer’s PNG and SVG exports are separate from these document formats. Inspect `warnings` and Diff’s `comparison_scope`.
 
 <!-- BEGIN MCP reference -->
@@ -54,7 +55,7 @@ Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmi
 | `export_xmind` | `file_path` | `format`, `output_filepath`, `lang`, `overwrite`, `dry_run`, `sheet_index` |
 | `extract_xmind_images` | `file_path` | `output_dir`, `return_multimodal_images`, `include_vision_blocks`, `max_images`, `include_unreferenced` |
 | `list_xmind_files` | — | `directory`, `recursive`, `pattern`, `max_depth`, `limit`, `offset` |
-| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `overwrite`, `include_notes`, `translations_json` |
+| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `allow_network`, `include_notes`, `translations_json`, `overwrite` |
 
 Supply `source_filepath` (or legacy `source_file`) for conversion. For a diff, supply a target file or a Git reference. Search accepts one file or one directory and defaults to the working directory.
 

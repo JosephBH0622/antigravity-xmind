@@ -3,11 +3,11 @@ name: xmind-mindmap
 description: Create, inspect, update, compare, translate and search Xmind workbooks offline. Embed and extract images, convert ten input types, and export thirteen formats including Markdown, OPML, FreeMind, JSON Canvas, Excel and QA suites. Requires Node.js. Supports English and Chinese.
 license: MIT
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
   author: "Joseph_OY"
 ---
 
-# Xmind Mind Map Toolkit (`xmind-mindmap` v2.3.0)
+# Xmind Mind Map Toolkit (`xmind-mindmap` v2.4.0)
 
 Use this skill for local `.xmind` workbooks. Run the CLI with Node.js 22.2 or later, or Node.js 20.15 and newer on the 20.x line. The CLI uses Node's built-in ZIP and file APIs. It works offline and needs no package installation.
 
@@ -25,7 +25,7 @@ node "$SKILL_DIR/scripts/xmind_cli.mjs" search --file "/work/plan.xmind" --has-i
 - Prefer `target_id` from a read or `topic_id` from a search result. `target_path` must be exact and unique. Use `["Team","A/B"]` for literal components or `"/"` for the root. Ambiguity errors include candidate IDs and paths.
 - `search` and `list` return pages of 100 items by default. Use `--limit` (1–500) and `--offset` to continue. Inspect `errors`, `files_truncated` and `truncated`. Directory depth defaults to 4. Use `--scan-depth` for searches or `--max-depth` for listings.
 - For an existing map, update the source or choose a separate `--output`. Use `--expected-version` with the latest `file_version` to detect concurrent edits. If it changes, reread the file before editing. Generated names receive a suffix when occupied. Replace an existing named output only when the user intends it and passes `--overwrite`. Exports and visual diffs must never target an input file.
-- `translate` requires a JSON dictionary of existing strings to replacement strings. Include `--include-notes` to translate notes. Preserve the source by writing to a separate path. The standalone CLI has no viewer or remote translation service.
+- `translate` requires a JSON dictionary of existing strings to replacement strings. Include `--include-notes` to translate notes. Preserve the source by writing to a separate path. The standalone CLI has no viewer or remote translation service. Partial dictionaries leave unmatched text unchanged. A missing or invalid dictionary stops the operation. Successful translations report `translation_mode: "dictionary"` and `include_notes`.
 
 ## Edit a map
 

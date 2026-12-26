@@ -15,6 +15,10 @@ export function checkGeometry() {
   const stage = q(doc, '#mindmap-stage'),
     vp = box(q(doc, '#canvas-viewport'), true);
   function rgb(str) {
+    // color-mix(in srgb, …) is returned with 0..1 channels, unlike rgb().
+    if (str.startsWith('color(srgb ')) {
+      return str.slice('color(srgb '.length, -1).trim().split(/\s+/).slice(0, 3).map(v => Number(v) * 255);
+    }
     if (str.startsWith('#'))
       return str.length === 7
         ? str
@@ -28,13 +32,13 @@ export function checkGeometry() {
       .slice(0, 3);
   }
   const lum = (s) => {
-    let v = rgb(s);
+    let v = Array.isArray(s) ? s : rgb(s);
     if (/^rgba/.test(s)) {
       const alpha = Number(s.match(/[\d.]+/g)[3]),
         base = rgb(getComputedStyle(q(doc, '#canvas-viewport')).backgroundColor);
       v = v.map((x, i) => alpha * x + (1 - alpha) * base[i]);
     }
-    if (!v) throw new Error('Color ' + s);
+    if (v?.length !== 3 || !v.every(Number.isFinite)) throw new Error('Color ' + s);
     return v
       .map((n) => n / 255)
       .map((u) => (u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4))
@@ -99,8 +103,13 @@ export function checkGeometry() {
       const pad = Math.min(b[0] - a[0], a[0] + a[2] - b[0] - b[2]);
       if (topic) minPad = Math.min(minPad, pad);
       if (pad < (topic ? 10 : 5)) report('padding', pad);
-      const fg = getComputedStyle(t).fill,
-        bg = getComputedStyle(r).fill;
+      const fg = getComputedStyle(t).fill;
+      let bg = getComputedStyle(r).fill;
+      const wash = topic && q(parent, ':scope > rect.topic-tint');
+      if (wash) {
+        const tint = getComputedStyle(wash), alpha = Number(tint.fillOpacity), overlay = rgb(tint.fill);
+        bg = rgb(bg).map((v, i) => v * (1 - alpha) + overlay[i] * alpha);
+      }
       const contrast = ratio(fg, bg);
       if (contrast < 4.5) report('contrast', [fg, bg, contrast]);
       minContrast = Math.min(minContrast, contrast);

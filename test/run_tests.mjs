@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * @fileoverview Zero-dependency regression, interoperability & adversarial security test harness
- * for Antigravity Xmind Plugin v2.3.0.
+ * for Antigravity Xmind Plugin.
  */
 
 import assert from 'node:assert/strict';
 import { runUpgradeChecks } from './upgrade_checks.mjs';
+import { checkMcpTools } from './mcp_contract.mjs';
 import { VERSION } from '../lib/interface.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
@@ -72,10 +73,17 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-async function withMcp(run, { mockTranslation = false } = {}) {
-  // Only the translation suite needs a deterministic, offline response.
+// Track successful JSON-RPC calls in the actual test runs. A comment, a matching
+// tool name in a fixture or a failed call does not count as exercising a tool.
+const successfulCalls = new Set();
+async function withMcp(run, { mockTranslation = false, requestLog, dataDir = join(tmpDir, 'data'), workDir = tmpDir } = {}) {
+  // Never send workbook data to a live translation service during tests.
   const mock = `
-    globalThis.fetch = async url => {
+    import { appendFileSync } from 'node:fs';
+    const log = ${JSON.stringify(requestLog)};
+    globalThis.fetch = async (url, init) => {
+      if (log) appendFileSync(log, JSON.stringify({ url, redirect: init?.redirect }) + '\\n');
+      if (!${mockTranslation}) throw new Error('Unexpected network call in an offline test.');
       const title = new URL(url).searchParams.get('q');
       return Response.json([[[title === 'Before' ? 'Translated' : title]]]);
     };
@@ -83,11 +91,11 @@ async function withMcp(run, { mockTranslation = false } = {}) {
   const proc = spawn(
     process.execPath,
     [
-      ...(mockTranslation ? ['--import', 'data:text/javascript,' + encodeURIComponent(mock)] : []),
+      '--import', 'data:text/javascript,' + encodeURIComponent(mock),
       join(PLUGIN_ROOT, 'bin', 'mcp_server.mjs'),
-      `--data-dir=${join(tmpDir, 'data')}`, `--default-output-dir=${tmpDir}`,
+      `--data-dir=${dataDir}`, `--default-output-dir=${workDir}`,
     ],
-    { stdio: ['pipe', 'pipe', 'pipe'] }
+    { cwd: workDir, stdio: ['pipe', 'pipe', 'pipe'] }
   );
 
   const pending = new Map();
@@ -115,6 +123,7 @@ async function withMcp(run, { mockTranslation = false } = {}) {
       const timer = setTimeout(() => reject(new Error(`Timeout on ${method}`)), 8000);
       pending.set(id, (res) => {
         clearTimeout(timer);
+        if (method === 'tools/call' && res.result?.isError === false) successfulCalls.add(params.name);
         resolve(res);
       });
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
@@ -386,7 +395,7 @@ tags:
     assert.equal(store.resolveTargetFile({ conversationId: 'conv-B' }), fileB, 'conv-B must see fileB');
   });
 
-  await test('7. End-to-end MCP STDIO server v2.3.0 integration (12 tools, subtree zoom, search, diff & multimodal vision)', async () => {
+  await test('7. End-to-end MCP STDIO server integration (12 public tools, subtree zoom, search, diff & multimodal vision)', async () => {
     await withMcp(async (rpc) => {
       const listed = await rpc('tools/list', {});
       const publicTools = listed.result.tools.filter((t) => !t.name.startsWith('app_'));
@@ -1165,6 +1174,7 @@ tags:
     checkImageCopies(join(tmpDir, 'cli-images'), TINY_PNG_BUF, { cli }));
   const cliCount = passed - pluginCount;
   await runUpgradeChecks({ test, withMcp, cli, skillDir, root: PLUGIN_ROOT, tmp: tmpDir, png: TINY_PNG_BUF });
+  await checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cli, png: TINY_PNG_BUF });
   console.log(`Plugin: ${pluginCount} original suites. Standalone skill: ${cliCount} image suite. Additional release checks: ${passed - pluginCount - cliCount}.`);
 
   console.log(`\nAll ${passed} regression, interoperability & adversarial security test suites passed!`);

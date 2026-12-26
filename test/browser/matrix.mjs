@@ -19,11 +19,16 @@ for (const name of samples) {
     const cases = await page.evaluate(
       async ({ i, layouts, themes }) => {
         const rows = [];
-        for (const dark of [true, false]) {
+        // The full-screen MCP host can omit the side pane's card and
+        // secondary colors. Light type must never fall back to white paper.
+        for (const host of ['dark', 'light', 'minimal-dark']) {
           const target = document.documentElement;
-          target.style.cssText = dark
-            ? '--background:#181818;--secondary:#2d2d2d;--card:#232323;--foreground:#fff;--muted-foreground:#bbb;--placeholder:#888;--sidebar:#202020'
-            : '';
+          target.style.cssText = {
+            dark: '--background:#181818;--secondary:#2d2d2d;--card:#232323;--foreground:#fff;--muted-foreground:#bbb;--placeholder:#888;--sidebar:#202020',
+            light: '',
+            'minimal-dark': '--background:#0c0d11;--foreground:#f8f8fa',
+          }[host];
+          await Promise.resolve();
           for (const layout of layouts)
             for (const theme of themes) {
               probe.state.sheets[i].theme = theme;
@@ -31,7 +36,7 @@ for (const name of samples) {
               probe.renderMainBody(false);
               probe.fitToViewport();
               const r = window.checkGeometry();
-              rows.push({ dark, layout, theme, ...r });
+              rows.push({ host, dark: host !== 'light', layout, theme, ...r });
             }
         }
         return rows;
@@ -53,7 +58,7 @@ for (const name of samples) {
             i,
             test.layout,
             test.theme,
-            test.dark,
+            test.host,
             JSON.stringify(test.live.problems[0]),
             JSON.stringify(test.output.problems[0]),
           );
@@ -65,5 +70,5 @@ for (const name of samples) {
 }
 console.log('Total', matrix.length, total, 'tests with failures', issues);
 await finish();
-assert.equal(matrix.length, 1250);
+assert.equal(matrix.length, 1875);
 assert.equal(issues, 0);

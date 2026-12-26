@@ -9,11 +9,13 @@ node tools/build.mjs --check
 npm install --prefix test/browser --no-package-lock --no-save playwright
 node test/browser/node_modules/playwright/cli.js install chromium
 node test/browser/edits.mjs
+node test/browser/navigation.mjs
 node test/browser/matrix.mjs
 ```
 
 - `edits.mjs` drives the actual side pane HTML with the shared file service in a temporary directory. It exercises 10 groups including IME composition via Chromium, drafts, saving while typing, conflicting writes, undo, sheet layouts, search, links, large relationship lists, keyboard focus, narrow panes and Excel confirmation.
-- `matrix.mjs` inspects 25 sheets across 5 graphical layouts, 5 themes and 2 host color schemes. It checks the rendered document and a freshly parsed SVG export in each of the 1,250 combinations. It measures text containment, ink alignment, horizontal padding, overlap, contrast, view bounds and string integrity.
+- `navigation.mjs` exercises the responsive toolbars, keyboard menus, file picker, undo and redo, branch reading, search, lazy annotation controls, saving and copy isolation. It verifies that selection and search on a 1,001-topic sheet keep unaffected elements mounted. The checks use element identity so machine speed and CI load do not change the result.
+- `matrix.mjs` inspects 25 sheets across 5 graphical layouts, 5 themes and 3 host color configurations (light, dark and dark with only foreground and background). It checks the live document and a freshly parsed SVG export in each of the 1,875 combinations. It measures text containment, ink alignment, horizontal padding, overlap, contrast, view bounds and string integrity, including sRGB colors and translucent branch backgrounds.
 - `fixtures/` contains synthetic workbooks from the original reproduction cases. The two small pictures inside the image fixtures are historical reproductions used as input bytes. The tests write temporary copies only.
 - The host interface and AI callbacks are local stubs. The tests do not access chat, the system clipboard, external websites or personal files. The standard suite also checks that the full-screen viewer matches the side pane outside the host bridge.
 

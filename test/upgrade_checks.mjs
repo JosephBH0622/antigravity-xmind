@@ -202,7 +202,14 @@ export async function runUpgradeChecks({ test, withMcp, cli, skillDir, root, tmp
     const target = make('concurrent');
     const store = new SharedViewerState({ dataDir: path('ui-state'), defaultOutputDir: dir });
     const a = new ViewerService(store), b = new ViewerService(store);
+    const collect = store.collectFiles.bind(store);
+    let scans = 0;
+    store.collectFiles = paths => { scans++; return collect(paths); };
     const first = a.load({ file: target, activeSheet: 1 });
+    assert.equal(scans, 1, 'opening a file should scan the workspace once');
+    assert.equal(first.recent_files[0].path, target);
+    assert.ok(first.discovered_files.some(f => f.path === target));
+    store.collectFiles = collect;
     const other = b.load({ file: target, activeSheet: 1 });
     const payload = doc => ({ file_path: target, sheets: doc.sheets, expected_version: doc.file_version, active_sheet: 1 });
     first.sheets[1].rootTopic.title = 'First';

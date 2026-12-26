@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.4.0] - 2026-12-26
+
+### MCP tools and privacy
+
+- Declare read-only, destructive, idempotent and open-world hints on all 12 public tools and 5 app-only tools. Opening, reading and analysis update viewer state. Tools that can overwrite a file announce that capability.
+- Document the Google Translate endpoint and the text sent in each request. A local dictionary never falls back to a remote request. Use `allow_network: false` to require a dictionary. The standalone CLI stays offline. Translation results report the mode and notes setting.
+- Validate required app arguments, including the language preference, before applying changes. Avoid a duplicate workspace scan when opening a file by path.
+- Test successful JSON-RPC calls for every registered tool, including direct viewer saves, Excel exports, file discovery, conversion and analysis. Check translation disclosure and field selection with offline fixtures.
+
+### Viewer
+
+- Group view, theme and export actions into keyboard-accessible menus. Search recent maps by name or paste a path. Keep the quick file bar optional and adapt both toolbars to narrow panes.
+- Use `F` to hide or restore controls. Read one top-level branch at a time with Page Up and Page Down. Clearing a search restores the previous view when no edits intervened. Add redo, a save-copy action and a localized shortcut guide.
+- Select topics, navigate search results and highlight drag targets without rebuilding the map. Reuse unchanged SVG elements and measured text, combine wheel updates per frame and populate relationship choices on demand.
+- Adapt topic colors to partial host palettes, keep the minimap out of fitted views by default and preserve a usable overview of very tall or wide maps.
+- Add interaction tests for 1,001-topic maps and expand visual checks to 1,875 combinations including a dark host with only two color variables.
+
 ## [2.3.0] - 2026-12-22
 
 ### Protect existing work

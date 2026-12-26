@@ -109,7 +109,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.3.0）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.4.0）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── assets/                            # 深浅色自适应矢量图标、头图、特性卡片与架构图
 │   ├── logo.svg
@@ -192,11 +192,31 @@ xmind/
 | `convert_to_xmind` | 10&nbsp;格&#8288;式&#8288;智&#8288;能&#8288;导&#8288;入 | 将 `.md`（含本地配图）、`.txt`、`.html`、`.docx`、`.xlsx`/`.csv`/`.tsv`（智能逆向还原 QA 用例树与层级元数据）、`.opml`（含幕布备注）、`.mm`、`.canvas` 转为 `.xmind`。 |
 | `export_xmind` | 13&nbsp;格&#8288;式&#8288;逆&#8288;向&#8288;导&#8288;出 | 导出为 `markdown`、`mermaid`、`json`、`opml`、`mm`、`canvas`、`tasks_md`、`xlsx`、`testcase_xlsx`、`metersphere_xlsx`、`tapd_xlsx`、`zentao_csv` 或 `testlink_xml`。 |
 | `list_xmind_files` | 工&#8288;作&#8288;区&#8288;导&#8288;图&#8288;检&#8288;索 | 防符号链接死循环、深度可控的 `.xmind` 目录扫描器，支持按文件名关键字快速过滤。 |
-| `translate_xmind_titles` | 翻译 | 传 `translations_json` 可离线使用本地词典。未提供词典时，插件会将待翻译文本发送到 Google 翻译。备注默认不参与。 |
+| `translate_xmind_titles` | 翻译 | 使用本地词典，或将文本发送至 Google 翻译。详见[翻译隐私设置](#工具行为与翻译隐私)。 |
 
 图片支持 PNG、JPEG、GIF 和 WebP。单张新图片上限 15 MiB，内联预览总预算 18 MiB。用 `extract_xmind_images` 或 `extract-images --output-dir` 提取原始图片，默认仅提取仍被引用的图片。移除最后一处引用会清理对应图片，共享图片和其他附件继续保留。
 
 另存和翻译会保留源导图的内嵌图片。差异评审图使用目标导图中的图片，Git 对比时使用工作区版本。如果源文件里已经缺图，插件会在覆盖目标文件前停止保存。可用 `attach_image` 重新附上原图，或用 `remove_image` 移除失效引用。
+
+### 工具行为与翻译隐私
+
+12 个公开工具和 5 个查看器内部工具都声明了四项 [MCP 行为提示](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations)。提示涵盖可选参数可能触发的操作。实际权限由宿主和文件系统控制。
+
+- **查看器状态**。搜索节点和列出文件只做读取。打开、读取或分析导图会更新最近文件列表和查看器版本计数，导图原件保持不变。
+- **文件写入**。支持替换已有文件的工具标为可能具有破坏性。提取图片和查看器的 Excel 导出会避开已有文件，重复执行可能新增多个文件。
+- **在线翻译**。未提供 `translations_json` 时，`translate_xmind_titles` 将非空节点标题去重后，逐条通过 HTTPS 请求的查询参数发送至 Google 翻译的 `translate.googleapis.com`，并附上目标语言。备注默认不发送。设为 `include_notes: true` 时，备注正文也会发送。插件不会上传工作簿、图片或附件，也不会单独发送画布名称。请留意标题和备注本身可能包含敏感内容。
+- **离线翻译**。提供 `translations_json` 时只使用本地词典，画布名称也可参与匹配，词典未覆盖的文字保留原样。设置 `allow_network: false` 后，如果缺少词典，插件会在联网和写文件前停止。独立 CLI 始终需要本地词典。结果中的 `translation_mode` 和 `include_notes` 说明了实际模式和备注选项。
+
+处理含有敏感内容的导图时，可向 `translate_xmind_titles` 传入以下参数。
+
+```json
+{
+  "source_filepath": "/work/roadmap.xmind",
+  "translations_json": "{\"Roadmap\":\"路线图\"}",
+  "allow_network": false,
+  "include_notes": false
+}
+```
 
 <details>
 <summary><b>🧪 进阶示例：<code>update_mind_map</code> 子树跨分支迁移、源码行号绑定、优先级标记与虚线关联</b></summary>
@@ -230,24 +250,27 @@ xmind/
 
 <a id="shortcuts"></a>
 
-## ⌨️ 画布交互与快捷键
+## 画布交互与快捷键
 
-| 快&#8288;捷&#8288;键&nbsp;/&nbsp;手&#8288;势 | 功能说明 |
-| :--- | :--- |
-| <kbd>F6</kbd>&nbsp;/&nbsp;`🎯 聚焦` | **子树下钻聚焦（Drill-down）**：将画布聚焦到当前子树并显示顶部可回退面包屑导航条（<kbd>Esc</kbd> 退出聚焦） |
-| <kbd>M</kbd>&nbsp;/&nbsp;<kbd>?</kbd> | 一键开关右下角**可拖拽鸟瞰小地图**（<kbd>M</kbd>）或**中英双语快捷键速查面板**（<kbd>?</kbd>） |
-| `导图·逻辑·组织·鱼骨·时间轴·大纲`&nbsp;&amp;&nbsp;`🎨` | 顶栏一键切换 **6 大可视化图型** 与 **5 套高审美主题配色**（经典 / 商务 / 暗黑 / 莫兰迪 / 彩虹） |
-| `拖拽节点 → 目标父节点` | 画布上直接按住节点拖拽至新父节点完成**子树跨分支迁移**（内置翠绿落点光环提示与父子循环拦截） |
-| <kbd>Alt</kbd> + <kbd>↑</kbd>&nbsp;/&nbsp;<kbd>↓</kbd> | 将当前选中节点在同级兄弟分支中上移或下移（属性栏顶部亦提供 `↑` / `↓` 按钮） |
-| 点击 `</>`&nbsp;/&nbsp;`↗`&nbsp;/&nbsp;内&#8288;联&#8288;图&#8288;片 | 点击 `</>` 直跳 IDE 源码文件与行号（`vscode://file/...`），点击节点内联缩略图弹出高清大图灯箱 |
-| 双击或 <kbd>F2</kbd> | 原位编辑标题。<kbd>Shift+Enter</kbd> 换行，<kbd>Enter</kbd> 确认，<kbd>Esc</kbd> 取消。输入法组词时按回车留在编辑器。 |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | 按空间左右侧与层级父子逻辑，在父节点、子节点与同级分支间丝滑键盘导航 |
-| <kbd>Tab</kbd> / <kbd>Enter</kbd> | 画布获得焦点时添加子主题或同级主题。焦点在工具栏时用于移动焦点或激活按钮。 |
-| <kbd>Delete</kbd>&nbsp;/&nbsp;<kbd>Backspace</kbd> | 安全删除选中分支并自动清理关联的悬空虚线箭头（中心根节点受保护不可误删） |
-| <kbd>Space</kbd>&nbsp;/&nbsp;`+N`&nbsp;徽&#8288;章 | 一键折叠或展开当前节点的下级子分支，并在节点尾部显示折叠子节点数量胶囊 |
-| `PNG` / `SVG` / `Excel ▾` | 导出当前图形或工作簿，写入 Excel 前会显示目标路径。 |
-| <kbd>0</kbd> / `Ctrl+滚轮` | 适应可视区或围绕光标缩放。超大图可适应到 15% 以下，最大放大到 280%。 |
-| <kbd>Ctrl/⌘+Z</kbd> / <kbd>Ctrl/⌘+S</kbd> | 撤销最多 35 步，或保存标题及详情草稿。 |
+点击文件名可查找最近打开的文件、按路径打开导图或新建文件。常用的视图、主题和导出选项集中在顶栏。打开右上角的**更多操作**可开启快速切换栏、切换网格、另存副本或更改语言。窄侧栏会把部分文字收成图标，悬停可查看名称和快捷键。
+
+导图缩得太小时，点击**按分支阅读**，用 <kbd>PageUp</kbd> 和 <kbd>PageDown</kbd> 切换一级分支。按 <kbd>Esc</kbd> 返回整图。阅读操作不会改写原有结构和折叠状态。缩放到适合窗口时，小地图默认收起。
+
+| 操作 | 快捷键或入口 |
+| --- | --- |
+| 打开或新建导图 | <kbd>Ctrl/⌘+O</kbd>。输入文件名筛选，方向键选择，回车打开。也可粘贴完整路径。 |
+| 查找节点、标签、备注和链接 | <kbd>Ctrl/⌘+F</kbd> 或画布上的 <kbd>/</kbd>。<kbd>Enter</kbd> / <kbd>Shift+Enter</kbd> 切换结果。清空关键词会恢复查找前的视图，编辑过导图时保留当前视图。 |
+| 切换视图和配色 | 从顶栏当前视图名进入，选择导图、逻辑图、组织架构图、鱼骨图、时间轴或大纲。调色板提供 5 套主题。 |
+| 只看画布 | 画布上按 <kbd>F</kbd>，按 <kbd>Esc</kbd> 或点击右上角按钮恢复工具栏。 |
+| 聚焦选中分支 | <kbd>F6</kbd> 进入聚焦，可点击上方路径返回祖先节点。<kbd>Esc</kbd> / <kbd>Shift+F6</kbd> 退出。 |
+| 小地图和快捷键 | <kbd>M</kbd> 切换小地图。<kbd>?</kbd> 打开快捷键速查。 |
+| 编辑标题 | 双击或按 <kbd>F2</kbd>。<kbd>Shift+Enter</kbd> 换行，<kbd>Enter</kbd> 确认，<kbd>Esc</kbd> 取消。输入法组词期间保留编辑状态。 |
+| 新增、移动或删除节点 | 画布上用 <kbd>Tab</kbd> 添加子节点，<kbd>Enter</kbd> 添加同级节点。拖到另一节点可移动分支，<kbd>Alt+↑/↓</kbd> 调整同级顺序。<kbd>Delete</kbd> / <kbd>Backspace</kbd> 删除选中的非根分支。 |
+| 浏览和折叠 | 方向键切换节点。<kbd>Space</kbd> 切换当前分支的展开状态，底栏的层级菜单可统一调整整图。 |
+| 备注、标签、关联线、外框、概要和标注 | 点击**详情**。点击图片可放大，点击节点上的链接可打开文件、网页或目标节点。 |
+| 缩放和平移 | 滚轮或拖动画布平移。<kbd>Ctrl/⌘</kbd> 加滚轮围绕光标缩放。按 <kbd>0</kbd> 适应窗口，点击百分比回到 100%。 |
+| 撤销、重做和保存 | <kbd>Ctrl/⌘+Z</kbd> 撤销，<kbd>Ctrl/⌘+Shift+Z</kbd> 重做。每份导图保留最多 35 步历史。<kbd>Ctrl/⌘+S</kbd> 写入文件。 |
+| 导出 | 从**导出**复制 Markdown，导出当前图形的 PNG 或 SVG，或选择 4 种 Excel 输出。写入工作簿前可确认目标路径。 |
 
 ---
 
@@ -255,7 +278,7 @@ xmind/
 
 ## 🛡️ 安全加固与持续集成验证
 
-GitHub Actions 配置了 Ubuntu、macOS 和 Windows 三个平台，使用 Node.js 22。每个平台先校验两份查看器和技能说明，再构建、解压并测试独立包。测试校验归档 CRC、解压上限、图片格式、链接协议和路径处理，还会验证并发写入、冲突副本及两端的更新动作。
+GitHub Actions 配置了 Ubuntu、macOS 和 Windows 三个平台，使用 Node.js 22。每个平台先校验两份查看器和技能说明，再构建、解压并测试独立包。测试校验归档 CRC、解压上限、图片格式、链接协议和路径处理，还会验证并发写入、冲突副本及两端的更新动作。 协议测试要求 `tools/list` 返回的每一项都有成功的 `tools/call` 调用记录，并核对四项行为提示。翻译测试使用本地模拟服务。
 
 ```bash
 node tools/build.mjs --check

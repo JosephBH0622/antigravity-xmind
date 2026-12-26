@@ -109,7 +109,7 @@ Run `node tools/build.mjs` to produce `dist/xmind-mindmap.zip` and its verified 
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity plugin manifest (v2.3.0) & suggested prompts
+├── plugin.json                        # Antigravity plugin manifest (v2.4.0) & suggested prompts
 ├── mcp_config.json                    # Zero-dependency Node STDIO MCP configuration
 ├── assets/                            # Theme-adaptive vector mark, hero & UI diagrams
 │   ├── logo.svg
@@ -192,11 +192,31 @@ Reimporting the toolkit's own `markdown`, `opml`, `mm`, `canvas` and hierarchy `
 | `convert_to_xmind` | 10-Format Importer | Converts `.md` (with local images), `.txt`, `.html`, `.docx`, `.xlsx`/`.csv`/`.tsv` (smart QA & hierarchy re-hydration), `.opml`, `.mm`, and `.canvas` into `.xmind`. |
 | `export_xmind` | 13-Format Exporter | Exports `.xmind` to `markdown`, `mermaid`, `json`, `opml`, `mm`, `canvas`, `tasks_md`, `xlsx`, `testcase_xlsx`, `metersphere_xlsx`, `tapd_xlsx`, `zentao_csv`, or `testlink_xml`. |
 | `list_xmind_files` | Workspace Discovery | Symlink-loop-safe, depth-bounded `.xmind` scanner with substring pattern filtering across workspace folders. |
-| `translate_xmind_titles` | Translation | Pass `translations_json` to use a local dictionary. Without it, the plugin sends text to Google Translate. Notes are excluded by default. |
+| `translate_xmind_titles` | Translation | Use a local dictionary or send text to Google Translate. See the [privacy settings](#tool-behavior-and-translation-privacy). |
 
 New PNG, JPEG, GIF and WebP images are limited to 15 MiB each. Inline previews have an 18 MiB combined budget. Use `extract_xmind_images` or `extract-images --output-dir` to extract the original bytes. Extraction defaults to referenced images. Removing the final reference cleans up the corresponding image and retains shared images and other attachments.
 
 Copies and translations retain embedded images from the source map. Visual diffs use the target map, or the working copy for Git comparisons. If an image is already missing, saving stops before overwriting the output. Use `attach_image` to supply the original file or `remove_image` to clear the broken reference.
+
+### Tool behavior and translation privacy
+
+All 12 public tools and the 5 viewer-only tools declare four [MCP annotations](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations). The hints describe what a call can do, including optional writes. Hosts still need to enforce their own permissions.
+
+- **Viewer state.** Search and listing are read-only. Opening, reading or analyzing a workbook updates recent files and the viewer revision, even when the workbook bytes stay unchanged.
+- **File changes.** A tool that supports replacing an existing file is marked potentially destructive. Extracting images and exporting from the viewer choose unused filenames. Repeating these actions can create additional files.
+- **Online translation.** Without `translations_json`, `translate_xmind_titles` sends each distinct nonblank topic title and the target language to Google Translate at `translate.googleapis.com` in HTTPS query parameters. Setting `include_notes: true` also sends note text. Notes are excluded by default. Sheet names, image bytes, attachments and the workbook archive are not submitted. Text in a title or note can itself contain private data.
+- **Offline translation.** Supply `translations_json` to use a local dictionary, including sheet names. Unmatched text stays unchanged. Set `allow_network: false` to fail before transmission or output if the dictionary is missing. The standalone CLI always requires a local dictionary. The result reports `translation_mode` and `include_notes`.
+
+For a local translation of a confidential map, pass these arguments to `translate_xmind_titles`.
+
+```json
+{
+  "source_filepath": "/work/roadmap.xmind",
+  "translations_json": "{\"Roadmap\":\"路线图\"}",
+  "allow_network": false,
+  "include_notes": false
+}
+```
 
 <details>
 <summary><b>🧪 Example: Surgical <code>update_mind_map</code> Move, Code-Link, Marker & Relationship Patch</b></summary>
@@ -230,24 +250,27 @@ Copies and translations retain embedded images from the source map. Visual diffs
 
 <a id="shortcuts"></a>
 
-## ⌨️ Canvas Controls & Keyboard Shortcuts
+## Canvas controls and keyboard shortcuts
 
-| Shortcut / Gesture | Action |
-| :--- | :--- |
-| <kbd>F6</kbd> / `🎯 Focus` | **Subtree Hoisting (Drill-Down)**: focus canvas on any branch with a clickable breadcrumb bar (<kbd>Esc</kbd> / <kbd>Shift+F6</kbd> to exit) |
-| <kbd>M</kbd> / <kbd>?</kbd> | Toggle interactive bottom-right **Bird's-Eye Minimap** (<kbd>M</kbd>) or bilingual **Keyboard Shortcuts Cheat-Sheet** (<kbd>?</kbd>) |
-| `Map · Logic · Org · Fishbone · Timeline · Outline` & `🎨` | Switch across **6 layouts** and **5 curated theme palettes** (`Classic`, `Business`, `Dark`, `Morandi`, `Rainbow`) |
-| `Drag Node → Target Node` | Interactive subtree reparenting directly on canvas with live emerald drop-target halo and cycle protection |
-| <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | Reorder selected topic up or down among its siblings (also available via `↑` / `↓` in the Inspector) |
-| Click `</>` / `↗` / Inline Image | Jump directly to workspace source file & line (`vscode://file/...`), web URL, or open full-size embedded image lightbox |
-| Double-click or <kbd>F2</kbd> | Edit a title. <kbd>Shift+Enter</kbd> inserts a line, <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels. IME composition keeps the editor open. |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Spatial & hierarchical keyboard navigation across parent, child, and sibling branches |
-| <kbd>Tab</kbd> / <kbd>Enter</kbd> | Add a child or sibling with focus on the canvas. With focus on controls, navigate or activate the control. |
-| <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Remove selected branch and clean up any attached cross-branch relationships (root topic is protected) |
-| <kbd>Space</kbd> / `+N` Badge | Toggle branch fold/unfold state with collapsed descendant counter |
-| `PNG` / `SVG` / `Excel ▾` | Export the current view or workbook. Confirm the Excel path before writing. |
-| <kbd>0</kbd> / `Ctrl+Wheel` | Fit the viewport or zoom around the cursor. Fit can go below 15% for large maps. Maximum zoom is 280%. |
-| <kbd>Ctrl/⌘+Z</kbd> / <kbd>Ctrl/⌘+S</kbd> | Undo up to 35 steps or save, including pending title and inspector edits. |
+Click the filename to open, find or create a map. The top bar groups editing, view and export commands. The **More actions** menu lets you save a copy, show the quick file bar, change the dot grid or switch languages. Hover over a compact button to see its name and shortcut.
+
+When the whole map is hard to read, choose **Read by branch**. Use <kbd>PageUp</kbd> and <kbd>PageDown</kbd> to browse top-level branches and <kbd>Esc</kbd> to return. Reading keeps the saved structure and folds intact. The automatic minimap stays out of the way when the sheet fits.
+
+| Task | Control |
+| --- | --- |
+| Open or create a map | <kbd>Ctrl/⌘+O</kbd>. Filter files by name, use the arrows and press Enter, or paste a full path. |
+| Find titles, labels, notes and links | <kbd>Ctrl/⌘+F</kbd> or <kbd>/</kbd> on the canvas. <kbd>Enter</kbd> / <kbd>Shift+Enter</kbd> cycle through hits. Clearing the search restores your previous view unless you edited the map. |
+| Change layout or theme | Open the current view name to choose Map, Logic, Org, Fishbone, Timeline or Outline. The palette has five color themes. |
+| Hide controls | Press <kbd>F</kbd> on the canvas. Press <kbd>Esc</kbd> or use the corner button to restore the bars. |
+| Focus on a branch | <kbd>F6</kbd> focuses the selected branch. Click an ancestor in the path, or exit with <kbd>Esc</kbd> / <kbd>Shift+F6</kbd>. |
+| Minimap and shortcuts | <kbd>M</kbd> toggles the minimap. <kbd>?</kbd> opens the shortcut guide. |
+| Edit a title | Double-click or press <kbd>F2</kbd>. <kbd>Shift+Enter</kbd> inserts a line, <kbd>Enter</kbd> confirms, and <kbd>Esc</kbd> cancels. IME composition keeps the editor open. |
+| Add, move or remove topics | On the canvas, <kbd>Tab</kbd> adds a child and <kbd>Enter</kbd> adds a sibling. Drag onto a new parent or press <kbd>Alt+↑/↓</kbd> to reorder. <kbd>Delete</kbd> or <kbd>Backspace</kbd> removes the selected non-root branch. |
+| Navigate and fold | Use the arrow keys. Press <kbd>Space</kbd> to toggle a branch or use **Levels** in the bottom bar. |
+| Edit topic properties | Open **Details** for notes, labels, links, relationships, boundaries, summaries and callouts. Click a picture to enlarge it or a link to follow it. |
+| Pan and zoom | Scroll or drag the canvas. Hold <kbd>Ctrl/⌘</kbd> while scrolling to zoom around the cursor. <kbd>0</kbd> fits the map. Click the percentage to return to 100%. |
+| Undo, redo or save | <kbd>Ctrl/⌘+Z</kbd> undoes, <kbd>Ctrl/⌘+Shift+Z</kbd> redoes. Each document has up to 35 history steps. <kbd>Ctrl/⌘+S</kbd> saves your work. |
+| Export | Open **Export** to copy Markdown, save a PNG or SVG of the graphical view, or choose from four Excel layouts. Confirm the workbook path before writing. |
 
 ---
 
@@ -255,7 +278,7 @@ Copies and translations retain embedded images from the source map. Visual diffs
 
 ## 🛡️ Security Hardening & CI Verification
 
-GitHub Actions is configured for Ubuntu, macOS and Windows with Node.js 22. Each job checks both viewer files and skill documentation, builds and extracts the standalone ZIP, then exercises both editions. Tests include archive CRCs and size limits, file types, link and path handling, concurrent saves, conflict copies and update parity.
+GitHub Actions is configured for Ubuntu, macOS and Windows with Node.js 22. Each job checks both viewer files and skill documentation, builds and extracts the standalone ZIP, then exercises both editions. Tests include archive CRCs and size limits, file types, link and path handling, concurrent saves, conflict copies and update parity. The protocol checks require a successful `tools/call` response for every entry in `tools/list` and verify the four hints on each one. Translation tests use a local stub.
 
 ```bash
 node tools/build.mjs --check
