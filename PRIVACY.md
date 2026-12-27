@@ -4,7 +4,7 @@
 
 ## English
 
-Updated 26 December 2026. This policy covers the Antigravity Xmind plugin, its local MCP server, both viewers and the standalone Xmind Mind Map Toolkit maintained by [Joseph_OY](https://github.com/JosephBH0622).
+Updated 27 December 2026. This policy covers the Antigravity Xmind plugin, its local MCP server, both viewers and the standalone Xmind Mind Map Toolkit maintained by [Joseph_OY](https://github.com/JosephBH0622).
 
 The tools run on your computer. They have no project account, analytics, advertising or background upload to the maintainer. The main choices that affect disclosure are online translation, the host you use and what you share with it.
 
@@ -13,6 +13,7 @@ The tools run on your computer. They have no project account, analytics, adverti
 - The standalone CLI requires a dictionary. Pass `--translations-file` or `--translations-json`. Missing entries keep their original text.
 - For the plugin, pass `translations_json` to `translate_xmind_titles`. Set `allow_network: false` as well to stop before any translation request or write if the dictionary is missing. A dictionary never falls back to Google. These settings only affect the current translation call.
 - Without a dictionary the plugin defaults to online translation. It sends distinct nonblank topic titles across the workbook and the target language to `translate.googleapis.com` as HTTPS query parameters. Only `include_notes: true` adds topic notes. Sheet names, file paths, images, labels and the workbook itself are not separate request fields. Titles and notes may themselves contain private data.
+- Online translation has a per-call budget of 200 requests by default. Set `max_requests` from 1 to 1,000. Retries count toward it. Set `max_retries: 0` to disable the single retry on temporary failures. If the initial request count would exceed the budget, no text is sent. Cancellation stops pending work but cannot recall text already sent.
 - Google receives the request and connection information such as the source IP. URLs can appear in service or inspecting proxy logs. Review [Google’s privacy policy](https://policies.google.com/privacy) before using online translation. The maintainer cannot erase provider logs.
 
 ### What stays on disk
@@ -43,7 +44,7 @@ Use [project issues](https://github.com/JosephBH0622/antigravity-xmind/issues) o
 
 ## 简体中文
 
-更新于 2026 年 12 月 26 日。本说明适用于 [Joseph_OY](https://github.com/JosephBH0622) 维护的 Antigravity Xmind 插件、本地 MCP 服务、侧栏和全屏查看器，以及独立技能 Xmind Mind Map Toolkit。
+更新于 2026 年 12 月 27 日。本说明适用于 [Joseph_OY](https://github.com/JosephBH0622) 维护的 Antigravity Xmind 插件、本地 MCP 服务、侧栏和全屏查看器，以及独立技能 Xmind Mind Map Toolkit。
 
 工具在你的电脑上运行，无需项目账号，没有内置统计、广告或向维护者后台上传文件的功能。需要重点留意在线翻译、宿主应用以及主动分享给宿主的内容。
 
@@ -52,6 +53,7 @@ Use [project issues](https://github.com/JosephBH0622/antigravity-xmind/issues) o
 - 独立 CLI 必须提供本地词典，使用 `--translations-file` 或 `--translations-json`。未匹配的文字保留原样。
 - 插件调用 `translate_xmind_titles` 时提供 `translations_json`。建议同时设置 `allow_network: false`，这样即使漏传词典，也会在请求和写入前停止。有词典时不会回退到 Google。这些参数只约束本次翻译调用。
 - 未提供词典时，插件默认在线翻译。它会将整份导图中的非空节点标题去重，逐条与目标语言一起放在 HTTPS 查询参数中发送至 `translate.googleapis.com`。仅当 `include_notes: true` 时才会发送节点备注。请求不会单独附带画布名、路径、图片、标签或导图文件。标题和备注本身可能包含隐私。
+- 在线翻译每次调用默认最多发送 200 个请求。可将 `max_requests` 设为 1 至 1,000，重试也计入预算。使用 `max_retries: 0` 可关闭临时故障时的单次重试。初始请求数超过预算时不会发送文字。取消可停止尚未完成的工作，无法收回已发送的内容。
 - Google 能收到请求及来源 IP 等连接信息。服务端或检查流量的代理可能记录网址。使用前请阅读 [Google 隐私政策](https://policies.google.com/privacy)。项目维护者无法删除服务商的日志。
 
 ### 本地保存了什么

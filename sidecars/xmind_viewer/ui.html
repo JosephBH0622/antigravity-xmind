@@ -1483,18 +1483,31 @@
     return I18N[state.lang] || I18N.en;
   }
 
+  let savingLanguage = false;
   async function toggleLanguage() {
+    if (savingLanguage) return;
     commitInlineEdit(true);
-    state.lang = state.lang === 'zh' ? 'en' : 'zh';
-    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-    renderAll(false);
+    const lang = state.lang === 'zh' ? 'en' : 'zh';
+    savingLanguage = true;
     try {
-      await apiFetch('/api/lang', {
+      const response = await apiFetch('/api/lang', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang: state.lang }),
+        body: JSON.stringify({ lang }),
       });
-    } catch {}
+      const data = await response.json();
+      if (!response.ok || data.status !== 'success' || (data.ui_lang && data.ui_lang !== lang)) {
+        throw new Error('Language change was not confirmed.');
+      }
+    } catch {
+      toast(tr('未能保存界面语言，请检查插件数据目录。', 'Could not save the language. Check the plugin data directory.'), true, 4200);
+      return;
+    } finally {
+      savingLanguage = false;
+    }
+    state.lang = lang;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    renderAll(false);
   }
 
   // The host can supply a different default font or letter spacing in each pane.
@@ -4894,7 +4907,7 @@
         </div>
         ${create ? `<div class="modal-body">
           <label class="field-label" for="new-map-title">${escapeHtml(t.centralTopicLabel)}</label>
-          <input id="new-map-title" class="field-input" type="text" value="${escapeHtml(t.newMindMap)}" autocomplete="off" />
+          <input id="new-map-title" class="field-input" type="text" required aria-describedby="file-error" value="${escapeHtml(t.newMindMap)}" autocomplete="off" />
           <label class="field-label" for="new-map-path">${tr('保存位置（可选）', 'Save path (optional)')}</label>
           <input id="new-map-path" class="field-input" type="text" placeholder="${escapeHtml(t.savePathPh)}" autocomplete="off" />
           <span class="help-text">${tr('留空时在工作区或默认目录创建新文件。', 'Leave blank to create a new file in the workspace or default folder.')}</span>
@@ -4967,9 +4980,22 @@
         e.preventDefault(); byId('btn-confirm-create').click();
       }
     };
+    const titleInput = byId('new-map-title');
+    titleInput.addEventListener('input', () => {
+      if (titleInput.value.trim() && titleInput.hasAttribute('aria-invalid')) {
+        titleInput.removeAttribute('aria-invalid');
+        byId('file-error').hidden = true;
+      }
+    });
     document.getElementById('btn-confirm-create')?.addEventListener('click', async () => {
+      const titleVal = titleInput.value.trim();
+      if (!titleVal) {
+        toast(tr('请输入中心主题。', 'Enter a central topic.'), true);
+        titleInput.setAttribute('aria-invalid', 'true');
+        titleInput.focus();
+        return;
+      }
       if (state.dirty && !await confirmAction(t.confirmDiscard)) return;
-      const titleVal = document.getElementById('new-map-title').value.trim() || t.newMindMap;
       const p = document.getElementById('new-map-path').value.trim();
       const newSheets = [{
         id: uid(),
@@ -5484,7 +5510,7 @@
   async function pollRevision() {
     if (state.loading || state.saving || state.pollActive || state.showFileModal || document.hidden) return;
     state.pollActive = true;
-    const { documentId, filePath, fileVersion, loadSeq } = state;
+    const { documentId, filePath, fileVersion, loadSeq, lang } = state;
     try {
       const qs = new URLSearchParams({
         rev: state.revision, file: filePath || '', mtime: state.fileMtime || 0, version: fileVersion || '',
@@ -5494,7 +5520,8 @@
       const info = await res.json();
       if (info.error || documentId !== state.documentId || fileVersion !== state.fileVersion ||
           loadSeq !== state.loadSeq || state.saving || state.loading || state.showFileModal) return;
-      if (info.ui_lang && info.ui_lang !== state.lang && !state.inlineEditingId && !state.dirty) {
+      if (!savingLanguage && lang === state.lang && info.ui_lang && info.ui_lang !== lang &&
+          !state.inlineEditingId && !state.dirty) {
         state.lang = info.ui_lang;
         document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
         renderAll(false);

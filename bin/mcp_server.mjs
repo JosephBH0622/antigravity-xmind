@@ -47,9 +47,11 @@ const store = new SharedViewerState({
 const toolContext = { store, viewer: new ViewerService(store), defaultOutDir };
 
 // JSON-RPC 2.0 STDIO Server (supports both newline-delimited JSON and Content-Length framing)
-let useContentLengthFraming = false;
+const toolNames = new Set(TOOLS.map(tool => tool.name));
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validId = id => typeof id === 'string' || Number.isSafeInteger(id);
 
-function sendJsonRpc(msg) {
+function writeRpc(msg, useContentLengthFraming) {
   const payload = JSON.stringify(msg);
   if (useContentLengthFraming) {
     const byteLen = Buffer.byteLength(payload, 'utf8');
@@ -59,14 +61,16 @@ function sendJsonRpc(msg) {
   }
 }
 
-async function dispatchRpc(req) {
-  if (!req || typeof req !== 'object') return;
-  const { id, method, params } = req;
-
-  // Notifications have no `id`
-  if (id === undefined || id === null) {
-    return;
+async function dispatchRpc(req, framed, signal) {
+  const sendJsonRpc = msg => writeRpc(msg, framed);
+  const fail = (code, message, id = null) => sendJsonRpc({ jsonrpc: '2.0', id, error: { code, message } });
+  if (!isObject(req) || req.jsonrpc !== '2.0' || typeof req.method !== 'string' ||
+      (req.id !== undefined && !validId(req.id))) {
+    return fail(-32600, 'Invalid request', validId(req?.id) ? req.id : null);
   }
+  const { id, method, params } = req;
+  if (id === undefined || signal?.aborted) return;
+  if (params !== undefined && !isObject(params)) return fail(-32602, 'params must be an object.', id);
 
   try {
     if (method === 'initialize') {
@@ -100,10 +104,13 @@ async function dispatchRpc(req) {
     }
 
     if (method === 'tools/call') {
-      const toolName = params?.name;
-      const toolArgs = params?.arguments || {};
-      const result = await handleToolCall(toolName, toolArgs, toolContext);
-      sendJsonRpc({ jsonrpc: '2.0', id, result });
+      const name = params?.name;
+      if (typeof name !== 'string' || !name.trim()) return fail(-32602, 'A tool name is required.', id);
+      if (!toolNames.has(name)) return fail(-32602, `Unknown tool: ${name}`, id);
+      const args = Object.hasOwn(params, 'arguments') ? params.arguments : {};
+      if (!isObject(args)) return fail(-32602, 'Tool arguments must be an object.', id);
+      const result = await handleToolCall(name, args, { ...toolContext, signal });
+      if (!signal.aborted) sendJsonRpc({ jsonrpc: '2.0', id, result });
       return;
     }
 
@@ -174,8 +181,33 @@ async function dispatchRpc(req) {
 let rxBuf = Buffer.alloc(0);
 let rpcQueue = Promise.resolve();
 
-function enqueueRpc(req) {
-  rpcQueue = rpcQueue.then(() => dispatchRpc(req)).catch(() => {});
+// Keep file mutations serialized. Cancellation must bypass the queue so that
+// a running translation can release its network requests and queued work can stop.
+const outstanding = new Map();
+function enqueueFrame(text, framed) {
+  let req;
+  try { req = JSON.parse(text); }
+  catch {
+    writeRpc({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, framed);
+    return;
+  }
+  if (req?.jsonrpc === '2.0' && req.method === 'notifications/cancelled' && req.id === undefined) {
+    outstanding.get(req.params?.requestId)?.abort();
+    return;
+  }
+  let controller;
+  if (req?.jsonrpc === '2.0' && req.method === 'tools/call' && validId(req.id)) {
+    if (outstanding.has(req.id)) {
+      writeRpc({ jsonrpc: '2.0', id: req.id, error: { code: -32600, message: 'Duplicate active request ID' } }, framed);
+      return;
+    }
+    controller = new AbortController();
+    outstanding.set(req.id, controller);
+  }
+  rpcQueue = rpcQueue.then(async () => {
+    try { await dispatchRpc(req, framed, controller?.signal); }
+    finally { if (controller) outstanding.delete(req.id); }
+  });
 }
 
 function drainBuffer() {
@@ -186,7 +218,6 @@ function drainBuffer() {
   while (rxBuf.length > 0) {
     const headerPeek = rxBuf.subarray(0, Math.min(rxBuf.length, 64)).toString('ascii');
     if (/^Content-Length:/i.test(headerPeek)) {
-      useContentLengthFraming = true;
       const sepIdx = rxBuf.indexOf('\r\n\r\n');
       if (sepIdx < 0) return;
       const headerStr = rxBuf.subarray(0, sepIdx).toString('ascii');
@@ -204,9 +235,7 @@ function drainBuffer() {
       if (rxBuf.length < totalFrame) return;
       const jsonStr = rxBuf.subarray(sepIdx + 4, totalFrame).toString('utf8');
       rxBuf = rxBuf.subarray(totalFrame);
-      try {
-        enqueueRpc(JSON.parse(jsonStr));
-      } catch {}
+      enqueueFrame(jsonStr, true);
       continue;
     }
 
@@ -215,9 +244,7 @@ function drainBuffer() {
     const lineStr = rxBuf.subarray(0, nlIdx).toString('utf8').trim();
     rxBuf = rxBuf.subarray(nlIdx + 1);
     if (!lineStr) continue;
-    try {
-      enqueueRpc(JSON.parse(lineStr));
-    } catch {}
+    enqueueFrame(lineStr, false);
   }
 }
 
@@ -231,5 +258,4 @@ process.stdin.on('data', (chunk) => {
   drainBuffer();
 });
 
-process.stdin.on('end', () => process.exit(0));
-process.stdin.on('close', () => process.exit(0));
+// Let pending replies and stdout drain normally after the input stream ends.

@@ -96,7 +96,7 @@ export const start = async (root = 'types') => {
           return service.exportExcel(data, [maps]);
         case '/api/lang':
           store.setUiLanguage(data.lang);
-          return { status: 'success' };
+          return { status: 'success', ui_lang: data.lang };
         default:
           throw new Error('unknown ' + p);
       }

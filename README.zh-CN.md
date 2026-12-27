@@ -75,6 +75,10 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ### 编辑和保存
 
+- **安全创建**。`create_mind_map` 需要非空白的 `title`，或使用 `sheets_json` 提供至少一张带有根标题的画布。CLI 支持 `--title`、`--sheets-json` 和 `--sheets-file`。输入不完整或格式错误时会在写入前停止。只想修改部分内容时请使用更新命令。
+- **替换前校验**。先读取目标文件，将其 `file_version` 作为 `expected_version`，与 `output_path`、`overwrite: true` 一起传入。CLI 对应 `--output`、`--overwrite` 和 `--expected-version`。目标已改变或消失时停止操作。新建并覆盖会替换整个工作簿，包括旧附件。
+- **语言设置**。偏好保存失败时保留原语言，请检查插件数据目录后重试。历史记录写入失败时仍可打开导图。
+
 - **保护原件**。新建、转换、翻译和导出的默认文件名会避开同名文件。显式替换已有输出需要确认或传 `overwrite: true`（CLI 为 `--overwrite`）。导出与可视化 Diff 不能覆盖输入。层级 Excel 默认生成 `*_export.xlsx`，再次导出依次加 `_2`、`_3`。
 - **并发编辑**。查看器保存前核对文件版本。若其他窗口已写入，可将草稿另存为副本，再重开原件。CLI 和 MCP 更新默认原地写入，建议把读取返回的 `file_version` 作为 `expected_version` 传回。批量编辑可用 `dry_run` 或 `--dry-run` 预览命中数。
 - **定位节点**。画布从 0 编号。操作内可单独传 `sheet_index`。优先用 `target_id`，也可用唯一完整标题、路径或 `["设计","A/B"]` 这样的路径数组。`"/"` 表示根节点。重名时会列出候选 ID 和路径。空筛选及未知条件会报错。仅在确需修改整张画布时用 `"filter":{"all":true}`。
@@ -111,7 +115,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.4.1）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.4.2）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── PRIVACY.md / SECURITY.md          # 中英双语隐私与安全政策
 ├── docs/                              # GitHub Pages 中英文项目主页和政策页
@@ -211,6 +215,7 @@ xmind/
 - **查看器状态**。搜索节点和列出文件只做读取。打开、读取或分析导图会更新最近文件列表和查看器版本计数，导图原件保持不变。
 - **文件写入**。支持替换已有文件的工具标为可能具有破坏性。提取图片和查看器的 Excel 导出会避开已有文件，重复执行可能新增多个文件。
 - **在线翻译**。未提供 `translations_json` 时，`translate_xmind_titles` 将非空节点标题去重后，逐条通过 HTTPS 请求的查询参数发送至 Google 翻译的 `translate.googleapis.com`，并附上目标语言。备注默认不发送。设为 `include_notes: true` 时，备注正文也会发送。插件不会上传工作簿、图片或附件，也不会单独发送画布名称。请留意标题和备注本身可能包含敏感内容。
+- **请求限制**。在线翻译先去掉首尾空白再去重。`max_requests` 统计包括重试在内的总请求次数，默认 200，范围 1–1,000。仅去重后的文字数就超过预算时，不发送请求。最多同时处理 6 个请求，每次超时 7 秒。`max_retries` 可设为 0 或 1，默认每条文字遇到临时错误最多重试 1 次。遇到 HTTP 429 即停止。客户端可用 `notifications/cancelled` 和原 `requestId` 中止正在翻译或等待执行的任务。取消翻译不会写入文件。部分翻译成功时只允许写入新文件，未翻译的文字保留原样。结果包含 `network_requests`、`retry_count` 和 `failed_titles`。
 - **离线翻译**。提供 `translations_json` 时只使用本地词典，画布名称也可参与匹配，词典未覆盖的文字保留原样。设置 `allow_network: false` 后，如果缺少词典，插件会在联网和写文件前停止。独立 CLI 始终需要本地词典。结果中的 `translation_mode` 和 `include_notes` 说明了实际模式和备注选项。
 
 处理含有敏感内容的导图时，可向 `translate_xmind_titles` 传入以下参数。
@@ -287,6 +292,10 @@ xmind/
 涉及敏感信息时请使用 [GitHub 私密漏洞报告](https://github.com/JosephBH0622/antigravity-xmind/security/advisories/new)。[安全政策](./SECURITY.md#简体中文)说明支持的版本和权限边界。[隐私说明](./PRIVACY.md#简体中文)介绍文件历史、图片、宿主数据和离线翻译。
 
 [lib/mcp_tools.mjs](./lib/mcp_tools.mjs) 将每个工具的声明与处理函数放在一起注册，stdio 服务与生成的参数表都读取这份注册表。[M8ven 项目页](https://m8ven.ai/mcp/josephbh0622/antigravity-xmind)提供外部源码扫描结果，比较时请先核对扫描的提交号。
+
+[工具行为表](./TOOL_BEHAVIOR.md)列出了每个工具的参数、实际操作、文件变化、联网条件和成功与失败测试。未知工具和错误的 `arguments` 容器返回 JSON-RPC `-32602`。无需输入的工具可以省略 `arguments`。工具执行失败时返回 `isError: true`，并附有错误码和说明。
+
+[Node 项目清单](./package.json)从 `plugin.json` 生成并标记为私有，开发者可直接运行 `npm test` 或 `npm run build`，无需安装依赖。[网站构建脚本](./tools/site.mjs)里的 Agensi 地址用于生成下载链接，导图工具不会向 Agensi 发送文件。
 
 GitHub Actions 配置了 Ubuntu、macOS 和 Windows 三个平台，使用 Node.js 22。每个平台先校验两份查看器和技能说明，再构建、解压并测试独立包。测试校验归档 CRC、解压上限、图片格式、链接协议和路径处理，还会验证并发写入、冲突副本及两端的更新动作。 协议测试要求 `tools/list` 返回的每一项都有成功的 `tools/call` 调用记录，并核对四项行为提示。翻译测试使用本地模拟服务。
 

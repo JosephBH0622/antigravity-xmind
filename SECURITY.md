@@ -27,6 +27,8 @@ Save drafts and back up important workbooks. Install the tagged plugin or replac
 
 The ZIP reader checks entry paths, sizes and CRCs. It limits input to 100 MiB, expanded contents to 150 MiB and entries to 4,096. Topic checks include a depth limit of 100 with the root at zero. A new raster image is limited to 15 MiB. The server limits incoming stdio frames to 32 MiB. Large or malformed documents can still consume resources. Use copies when inspecting unfamiliar files.
 
+When replacing a workbook through creation, supply the latest destination `file_version` as `expected_version` with `overwrite: true` and an explicit output path. Creation replaces the entire workbook. Check required inputs even when overwrite is authorized.
+
 Updates can change a file in place. Preview changes with `dry_run` and supply `expected_version` from the latest read where supported. The viewer checks file versions and offers a separate copy on conflict. Check the destination before allowing `overwrite`. A successful write may preserve hidden attachments. Review the archive before distributing it.
 
 ## 简体中文
@@ -53,5 +55,7 @@ Updates can change a file in place. Preview changes with `dry_run` and supply `e
 ### 已有保护和限制
 
 ZIP 读取器检查条目路径、大小和 CRC。输入上限为 100 MiB，解压后总量上限为 150 MiB，最多 4,096 个条目。根节点深度为零，主题深度上限为 100。单张新嵌入的位图上限为 15 MiB。服务端接收的 stdio 帧上限为 32 MiB。大型或畸形文档仍可能消耗较多资源，检查陌生文件时请使用副本。
+
+使用新建操作替换文件时，请明确给出输出路径、`overwrite: true`，并将目标文件最新的 `file_version` 作为 `expected_version`。替换会重写整个工作簿，允许覆盖仍需核对输入内容。
 
 更新可能直接修改原文件。支持时请用 `dry_run` 预览，并传入上次读取的 `expected_version`。查看器会检查文件版本，发生冲突时可以另存副本。允许 `overwrite` 前请核对目标路径。保存后可能保留未显示的附件，分发前请检查归档内容。

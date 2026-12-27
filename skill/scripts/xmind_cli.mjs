@@ -5,7 +5,7 @@ import {
   analyzeMap, convertMap, createMap, diffMaps, exportMap, listMaps, readMap,
   searchMaps, translateMap, updateMap, userPath,
 } from './commands.mjs';
-import { CLI_OPTIONS, cliHelp } from './interface.mjs';
+import { CLI_OPTIONS, cliHelp, invalidArgument, toolError } from './interface.mjs';
 import { extractXmindImages } from './xmind_codec.mjs';
 
 const keys = {
@@ -29,7 +29,7 @@ function parse(command, argv) {
       if (value !== undefined && !['true', 'false'].includes(value)) throw new Error(`--${key} expects true or false.`);
       parsed = value !== 'false';
     } else if (value === undefined || !value.trim()) {
-      throw new Error(`--${key} needs a value.`);
+      throw invalidArgument(`--${key} needs a value.`);
     } else if (type === '#') {
       if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) throw new Error(`Invalid --${key}: ${value}`);
       parsed = Number(value);
@@ -69,6 +69,6 @@ async function run([command, ...flags]) {
 try {
   process.stdout.write(JSON.stringify(await run(process.argv.slice(2)), null, 2) + '\n');
 } catch (err) {
-  process.stderr.write(JSON.stringify({ status: 'error', message: err.message, code: err.code, candidates: err.candidates }) + '\n');
+  process.stderr.write(JSON.stringify(toolError(err)) + '\n');
   process.exitCode = 1;
 }

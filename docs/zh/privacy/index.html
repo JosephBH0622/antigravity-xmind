@@ -36,10 +36,10 @@
 <main id="main" class="policy wrap">
   <a class="back" href="../">← Antigravity Xmind</a>
   <article><h1>隐私说明</h1>
-<p>更新于 2026 年 12 月 26 日。本说明适用于 <a href="https://github.com/JosephBH0622">Joseph_OY</a> 维护的 Antigravity Xmind 插件、本地 MCP 服务、侧栏和全屏查看器，以及独立技能 Xmind Mind Map Toolkit。</p>
+<p>更新于 2026 年 12 月 27 日。本说明适用于 <a href="https://github.com/JosephBH0622">Joseph_OY</a> 维护的 Antigravity Xmind 插件、本地 MCP 服务、侧栏和全屏查看器，以及独立技能 Xmind Mind Map Toolkit。</p>
 <p>工具在你的电脑上运行，无需项目账号，没有内置统计、广告或向维护者后台上传文件的功能。需要重点留意在线翻译、宿主应用以及主动分享给宿主的内容。</p>
 <h2>如何让翻译保持离线</h2>
-<ul><li>独立 CLI 必须提供本地词典，使用 <code>--translations-file</code> 或 <code>--translations-json</code>。未匹配的文字保留原样。</li><li>插件调用 <code>translate_xmind_titles</code> 时提供 <code>translations_json</code>。建议同时设置 <code>allow_network: false</code>，这样即使漏传词典，也会在请求和写入前停止。有词典时不会回退到 Google。这些参数只约束本次翻译调用。</li><li>未提供词典时，插件默认在线翻译。它会将整份导图中的非空节点标题去重，逐条与目标语言一起放在 HTTPS 查询参数中发送至 <code>translate.googleapis.com</code>。仅当 <code>include_notes: true</code> 时才会发送节点备注。请求不会单独附带画布名、路径、图片、标签或导图文件。标题和备注本身可能包含隐私。</li><li>Google 能收到请求及来源 IP 等连接信息。服务端或检查流量的代理可能记录网址。使用前请阅读 <a href="https://policies.google.com/privacy">Google 隐私政策</a>。项目维护者无法删除服务商的日志。</li></ul>
+<ul><li>独立 CLI 必须提供本地词典，使用 <code>--translations-file</code> 或 <code>--translations-json</code>。未匹配的文字保留原样。</li><li>插件调用 <code>translate_xmind_titles</code> 时提供 <code>translations_json</code>。建议同时设置 <code>allow_network: false</code>，这样即使漏传词典，也会在请求和写入前停止。有词典时不会回退到 Google。这些参数只约束本次翻译调用。</li><li>未提供词典时，插件默认在线翻译。它会将整份导图中的非空节点标题去重，逐条与目标语言一起放在 HTTPS 查询参数中发送至 <code>translate.googleapis.com</code>。仅当 <code>include_notes: true</code> 时才会发送节点备注。请求不会单独附带画布名、路径、图片、标签或导图文件。标题和备注本身可能包含隐私。</li><li>在线翻译每次调用默认最多发送 200 个请求。可将 <code>max_requests</code> 设为 1 至 1,000，重试也计入预算。使用 <code>max_retries: 0</code> 可关闭临时故障时的单次重试。初始请求数超过预算时不会发送文字。取消可停止尚未完成的工作，无法收回已发送的内容。</li><li>Google 能收到请求及来源 IP 等连接信息。服务端或检查流量的代理可能记录网址。使用前请阅读 <a href="https://policies.google.com/privacy">Google 隐私政策</a>。项目维护者无法删除服务商的日志。</li></ul>
 <h2>本地保存了什么</h2>
 <p>工具会读取你选择的导图、导入文档、图片、词典和编辑指令。列出文件和搜索时可以遍历目录。查看器会在工作区和输出目录中向下查找最多五层，也可能重新打开最近使用或发现的导图。建议使用独立工作目录。</p>
 <p>保存的文件、转换及导出结果、提取的图片和冲突副本会一直保留到你自行删除。请按操作检查指定路径、源文件目录、工作区或当前目录。插件的备用输出目录为 <code>~/Documents/XmindOutput</code>，可用 <code>XMIND_MCP_DEFAULT_OUTPUT_DIR</code> 或服务参数 <code>--default-output-dir</code> 指定。更新操作可以直接修改原件。副本可能保留附件和未引用资源，分享前请检查。</p>

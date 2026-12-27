@@ -3,7 +3,7 @@ name: xmind
 description: Create, read (with subtree zoom & multimodal embedded images), embed local images/diagrams into nodes, visualize in the 6-layout Xmind Viewer side pane (Map/Logic/Org/Fishbone/Timeline/Outline), structurally diff two .xmind versions or Git HEAD, search/rollup TODOs across maps, surgically edit/move/batch-refactor, link to source code lines, export (Markdown, Mermaid, JSON, OPML, FreeMind .mm, Obsidian .canvas, Action Tasks .md, Hierarchy .xlsx, and ZenTao/MeterSphere/TAPD/TestLink QA suites), translate, and convert 10 formats into .xmind (EN/中文).
 ---
 
-# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.4.1)
+# Xmind Mind Map & Side Pane Viewer Skill (`xmind_mcp` v2.4.2)
 
 Use the `xmind_mcp` MCP server tools (via `call_mcp_tool` with `ServerName: "xmind_mcp"`) to create, surgically update, embed/extract images, structurally diff, search across files, convert, export, analyze, translate, and display `.xmind` mind maps in Antigravity's built-in **Xmind Viewer** side pane.
 
@@ -32,6 +32,10 @@ See [privacy and offline controls](../../PRIVACY.md) and [safe file handling](..
 
 ## Safe editing and interchange
 
+- Create with a nonblank `title` or a nonempty `sheets_json` array with named roots. Never create over a workbook to edit only one branch. For an authorized replacement supply `output_path`, `overwrite: true` and the latest destination `file_version` as `expected_version`.
+- For online translation, `max_requests` includes retries (200 by default, 1–1,000) and `max_retries` is 0 or 1 (default 1). Check `failed_titles` before sharing output. Cancel through the MCP request ID. Partial translations can only write to new files.
+- Unknown tools and malformed argument containers are protocol errors. For execution failures read the result’s error code and message before retrying. See [tested tool behavior](../../TOOL_BEHAVIOR.md).
+
 - Read the current `file_version` before an update. Pass it back as `expected_version`. If the file changed, reread and reapply the requested operations. Use `dry_run: true` before bulk updates or to preview an export.
 - A full read covers all sheets. An update or subtree read defaults to sheet 0. An operation may supply its own zero-based `sheet_index`. Use `target_id` or an exact, unique `target_path`. An array such as `["Team","A/B"]` preserves literal separators. `"/"` selects the root. Inspect candidate IDs when a title is ambiguous.
 - Batch filters must be specific. For a deliberate whole-sheet edit use `"filter":{"all":true}`. Apply `all_sheets: true` only when intended. A missing or invalid selector should be corrected before retrying.
@@ -47,19 +51,19 @@ See [privacy and offline controls](../../PRIVACY.md) and [safe file handling](..
 | Tool | Required arguments | Optional arguments |
 | --- | --- | --- |
 | `open_xmind_viewer` | — | `file_path`, `active_sheet` |
-| `create_mind_map` | `title` | `topics_json`, `structure_class`, `theme`, `relationships_json`, `output_path`, `sheet_title`, `sheets_json`, `overwrite` |
+| `create_mind_map` | `title` or `sheets_json` | `topics_json`, `structure_class`, `theme`, `relationships_json`, `output_path`, `sheet_title`, `overwrite`, `expected_version` |
 | `read_xmind_file` | `file_path` | `sheet_index`, `max_depth`, `subtree_id`, `subtree_path`, `include_notes` |
 | `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index`, `overwrite`, `dry_run`, `expected_version`, `cleanup_unreferenced` |
 | `analyze_mind_map` | `file_path` | `lang` |
 | `diff_mind_maps` | `base_file_path` | `target_file_path`, `git_ref`, `output_diff_path`, `lang`, `overwrite` |
 | `search_mind_map` | — | `file_path`, `directory`, `query`, `use_regex`, `case_sensitive`, `markers`, `labels`, `todo_only`, `has_code_link`, `has_image`, `min_depth`, `max_depth`, `limit`, `offset`, `leaf_only`, `title_contains`, `sheet_index`, `search_in`, `scan_depth` |
-| `convert_to_xmind` | — | `source_filepath`, `output_filepath`, `source_file`, `output_file`, `overwrite` |
+| `convert_to_xmind` | `source_filepath` or `source_file` | `output_filepath`, `output_file`, `overwrite` |
 | `export_xmind` | `file_path` | `format`, `output_filepath`, `lang`, `overwrite`, `dry_run`, `sheet_index` |
 | `extract_xmind_images` | `file_path` | `output_dir`, `return_multimodal_images`, `include_vision_blocks`, `max_images`, `include_unreferenced` |
 | `list_xmind_files` | — | `directory`, `recursive`, `pattern`, `max_depth`, `limit`, `offset` |
-| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `allow_network`, `include_notes`, `translations_json`, `overwrite` |
+| `translate_xmind_titles` | `source_filepath` | `output_filepath`, `target_lang`, `max_requests`, `max_retries`, `allow_network`, `include_notes`, `translations_json`, `overwrite` |
 
-Supply `source_filepath` (or legacy `source_file`) for conversion. For a diff, supply a target file or a Git reference. Search accepts one file or one directory and defaults to the working directory.
+Create requires a nonblank title or named sheets. Supply `source_filepath` (or legacy `source_file`) for conversion. For a diff, supply a target file or a Git reference. Search accepts one file or one directory and defaults to the working directory.
 
 ### Update actions
 

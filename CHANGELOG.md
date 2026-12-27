@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.4.2] - 2026-12-27
+
+### Protect workbook contents
+
+- Validate titles, sheet roots and topic inputs before planning a write in the plugin and offline CLI. Valid named sheets can supply the workbook title. Invalid creates leave existing files, images and viewer history untouched.
+- Support `expected_version` on explicit create replacements and `--expected-version` in the CLI. Detect intervening edits and deleted targets.
+- Keep the previous language and explain how to retry if a viewer preference cannot be saved. Reading a workbook still works without writable history.
+
+### MCP and online translation
+
+- Separate malformed requests and unknown tools from execution errors. Keep structured error codes and recovery checks for all 17 tools. Publish [tested examples and file effects](./TOOL_BEHAVIOR.md).
+- Limit online translation to 200 requests by default, including retries. Add `max_requests` and `max_retries`, stop on rate limiting and honor MCP cancellation outside the write queue. Partial translations never replace existing files. The standalone translator stays offline.
+- Generate a private Node project manifest with the project homepage, release metadata and optional development commands. No package registry publishing or new runtime permissions.
+
 ## [2.4.1] - 2026-12-26
 
 ### Tool registration

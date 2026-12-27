@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  start, finish, page, inspect, click, key, open, fill, get, settle,
+  start, finish, page, params, inspect, click, key, open, fill, get, settle,
   onLayout, state, screenshot, filename, save, book,
 } from './common.mjs';
 
@@ -26,6 +26,31 @@ const run = async (name, test) => {
   }
 };
 await start('control');
+await run('A failed preference write keeps the language and permits a retry', async () => {
+  const toggle = async () => {
+    await click('#btn-more');
+    await click('#btn-lang-toggle');
+  };
+  const original = (await state()).lang;
+  const rootLang = () => inspect(() => document.documentElement.lang);
+  const before = await rootLang();
+  params.overrides = { '/api/lang': () => ({ status: 'error', message: 'mock write denial' }) };
+  try {
+    await toggle();
+    await page.waitForFunction(() => /未能保存界面语言|Could not save the language/.test(document.getElementById('toast').textContent));
+    assert.equal((await state()).lang, original);
+    assert.equal(await rootLang(), before);
+  } finally {
+    params.overrides = {};
+  }
+  await toggle();
+  await page.waitForFunction(lang => window.probe.state.lang !== lang, original);
+  assert.notEqual(await rootLang(), before);
+  await toggle();
+  await page.waitForFunction(lang => window.probe.state.lang === lang, original);
+  assert.equal(await rootLang(), before);
+});
+
 await run('View, theme and export menus support keyboard navigation and dismissal', async () => {
   await page.focus('#btn-layout');
   await key('ArrowDown');

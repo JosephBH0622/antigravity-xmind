@@ -16,11 +16,10 @@ const context = data => ({
 app.page('/', html);
 app.page('/ui.html', html);
 app.api('/api/poll', data => viewerResult(() => viewer.poll(data)), 'GET');
-app.api('/api/lang', data => {
-  const lang = data?.lang === 'en' ? 'en' : 'zh';
-  store.setUiLanguage(lang);
-  return { status: 'success', ui_lang: lang };
-}, 'POST');
+app.api('/api/lang', data => viewerResult(() => {
+  store.setUiLanguage(data?.lang);
+  return { status: 'success', ui_lang: data.lang };
+}), 'POST');
 app.api('/api/state', data => viewerResult(() => viewer.load({
   ...context(data), file: data.file, activeSheet: data.active_sheet,
 })), 'POST');

@@ -133,6 +133,24 @@ await check('E03+D04+E10', async () => {
   assert.equal(await save(), false);
   assert.equal((await state()).dirty, true);
 });
+await check('Blank titles cannot trigger a write or replacement confirmation', async () => {
+  await open('control');
+  const old = readFileSync(filename('pictures'));
+  let saves = 0;
+  params.overrides = { '/api/save': () => { saves++; return { status: 'error', message: 'Unexpected save' }; } };
+  try {
+    await newMap('pictures', '   ');
+    assert.equal(saves, 0);
+    assert.equal(await page.locator('#confirm-dialog').isVisible(), false);
+    assert.equal(await page.locator('#new-map-title').getAttribute('aria-invalid'), 'true');
+    assert.equal(await inspect(() => document.activeElement.id), 'new-map-title');
+    assert.match(await page.locator('#file-error').innerText(), /中心主题|central topic/);
+    await fill('#new-map-title', 'Plan');
+    assert.ok(await page.locator('#file-error').isHidden());
+    assert.deepEqual(readFileSync(filename('pictures')), old);
+    await click('#btn-close-modal');
+  } finally { params.overrides = {}; }
+});
 await check('D01+03+I01', async () => {
   clone('pictures', 'exists');
   clone('control', 'prior');

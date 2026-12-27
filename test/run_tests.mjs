@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { runUpgradeChecks } from './upgrade_checks.mjs';
 import { checkMcpTools } from './mcp_contract.mjs';
+import { checkGuardrails } from './guardrails.mjs';
+import { checkToolBehavior } from './tool_behavior.mjs';
 import { VERSION } from '../lib/interface.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
@@ -77,15 +79,30 @@ async function test(name, fn) {
 // Track successful JSON-RPC calls in the actual test runs. A comment, a matching
 // tool name in a fixture or a failed call does not count as exercising a tool.
 const successfulCalls = new Set();
-async function withMcp(run, { mockTranslation = false, requestLog, dataDir = join(tmpDir, 'data'), workDir = tmpDir } = {}) {
+async function withMcp(run, { mockTranslation = false, scenario = 'ok', requestLog, dataDir = join(tmpDir, 'data'), workDir = tmpDir } = {}) {
   // Never send workbook data to a live translation service during tests.
   const mock = `
     import { appendFileSync } from 'node:fs';
     const log = ${JSON.stringify(requestLog)};
+    let count = 0;
+    const logEvent = event => {
+      if (log) appendFileSync(log, JSON.stringify(event) + '\\n');
+    };
     globalThis.fetch = async (url, init) => {
-      if (log) appendFileSync(log, JSON.stringify({ url, redirect: init?.redirect }) + '\\n');
+      logEvent({ url, redirect: init?.redirect });
       if (!${mockTranslation}) throw new Error('Unexpected network call in an offline test.');
       const title = new URL(url).searchParams.get('q');
+      const mode = ${JSON.stringify(scenario)};
+      if (mode === 'stall') return new Promise((_, reject) => {
+        init.signal.addEventListener('abort', () => {
+          logEvent({ aborted: true });
+          reject(init.signal.reason);
+        }, { once: true });
+      });
+      if (mode === 'limit') return new Response(null, { status: 429 });
+      if (mode === 'busy' || (mode === 'retry' && count++ === 0)) return new Response(null, { status: 503 });
+      if (mode === 'bad-payload') return Response.json({});
+      if (mode === 'partial' && title === 'Before') return new Response(null, { status: 400 });
       return Response.json([[[title === 'Before' ? 'Translated' : title]]]);
     };
   `;
@@ -116,6 +133,8 @@ async function withMcp(run, { mockTranslation = false, requestLog, dataDir = joi
       if (pending.has(msg.id)) {
         pending.get(msg.id)(msg);
         pending.delete(msg.id);
+      } else {
+        rpc.unexpected.push(msg);
       }
     }
   });
@@ -132,6 +151,11 @@ async function withMcp(run, { mockTranslation = false, requestLog, dataDir = joi
       });
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
     });
+
+  // Untracked requests are used for the cancellation contract. A reply to a
+  // cancelled request must not be mistaken for a normal tool result.
+  rpc.unexpected = [];
+  rpc.send = msg => proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n');
 
   try {
     const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
@@ -1180,6 +1204,8 @@ tags:
     checkImageCopies(join(tmpDir, 'cli-images'), TINY_PNG_BUF, { cli }));
   const cliCount = passed - pluginCount;
   await runUpgradeChecks({ test, withMcp, cli, skillDir, root: PLUGIN_ROOT, tmp: tmpDir, png: TINY_PNG_BUF });
+  await checkToolBehavior({ test, withMcp, tmpDir, png: TINY_PNG_BUF });
+  await checkGuardrails({ test, withMcp, tmpDir, cli, png: TINY_PNG_BUF });
   await checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cli, png: TINY_PNG_BUF });
   console.log(`Plugin: ${pluginCount} original suites. Standalone skill: ${cliCount} image suite. Additional release checks: ${passed - pluginCount - cliCount}.`);
 } finally {

@@ -89,7 +89,10 @@ export async function checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cl
       assert.equal(tool.inputSchema.type, 'object');
     }
     for (const name of ['missing_tool', 'constructor', 'toString', '__proto__']) {
-      await call(rpc, name, {}, /Unknown tool/);
+      const { result, error } = await rpc('tools/call', { name, arguments: {} });
+      assert.equal(result, undefined);
+      assert.equal(error.code, -32602);
+      assert.match(error.message, /Unknown tool/);
     }
     assert.deepEqual((await rpc('tools/list')).result.tools, tools);
   }));
@@ -219,6 +222,20 @@ export async function checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cl
       assert.equal((await call(rpc, 'app_set_lang', { lang: 'zh' })).ui_lang, 'zh');
       assert.equal((await call(rpc, 'app_get_initial_state', {})).ui_lang, 'zh');
     });
+  });
+
+  await test('Preference write errors are visible and recent-file failures do not block reading', async () => {
+    // A regular file in place of the state directory fails consistently even as root.
+    const blocked = path('settings-not-a-directory');
+    writeFileSync(blocked, 'preserve');
+    await withMcp(async rpc => {
+      const error = await call(rpc, 'app_set_lang', { lang: 'en' }, /viewer_state/);
+      assert.equal(error.code, 'PREFERENCE_WRITE_FAILED');
+      assert.equal((await call(rpc, 'app_get_initial_state', { poll: true })).ui_lang, null);
+      const opened = await call(rpc, 'app_load_xmind', { file_path: file });
+      assert.equal(opened.file_path, file);
+      assert.equal(readFileSync(blocked, 'utf8'), 'preserve');
+    }, { dataDir: blocked, workDir });
   });
 
   await test('App Excel preview, four workbook modes and collisions never replace existing exports', () => run(async rpc => {

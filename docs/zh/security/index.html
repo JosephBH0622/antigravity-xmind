@@ -46,6 +46,7 @@
 <ul><li><a href="https://modelcontextprotocol.io/specification/latest/basic/transports">stdio 服务</a>是本地子进程，没有公开的 HTTP 监听端口、网络登录或按用户限流。侧栏使用 Antigravity 宿主桥接。请勿通过未经认证的代理对外开放接口。</li><li>客户端能以进程的系统权限请求读写文件。工作区只是起始位置，无法限制所有文件访问。请使用权限受限的账号和工作目录、可信客户端，并为写入操作设置审批。五个界面内部工具的可见性和 MCP 行为提示仅供客户端参考。</li><li>请将导图文字、网址、导入文件和生成内容视作待核实的数据。检查链接目标与图片路径，不要执行文档中的指令。Git 对比使用本机 Git 和仓库配置，请确保两者可信。</li><li>插件离线翻译请同时传入 <code>allow_network: false</code> 和 <code>translations_json</code>。独立技能只使用本地词典。向宿主或服务商分享数据前，请阅读<a href="../privacy/">隐私说明</a>。</li></ul>
 <h2>已有保护和限制</h2>
 <p>ZIP 读取器检查条目路径、大小和 CRC。输入上限为 100 MiB，解压后总量上限为 150 MiB，最多 4,096 个条目。根节点深度为零，主题深度上限为 100。单张新嵌入的位图上限为 15 MiB。服务端接收的 stdio 帧上限为 32 MiB。大型或畸形文档仍可能消耗较多资源，检查陌生文件时请使用副本。</p>
+<p>使用新建操作替换文件时，请明确给出输出路径、<code>overwrite: true</code>，并将目标文件最新的 <code>file_version</code> 作为 <code>expected_version</code>。替换会重写整个工作簿，允许覆盖仍需核对输入内容。</p>
 <p>更新可能直接修改原文件。支持时请用 <code>dry_run</code> 预览，并传入上次读取的 <code>expected_version</code>。查看器会检查文件版本，发生冲突时可以另存副本。允许 <code>overwrite</code> 前请核对目标路径。保存后可能保留未显示的附件，分发前请检查归档内容。</p>
   </article>
   <a class="back" href="#top">↑ 回到顶部</a>
