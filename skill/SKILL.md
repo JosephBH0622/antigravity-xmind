@@ -3,11 +3,11 @@ name: xmind-mindmap
 description: Create, inspect, update, compare, translate and search Xmind workbooks offline. Embed and extract images, convert ten input types, and export thirteen formats including Markdown, OPML, FreeMind, JSON Canvas, Excel and QA suites. Requires Node.js. Supports English and Chinese.
 license: MIT
 metadata:
-  version: "2.4.3"
+  version: "2.4.4"
   author: "Joseph_OY"
 ---
 
-# Xmind Mind Map Toolkit (`xmind-mindmap` v2.4.3)
+# Xmind Mind Map Toolkit (`xmind-mindmap` v2.4.4)
 
 Use this skill for local `.xmind` workbooks. Run the CLI with Node.js 22.2 or later, or Node.js 20.15 and newer on the 20.x line. The CLI uses Node's built-in ZIP and file APIs. It works offline and needs no package installation.
 

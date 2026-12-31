@@ -1,6 +1,6 @@
 # MCP tool behavior · 工具行为
 
-Antigravity Xmind v2.4.3 · [English guide](README.md) · [中文指南](README.zh-CN.md) · [Privacy](PRIVACY.md)
+Antigravity Xmind v2.4.4 · [English guide](README.md) · [中文指南](README.zh-CN.md) · [Privacy](PRIVACY.md)
 
 Each row describes one tested call. The tool name links to its complete schema and handler. The two test links show the successful call and an error case. The suite compares workspace bytes before and after each successful call and records fetch destinations with a local stub.
 

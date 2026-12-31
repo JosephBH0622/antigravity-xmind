@@ -23,7 +23,16 @@ function parse(command, argv) {
     const [, key, inline] = token;
     const type = allowed.get(key);
     const next = argv[i+1];
-    const value = inline ?? (next !== undefined && !next.startsWith('--') ? argv[++i] : undefined);
+    let value;
+    if (inline !== undefined) {
+      value = inline;
+    } else if (type === '?') {
+      value = next !== undefined && !next.startsWith('--') ? argv[++i] : undefined;
+    } else {
+      const nextFlag = next?.match(/^--([^=]+)(?:=[\s\S]*)?$/)?.[1];
+      const isKnownOption = next === '--help' || (nextFlag !== undefined && allowed.has(nextFlag));
+      value = next !== undefined && !isKnownOption ? argv[++i] : undefined;
+    }
     let parsed = value;
     if (type === '?') {
       if (value !== undefined && !['true', 'false'].includes(value)) throw new Error(`--${key} expects true or false.`);
@@ -37,7 +46,7 @@ function parse(command, argv) {
     let name = key.replaceAll('-', '_');
     if (name.endsWith('_file')) {
       name = name.slice(0, -5) + '_json';
-      parsed = readFileSync(userPath(value), 'utf8');
+      parsed = readFileSync(userPath(value), 'utf8').replace(/^\uFEFF/, '');
     }
     if (name === 'output') {
       if (command === 'extract-images') name = 'output_dir';

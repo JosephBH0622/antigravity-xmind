@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.4.4] - 2026-12-31
+
+A full Windows, macOS and Linux audit. Every item below reproduced in 2.4.3 and is now covered by the new cross-platform regression suite (81 suites in total).
+
+### Data safety and security
+
+- Recover stale `.xmind-*.lock` files left by a crashed, killed or force-closed writer (dead PID or older than 30 seconds), so a save can never be blocked permanently. Case and Unicode aliases of the same file now share one lock.
+- Keep extracted images inside `output_dir` (reject `.` archive segments), require local Markdown/HTML images to be regular files whose real path stays inside the source folder (no symlink escapes), and reject `vscode://file/..:10`, raw backslashes and control characters in links.
+- Detect overlapping-alternation and nested-group ReDoS patterns such as `(a|aa)+$` and `((a)+)+$`. Regex search and replace use Unicode mode so emoji are never split into broken surrogates.
+- Excel import no longer shifts data when a styled empty cell is written as `<c .../>`, follows `workbook.xml.rels` for tab order and custom worksheet names, joins rich-text runs and drops Japanese phonetic guides.
+- QA exports keep unnumbered preconditions and expected results in their own fields, strip characters that are illegal in XML 1.0 from TestLink files and neutralize spreadsheet formulas in ZenTao CSV cells.
+
+### Windows
+
+- Accept UTF-8 BOM in `--*-file` CLI inputs, viewer saves, state files and archive JSON (PowerShell 5.1 / Notepad).
+- Read `.xmind` archives written with `\` entry separators, resolve relative images with backslashes and from drive roots, and paste quoted paths from Explorer “Copy as path”.
+- Preserve CRLF multi-line titles through Markdown round trips (no lost topic or reassigned root ID) and match them in `update_mind_map` paths.
+- Keep UNC and WSL authorities (`\\wsl.localhost\…`, `\\server\share\…`) in viewer file links, chat attachments, the inspector and task checklists. Find Git `HEAD` versions when the path differs only by letter case.
+- Ignore AltGr (Ctrl+Alt) for Save/Undo shortcuts and add Microsoft YaHei to the CJK font stack.
+
+### macOS
+
+- Match NFD (APFS) and NFC text in topic paths, search, replace and diffs, and resolve NFD or percent-encoded image resources inside archives.
+- Keep Cocoa Ctrl+F / Ctrl+O editing keys inside text fields, confirm CJK IME input in Safari/WKWebView without leaving the editor early, and cap PNG export below WebKit’s 16.7 MP canvas limit.
+- Read ZIP64 extra fields from streaming archives, Apple CgBI PNG dimensions, Classic Mac CR line endings and Mubu OPML without copying each title into its notes.
+
+### Linux and all platforms
+
+- Release a stuck IME composition (IBus, Fcitx5, WebKit) when the inline editor closes, so Save, Export, Undo and Redo keep working. Add a clipboard fallback for sandboxed views, ignore non-primary clicks on badges and keep a dismissed update banner closed.
+- Preserve Xmind Desktop `master` boundaries and third-party layouts, add the `clockwise`, `anticlockwise`, `brace`, fishbone-direction and spreadsheet-column layout aliases, and keep image fingerprints during edits.
+- Fix `add_sibling` inside a boundary, moving floating topics, `add_sheet` with `sheet_title`, `rename_sheet` by title, `null` search filters, `all_sheets` scoped replacements, cross-sheet branch statistics, CLI values that start with `--` and `search_mind_map` default directories.
+- Word import keeps text after embedded text boxes, literal Markdown characters and LibreOffice headings. Obsidian Canvas accepts new connected cards, FreeMind keeps multi-line rich titles, Xmind 8 XML keeps CDATA and ignores comments, Markdown accepts parentheses in image and link targets, HTML handles `data-src` and omitted `</li>`, TSV keeps literal quotes and multi-sheet Mermaid exports stay a single valid diagram.
+
 ## [2.4.3] - 2026-12-31
 
 ### macOS and Antigravity host compatibility

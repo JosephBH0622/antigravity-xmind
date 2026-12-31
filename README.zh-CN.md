@@ -115,7 +115,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.4.3）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.4.4）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── PRIVACY.md / SECURITY.md          # 中英双语隐私与安全政策
 ├── docs/                              # GitHub Pages 中英文项目主页和政策页

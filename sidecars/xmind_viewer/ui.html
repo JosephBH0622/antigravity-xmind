@@ -764,11 +764,13 @@
   function rememberGroups(parent) {
     if (!parent?.boundaries?.length && !parent?.summaries?.length) return null;
     const prior = attachedTopics(parent);
+    const priorIds = new Set(prior.map(t => t.id));
     const groups = new Map();
     for (const key of ['boundaries', 'summaries']) {
       for (const item of parent[key] || []) {
+        if (key === 'boundaries' && String(item.range || '').trim().toLowerCase() === 'master') continue;
         const [a, b] = groupRange(item.range, item.start_index, item.end_index, prior.length);
-        groups.set(item, prior.slice(a, b + 1).map(t => t.id));
+        groups.set(item, { members: prior.slice(a, b + 1).map(t => t.id), priorIds });
       }
     }
     return groups;
@@ -776,19 +778,28 @@
 
   function restoreGroups(parent, groups) {
     if (!groups) return;
-    const index = new Map(attachedTopics(parent).map((topic, i) => [topic.id, i]));
+    const current = attachedTopics(parent);
+    const index = new Map(current.map((topic, i) => [topic.id, i]));
     for (const key of ['boundaries', 'summaries']) {
       if (!parent[key]) continue;
       parent[key] = parent[key].filter(item => {
-        const previous = groups.get(item);
-        if (!previous) return true;
+        if (key === 'boundaries' && String(item.range || '').trim().toLowerCase() === 'master') return true;
+        const entry = groups.get(item);
+        if (!entry) return true;
+        const previous = Array.isArray(entry) ? entry : entry.members;
+        const priorIds = Array.isArray(entry) ? null : entry.priorIds;
+        const memberSet = new Set(previous);
         const indices = previous.filter(id => index.has(id)).map(id => index.get(id)).sort((a, b) => a - b);
         if (!indices.length) return false;
+        const start = indices[0];
         const end = indices[indices.length - 1];
-        if (end - indices[0] + 1 !== indices.length) {
+        const split = priorIds
+          ? current.slice(start, end + 1).some(t => priorIds.has(t.id) && !memberSet.has(t.id))
+          : end - start + 1 !== indices.length;
+        if (split) {
           throw new Error(`This edit would split ${key} "${item.title || item.id}". Move the group together or remove the group first.`);
         }
-        item.range = `(${indices[0]},${end})`;
+        item.range = `(${start},${end})`;
         return true;
       });
       if (!parent[key].length) delete parent[key];
@@ -799,6 +810,9 @@
     if (!removed.size) return;
     const visit = node => {
       if (/^xmind:#/i.test(node.href || '') && removed.has(node.href.slice(7))) delete node.href;
+      for (const c of node.callouts || []) {
+        if (/^xmind:#/i.test(c.href || '') && removed.has(c.href.slice(7))) delete c.href;
+      }
       (node.children || []).forEach(visit);
     };
     for (const sheet of sheets) {
@@ -807,6 +821,16 @@
       }
       visit(sheet.rootTopic);
     }
+  }
+
+  function vscodeUriToFileUri(rawUri, { lineAnchor = false } = {}) {
+    const s = String(rawUri || '').trim();
+    if (!/^vscode:\/\/file\//i.test(s)) return s;
+    const afterScheme = s.slice('vscode://file'.length);
+    const posMatch = /:(\d+)(?::(\d+))?$/.exec(afterScheme);
+    const pathPart = posMatch ? afterScheme.slice(0, posMatch.index) : afterScheme;
+    const anchor = lineAnchor && posMatch ? `#L${posMatch[1]}` : '';
+    return (pathPart.startsWith('//') ? 'file:' + pathPart : 'file://' + pathPart) + anchor;
   }
 
   // Encode only path components, keeping drive letters and line/column delimiters.
@@ -826,7 +850,7 @@
 
   // Shared browser geometry. The caller supplies a CanvasRenderingContext2D with
   // the same font, spacing, kerning and direction as the SVG text.
-  const MAP_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif';
+  const MAP_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   const wordBreak = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
   const clusterBreak = wordBreak && new Intl.Segmenter('zh', { granularity: 'grapheme' });
   const closes = /^[\p{Pe}\p{Pf}，。、：；？！…·,.!?;:%]/u;
@@ -872,7 +896,8 @@
     const extent = m => Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight || 0);
     const fits = (str, slack = 0) => extent(measure(str)) <= (maxWidth + slack) * scale;
     const lines = [];
-    for (const raw of String(text).split(/\r\n?|\n/)) {
+    for (const rawLine of String(text).split(/\r\n?|\n/)) {
+      const raw = rawLine.replace(/\t/g, '    ');
       // Let a topic grow by up to one em before putting a single glyph on
       // its own line. Wrapped paragraphs and auxiliary labels keep their limit.
       if (!raw || fits(raw, singleLineSlack)) { lines.push(raw); continue; }
@@ -1345,9 +1370,10 @@
   }
 
   function normalizeCodeOrUrlInput(raw) {
-    const s = String(raw || '').trim();
+    // Explorer "Copy as path" and Finder drags may wrap the path in quotes.
+    const s = String(raw || '').trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
     if (!s) return '';
-    if (s.startsWith('/') || /^[A-Za-z]:[\\/]/.test(s)) {
+    if (s.startsWith('/') || /^[A-Za-z]:[\\/]/.test(s) || /^\\\\[^\\]+\\/.test(s)) {
       const suffix = s.match(/^(.*?)(?:#L(\d+)(?:-L?\d+)?|:(\d+)(?::(\d+))?)$/i);
       return suffix ? codeJumpUri(suffix[1], suffix[2] || suffix[3], suffix[4]) : codeJumpUri(s);
     }
@@ -1356,13 +1382,15 @@
 
   function sanitizeHref(raw) {
     const s = normalizeCodeOrUrlInput(raw);
-    if (!s) return '';
-    if (/^xmind:#[A-Za-z0-9_-]+$/i.test(s)) return s;
-    if (/^vscode:\/\/file\/[^\0\r\n<>"'`]+$/i.test(s)) {
-      const tail = s.slice('vscode://file'.length);
+    if (!s || /[\x00-\x1f\x7f]/.test(s)) return '';
+    if (/^xmind:#[A-Za-z0-9_.:-]+$/i.test(s)) return s;
+    if (/^xap:resources\/[^\0\\]+$/i.test(s) && !s.split('/').some(p => p === '..' || p === '.')) return s;
+    if (/^vscode:\/\/file\/[^\0\r\n<>"'`\\]+$/i.test(s)) {
+      const tail = s.slice('vscode://file'.length).replace(/:\d+(?::\d+)?$/, '');
       try {
         const decoded = decodeURIComponent(tail);
-        if (!decoded.split(/[\\/]/).includes('..') && !/[\0\r\n]/.test(decoded)) return s;
+        const parts = decoded.split(/[\\/]/);
+        if (!parts.includes('..') && !parts.includes('.') && !/[\0\r\n]/.test(decoded)) return s;
       } catch { return ''; }
       return '';
     }
@@ -3096,8 +3124,13 @@
   function commitInlineEdit(save) {
     const inp = document.getElementById('inline-editor');
     const editId = state.inlineEditingId;
-    if (!editId) return false;
+    if (!editId) {
+      state.inlineComposing = false;
+      return false;
+    }
     state.inlineEditingId = null;
+    // A hidden editor never receives compositionend (IBus, Fcitx5, WebKit).
+    state.inlineComposing = false;
     inp.style.display = 'none';
     if (!save) {
       refreshDirty(); renderToolbar(); return false;
@@ -3225,7 +3258,12 @@
   }
 
   function validDraft() {
-    if (state.inlineComposing) return false;
+    // An IME candidate is still part of the draft: commit it instead of silently ignoring Save.
+    if (state.inlineComposing && state.inlineEditingId) state.inlineComposing = false;
+    const active = document.activeElement;
+    if (active && active.matches?.('#inspector input, #inspector textarea')) {
+      active.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     commitInlineEdit(true);
     if (state.invalidLinks.size) {
       if (state.clean) setClean(false);
@@ -3289,6 +3327,7 @@
     if (state.saving) return;
     const params = { create_new: true, file_path: path, sheets, active_sheet: 0 };
     const { documentId, editSeq } = state;
+    ++state.loadSeq;
     state.saving = true;
     const button = document.getElementById('btn-confirm-create');
     if (button) button.disabled = true;
@@ -3341,12 +3380,23 @@
   async function copyMarkdownOutline() {
     const sheet = currentSheet();
     if (!sheet) return;
+    const text = serializeMarkdownOutline(sheet.rootTopic);
     try {
-      await navigator.clipboard.writeText(serializeMarkdownOutline(sheet.rootTopic));
+      await navigator.clipboard.writeText(text);
       toast(T().toastCopiedMd);
-    } catch {
-      toast(T().toastCopyFail, true);
-    }
+      return;
+    } catch {}
+    // Sandboxed MCP App iframes and some Linux webviews deny the async Clipboard API.
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    area.remove();
+    toast(ok ? T().toastCopiedMd : T().toastCopyFail, !ok);
   }
 
   function buildStandaloneSvgString() {
@@ -3387,7 +3437,8 @@
       }
       for (const key of Object.keys(el.dataset)) delete el.dataset[key];
     }
-    const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w}" height="${h}" style="background:${bgHex}"><style>text,tspan{${mapStyle}}</style><rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="${bgHex}"/>${tempWrap.innerHTML}</svg>`;
+    const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w}" height="${h}" style="background:${bgHex}"><style>text,tspan{${mapStyle}}</style><rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="${bgHex}"/>${tempWrap.innerHTML}</svg>`
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '');
     return { svgDoc, width: w, height: h, bgHex };
   }
 
@@ -3427,14 +3478,19 @@
   async function exportPngFile() {
     const built = await prepareExport();
     if (!built) return;
-    const scale = Math.min(2, 8192 / Math.max(1, built.width), 8192 / Math.max(1, built.height));
+    // WebKit (Safari, WKWebView) refuses canvases above 16,777,216 pixels.
+    const MAX_PIXELS = 16_777_216;
+    const bw = Math.max(1, built.width), bh = Math.max(1, built.height);
+    const scale = Math.min(2, 8192 / bw, 8192 / bh, Math.sqrt(MAX_PIXELS / (bw * bh)));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(built.width * scale));
-    canvas.height = Math.max(1, Math.round(built.height * scale));
+    canvas.width = Math.max(1, Math.floor(bw * scale));
+    canvas.height = Math.max(1, Math.floor(bh * scale));
     const ctx = canvas.getContext('2d');
+    if (!ctx) { toast(T().toastExportFail || tr('PNG 导出失败', 'PNG export failed'), true); return; }
     const img = new Image();
     const blob = new Blob([built.svgDoc], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
+    img.onerror = () => { URL.revokeObjectURL(url); toast(tr('PNG 导出失败', 'PNG export failed'), true); };
     img.onload = () => {
       ctx.fillStyle = built.bgHex || '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -3769,7 +3825,7 @@
     const outline = serializeMarkdownOutline(found.node, 1);
     sc.ui.addArtifactComment({
       id: `xmind-${found.node.id}`,
-      uri: state.filePath ? codeJumpUri(state.filePath).replace('vscode://file/', 'file:///') : 'xmind://current',
+      uri: state.filePath ? vscodeUriToFileUri(codeJumpUri(state.filePath)) : 'xmind://current',
       comment: `${T().attachCommentHeader(found.node.title)}${outline}`,
       selection: found.node.title,
       pageTitle: state.filename || T().untitledFile,
@@ -3849,6 +3905,8 @@
       fetchFullState(state.pendingRemoteFile?.path || null);
     });
     document.getElementById('btn-dismiss-remote')?.addEventListener('click', () => {
+      // Remember the dismissed change so the next poll does not resurrect the banner.
+      state.dismissedRemoteKey = state.pendingRemoteFile?.key || null;
       state.pendingRemoteFile = null;
       renderUpdateBanner();
     });
@@ -4969,8 +5027,10 @@
       const go = byId('btn-open-path');
       const visibleFiles = () => rows.filter(row => !row.hidden);
       const pathLike = q => /^(?:[a-z]:[\\/]|\.\.?[\\/]|~[\\/]|[\\/])/i.test(q);
+      // Windows Explorer "Copy as path" wraps the path in double quotes.
+      const unquote = q => q.trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
       const filter = () => {
-        const raw = input.value.trim(), q = raw.toLowerCase();
+        const raw = unquote(input.value), q = raw.toLowerCase();
         for (const row of rows) row.hidden = !row.dataset.openFile.toLowerCase().includes(q);
         const visible = visibleFiles();
         empty.hidden = visible.length > 0;
@@ -4982,7 +5042,7 @@
       filter();
       input.oninput = filter;
       go.onclick = () => {
-        const q = input.value.trim(), candidates = visibleFiles();
+        const q = unquote(input.value), candidates = visibleFiles();
         if (!q) return;
         if (pathLike(q) || !candidates.length) loadFileByPath(q);
         else if (candidates.length === 1) candidates[0].click();
@@ -5215,7 +5275,11 @@
   const inlineInp = document.getElementById('inline-editor');
 
   inlineInp.addEventListener('compositionstart', () => { state.inlineComposing = true; });
-  inlineInp.addEventListener('compositionend', () => { state.inlineComposing = false; });
+  inlineInp.addEventListener('compositionend', () => {
+    state.inlineComposing = false;
+    // Safari/WKWebView fire compositionend before the confirming Enter keydown.
+    state.compositionEndedAt = performance.now();
+  });
   // Some Chromium hosts deliver a separate, cancelable line break after
   // the IME's Enter key. Preserve composition text and suppress only that break.
   inlineInp.addEventListener('beforeinput', (e) => {
@@ -5227,10 +5291,11 @@
   inlineInp.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.isComposing || state.inlineComposing || e.keyCode === 229) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
       e.preventDefault(); saveCurrentFile(); return;
     }
     if (e.key === 'Enter' && !e.shiftKey) {
+      if (performance.now() - (state.compositionEndedAt || 0) < 80) { e.preventDefault(); return; }
       e.preventDefault(); commitInlineEdit(true); viewport.focus({ preventScroll: true });
     } else if (e.key === 'Escape') {
       e.preventDefault(); commitInlineEdit(false); viewport.focus({ preventScroll: true });
@@ -5272,6 +5337,8 @@
 
   viewport.addEventListener('mousedown', (e) => {
     if (e.target === inlineInp || e.target.closest('#minimap-box, #btn-read')) return;
+    // Only the primary button activates badges, links and lightboxes.
+    if (e.button !== 0 && e.target.closest('[data-lightbox-src], [data-href], [data-note-id], [data-toggle-id]')) return;
 
     // Capture hit targets BEFORE commitInlineEdit(true), because committing an edit re-renders SVG DOM
     const lbEl = e.target.closest('[data-lightbox-src]');
@@ -5473,8 +5540,11 @@
       }
     }
     if (state.lightboxSrc || state.showShortcutsModal || state.showFileModal) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentFile(); return; }
-    const mod = e.ctrlKey || e.metaKey;
+    // European AltGr arrives as Ctrl+Alt on Windows; never treat it as a shortcut.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentFile(); return; }
+    // In macOS text fields Ctrl+F / Ctrl+O are Cocoa editing keys (forward char, open line).
+    const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '');
+    const mod = (e.ctrlKey || e.metaKey) && !e.altKey && !(IS_MAC && inInput && e.ctrlKey && !e.metaKey);
     const key = e.key.toLowerCase();
     if (mod && !e.altKey && key === 'f') { e.preventDefault(); focusSearch(); return; }
     if (mod && !e.altKey && key === 'o') { e.preventDefault(); openPicker(); return; }
@@ -5561,11 +5631,14 @@
           state.revision = info.revision;
           const path = info.file_changed_on_disk ? state.filePath : info.last_opened;
           if (path && state.pendingRemoteFile?.path !== path) {
-            state.pendingRemoteFile = {
-              path, filename: info.file_changed_on_disk ? state.filename : info.filename,
-              conflict: info.file_changed_on_disk,
-            };
-            renderUpdateBanner();
+            const key = `${path}|${info.revision}|${info.file_mtime || 0}`;
+            if (state.dismissedRemoteKey !== key) {
+              state.pendingRemoteFile = {
+                path, filename: info.file_changed_on_disk ? state.filename : info.filename,
+                conflict: info.file_changed_on_disk, key,
+              };
+              renderUpdateBanner();
+            }
           }
         } else {
           await fetchFullState(info.file_changed_on_disk ? state.filePath : null);
