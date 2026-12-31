@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "mcp": {
-      "command": "node",
+      "command": "agy-node",
       "args": [
         "${PLUGIN_ROOT}/bin/mcp_server.mjs",
         "--data-dir=${PLUGIN_DATA}"

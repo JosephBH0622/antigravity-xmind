@@ -3410,10 +3410,15 @@
   async function exportSvgFile() {
     const built = await prepareExport();
     if (!built) return;
+    const filename = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.svg';
+    if (sc?.ui?.downloadResource) {
+      const ok = await sc.ui.downloadResource({ filename, mimeType: 'image/svg+xml', text: built.svgDoc });
+      if (ok) { toast(T().toastExportedSvg); return; }
+    }
     const blob = new Blob([built.svgDoc], { type: 'image/svg+xml;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.svg';
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast(T().toastExportedSvg);
@@ -3435,14 +3440,35 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
+      const filename = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.png';
+      const notifySuccess = () => toast(scale === 2 ? T().toastExportedPng : tr('已导出 PNG', 'Exported PNG') + ` · ${canvas.width} × ${canvas.height}`);
+      if (sc?.ui?.downloadResource) {
+        const dataUrl = canvas.toDataURL('image/png');
+        const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+        if (b64) {
+          sc.ui.downloadResource({ filename, mimeType: 'image/png', blob: b64 }).then((ok) => {
+            if (ok) notifySuccess();
+            else canvas.toBlob((pngBlob) => {
+              if (!pngBlob) { toast(tr('无法生成 PNG', 'PNG encoding failed'), true); return; }
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(pngBlob);
+              a.download = filename;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+              notifySuccess();
+            }, 'image/png');
+          });
+          return;
+        }
+      }
       canvas.toBlob((pngBlob) => {
         if (!pngBlob) { toast(tr('无法生成 PNG', 'PNG encoding failed'), true); return; }
         const a = document.createElement('a');
         a.href = URL.createObjectURL(pngBlob);
-        a.download = (state.filename.replace(/\.xmind$/i, '') || 'mindmap') + '.png';
+        a.download = filename;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        toast(scale === 2 ? T().toastExportedPng : tr('已导出 PNG', 'Exported PNG') + ` · ${canvas.width} × ${canvas.height}`);
+        notifySuccess();
       }, 'image/png');
     };
     img.onerror = () => { URL.revokeObjectURL(url); toast(tr('无法生成 PNG', 'PNG rendering failed'), true); };
@@ -5385,7 +5411,8 @@
       const my = e.clientY - rect.top;
       if (e.deltaY === 0) return;
       const distance = e.deltaMode === 0 ? e.deltaY : e.deltaY * (e.deltaMode === 1 ? 24 : 100);
-      const factor = Math.exp(-Math.sign(distance) * Math.min(0.16, Math.abs(distance) * 0.003));
+      const pinchRate = IS_MAC && e.ctrlKey && !e.metaKey && e.deltaMode === 0 && Math.abs(distance) < 40 ? 0.01 : 0.003;
+      const factor = Math.exp(-Math.sign(distance) * Math.min(0.16, Math.abs(distance) * pinchRate));
       zoomAround(factor, mx, my, true);
     } else {
       state.fitted = false;
@@ -5490,7 +5517,9 @@
     if (e.key === 'Tab') { e.preventDefault(); addChildTopic(); }
     else if (!e.isComposing && e.keyCode !== 229 && e.key === 'Enter') { e.preventDefault(); addSiblingTopic(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelectedTopic(); }
-    else if (e.key === 'F2' && state.selectedId) { e.preventDefault(); startInlineEdit(state.selectedId); }
+    else if ((e.key === 'F2' || (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'Enter')) && state.selectedId) {
+      e.preventDefault(); startInlineEdit(state.selectedId);
+    }
     else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       reorderSelectedSibling(e.key === 'ArrowUp' ? -1 : 1);

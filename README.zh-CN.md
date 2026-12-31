@@ -51,7 +51,7 @@
 
 ## 🚀 一键安装
 
-将仓库克隆到 Antigravity 插件目录即可加载。使用 Node.js 22.2 或更新版本，也可使用 20.x 系列的 20.15 及以上版本。运行插件无需额外安装依赖。
+将仓库克隆到 Antigravity 插件目录（请保持文件夹名为 `xmind`）即可加载。插件直接使用 Antigravity 内置的 `agy-node` 运行时，在 macOS（含从 Dock / 访达启动的 Antigravity App 与 Antigravity IDE）、Linux 和 Windows 上均无需单独安装全局 Node.js 或任何 npm 依赖（独立离线 CLI 建议使用 Node.js 22.2+ 或 20.15+）。
 
 **macOS / Linux**
 
@@ -115,7 +115,7 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ```text
 xmind/
-├── plugin.json                        # Antigravity 插件清单（v2.4.2）与推荐提示词配置
+├── plugin.json                        # Antigravity 插件清单（v2.4.3）与推荐提示词配置
 ├── mcp_config.json                    # 跨平台纯 Node STDIO MCP 服务配置
 ├── PRIVACY.md / SECURITY.md          # 中英双语隐私与安全政策
 ├── docs/                              # GitHub Pages 中英文项目主页和政策页

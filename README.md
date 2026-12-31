@@ -51,7 +51,7 @@
 
 ## 🚀 Quick Start
 
-Clone the repository into the Antigravity plugin directory. Use Node.js 22.2 or newer, or 20.15 and newer on the 20.x line. The plugin runs without a build step or additional runtime packages.
+Clone the repository into the Antigravity plugin directory (`~/.gemini/config/plugins/xmind`). The Antigravity plugin uses Antigravity's built-in `agy-node` runtime across macOS, Linux and Windows—no separate global Node.js installation, `npm install` or build step is required (keep the target folder named `xmind`; for the standalone offline CLI, use Node.js 22.2+ or 20.15+).
 
 **macOS / Linux**
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.4.3] - 2026-12-31
+
+### macOS and Antigravity host compatibility
+
+- Launch the bundled MCP server with `agy-node` in `mcp_config.json` so macOS Finder, Dock and Spotlight launches work out of the box without requiring a global `node` binary in `launchd` `PATH` or hitting older system Node installations.
+- Declare both `aux_pane` and `global` MCP App entrypoints on `open_xmind_viewer`, wire `com.google.antigravity/toggle-aux-pane` for `vscode://file/...` code links, and connect host `message`, `updateModelContext` and `downloadFile` capabilities so the Side Pane works natively in both Antigravity App and Antigravity IDE.
+- Honor host `PLUGIN_DATA` directly and strip `sidecar_data/...` suffixes from `ANTIGRAVITY_EXECUTABLE_DATA_DIR` in `resolvePluginDataDir` so the Sidecar and MCP server always share the same `viewer_state.json`.
+- Skip internal plugin fixtures when `process.cwd()` is the plugin directory, exclude macOS TCC-protected `$HOME/Library`, `$HOME/Pictures` and `.app`/`.photoslibrary` bundles during directory scans, and add Mac trackpad pinch-to-zoom tuning plus `⌘Enter` inline rename.
+- Resolve macOS `/var` ↔ `/private/var` (and `/tmp` ↔ `/private/tmp`) directory aliases on in-place updates, translations and recent-file history; normalize APFS NFD ↔ NFC Unicode filenames in file search, Markdown image imports and Git `HEAD` comparisons; add a locked non-overwrite fallback when `fs.linkSync` returns `ENOTSUP`/`EPERM` on ExFAT, SMB or CloudStorage mounts; and report actionable `xcode-select --install` guidance when macOS developer tools are absent.
+
 ## [2.4.2] - 2026-12-27
 
 ### Protect workbook contents

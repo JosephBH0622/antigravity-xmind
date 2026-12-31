@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { runUpgradeChecks } from './upgrade_checks.mjs';
 import { checkMcpTools } from './mcp_contract.mjs';
 import { checkGuardrails } from './guardrails.mjs';
+import { checkMacOsHost } from './macos_host.mjs';
 import { checkToolBehavior } from './tool_behavior.mjs';
 import { VERSION } from '../lib/interface.mjs';
 import { execFileSync, spawn } from 'node:child_process';
@@ -1207,6 +1208,7 @@ tags:
   await checkToolBehavior({ test, withMcp, tmpDir, png: TINY_PNG_BUF });
   await checkGuardrails({ test, withMcp, tmpDir, cli, png: TINY_PNG_BUF });
   await checkMcpTools({ test, withMcp, successfulCalls, tmpDir, cli, png: TINY_PNG_BUF });
+  await checkMacOsHost({ test, tmpDir, png: TINY_PNG_BUF });
   console.log(`Plugin: ${pluginCount} original suites. Standalone skill: ${cliCount} image suite. Additional release checks: ${passed - pluginCount - cliCount}.`);
 } finally {
   rmSync(tmpDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 });

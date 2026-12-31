@@ -77,7 +77,7 @@ function landing({ t, lang, base, repo, version, readme }) {
 
   <div class="setup" id="install"><div class="wrap">
     <div class="section-heading"><h2>${t('Choose your setup', '选择使用方式')}</h2>
-      <span>${t('Use Node.js 22.2 or later. No npm install needed.', '建议使用 Node.js 22.2 或更新版本，无需安装 npm 依赖。')}</span></div>
+      <span>${t('Zero npm packages. Plugin uses Antigravity’s built-in runtime; standalone CLI uses Node.js 20.15+ / 22.2+.', '零 npm 依赖。插件使用 Antigravity 内置运行时，独立 CLI 支持 Node.js 20.15+ / 22.2+。')}</span></div>
     <div class="editions">
       <section>
         <h3>${t('Antigravity plugin', 'Antigravity 插件')}</h3>
