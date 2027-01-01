@@ -139,8 +139,10 @@ export async function checkCrossPlatformFixes({ test, tmpDir, cli, png }) {
     atomicWriteFileSync(f, readFileSync(f), undefined, { expectedVersion: fileVersion(f) });
     writeFileSync(lock, `${process.pid}\n${Date.now()}`);
     assert.throws(() => atomicWriteFileSync(f, 'x', 'utf8', { expectedVersion: fileVersion(f) }), /save is in progress/);
+    // Age is not evidence of death. A suspended but live writer still owns the lock.
     writeFileSync(lock, `${process.pid}\n${Date.now() - 120_000}`);
-    atomicWriteFileSync(f, readFileSync(f), undefined, { expectedVersion: fileVersion(f) });
+    assert.throws(() => atomicWriteFileSync(f, 'x', 'utf8', { expectedVersion: fileVersion(f) }), { code: 'LOCK_BUSY' });
+    assert.equal(readFileSync(lock, 'utf8').split('\n')[0], String(process.pid));
     assert.equal(lockPathFor(p('SystemDesign.xmind')), lockPathFor(p('systemdesign.xmind')));
     assert.equal(lockPathFor(p('Cafe\u0301.xmind')), lockPathFor(p('Caf\u00e9.xmind')));
   });

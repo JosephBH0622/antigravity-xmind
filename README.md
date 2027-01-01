@@ -75,6 +75,12 @@ Run `node tools/build.mjs` to produce `dist/xmind-mindmap.zip` and its verified 
 
 ### Editing and saving
 
+If a save was interrupted, **Recover a copy** keeps the original intact and opens up a separate draft for review. You can also continue editing the original. The next write preserves the interrupted draft alongside it as `Recovered-….xmind`. Review both files before removing a copy. Incomplete bytes are kept as `.partial`. Unknown temporary files from older versions are left alone.
+
+The CLI and MCP expose `interrupted_draft.id` when reading a recoverable workbook. Pass that ID and the current version to `update --file FILE --recover-draft ID --expected-version VERSION --ops-json '[]'` or `update_mind_map` with `recover_draft` and `operations_json: "[]"`. On `LOCK_BUSY` let the other writer finish. On `VERSION_CONFLICT` reload or save a separate copy. These checks coordinate cooperating local processes. They do not provide distributed locking across machines.
+
+The viewer preserves individual line widths when exporting SVG. For Thai text, it embeds a [local Noto Sans Thai font](assets/fonts/README.md). Other scripts still use available system fonts. Confirm IME candidates before saving or exporting.
+
 - **Create safely**. Give `create_mind_map` a nonblank `title` or a nonempty `sheets_json` array with a named root on each sheet. For the CLI use `--title`, `--sheets-json` or `--sheets-file`. Missing or malformed input stops before writing. To change part of an existing workbook, use an update.
 - **Replace deliberately**. To guard an explicit replacement, read the destination and supply its `file_version` as `expected_version` with `output_path` and `overwrite: true`. In the CLI use `--output`, `--overwrite` and `--expected-version`. If the destination has changed or disappeared the operation stops. A new workbook replaces the entire destination, including old attachments.
 - **Language settings**. If the preference cannot be saved, the previous language stays active. Check the plugin data directory and retry. Unavailable history storage does not prevent opening a file.
@@ -304,7 +310,7 @@ node tools/build.mjs --check
 node test/run_tests.mjs
 ```
 
-By default the tests build a temporary copy of the standalone skill. Set `XMIND_SKILL_DIR` to test a particular extraction. A missing or inconsistent package fails the run. Use `node tools/build.mjs` to refresh generated files after changing shared modules. See [browser tests](./test/browser/README.md) for the optional UI checks.
+By default the tests build a temporary copy of the standalone skill. Set `XMIND_SKILL_DIR` to test a particular extraction. A missing or inconsistent package fails the run. Use `node tools/build.mjs` to refresh generated files after changing shared modules. See [browser tests](./test/browser/README.md) for the test-only Playwright setup. CI runs interaction and geometry checks, then opens every system’s 25 exported SVGs on all three platforms.
 
 ---
 

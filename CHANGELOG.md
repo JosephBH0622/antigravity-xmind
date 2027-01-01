@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Serialize abandoned lock recovery across processes, keep live writers protected, and return `LOCK_BUSY` on contention. Transient Windows sharing errors are retried without suppressing persistent access errors.
+- Recover interrupted workbook saves as separate copies from the side pane, full-screen viewer, MCP or extracted CLI. A normal retry also preserves the interrupted draft. No directory-wide temporary file deletion.
+- Use the actual rendered font size for wrapping and alignment. Retain each SVG line's advance across platforms and include an offline Thai font for Thai content.
+- Scope the IME confirmation guard to one edit. Keep candidate text out of saves while composition is active and preserve intentionally mixed Latin and CJK text.
+- Run both editions, browser composition, recovery, the layout matrix and cross-OS SVG exchange in CI on Linux, macOS and Windows.
+
 ## [2.4.4] - 2026-12-31
 
 A full Windows, macOS and Linux audit. Every item below reproduced in 2.4.3 and is now covered by the new cross-platform regression suite (81 suites in total).

@@ -7,3 +7,5 @@
 *.webp binary
 *.xlsx binary
 *.docx binary
+
+*.woff2 binary

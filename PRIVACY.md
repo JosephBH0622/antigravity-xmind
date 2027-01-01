@@ -28,7 +28,7 @@ The plugin writes `viewer_state.json` with up to 30 recent paths, the last selec
 - Otherwise look under `plugin_data/xmind` in the first available location among `ANTIGRAVITY_SIDECAR_APP_DATA_DIR`, `ANTIGRAVITY_APP_DATA_DIR`, `ANTIGRAVITY_EXECUTABLE_DATA_DIR` and `~/.gemini/antigravity`.
 - To clear history, save drafts, stop the plugin and remove only `viewer_state.json` from the relevant data directories. Discovery can still find files on disk. Remove unwanted outputs, backups and synced copies separately.
 
-The viewer keeps recent workbook snapshots in memory until eviction or process exit. Writes may create temporary files and locks alongside the destination. Git comparison invokes local Git and briefly writes a revision under the system temporary directory. Normal cleanup runs after use. An interrupted process may leave files behind. Git settings, including on-demand fetches in partial clones, are outside this tool’s control.
+The viewer keeps recent workbook snapshots in memory until eviction or process exit. Writes may create temporary files and locks alongside the destination. Git comparison invokes local Git and briefly writes a revision under the system temporary directory. Normal cleanup runs after use. After an interrupted workbook save, opening the original can report the associated draft path and version. An explicit recovery or the next protected write preserves the draft in a separate `Recovered-….xmind` file beside the original, or a `.partial` file for incomplete bytes. The copy can contain the same private content and attachments. Review it before sharing or deleting it. Older temporary files with no verifiable owner are left in place. Git settings, including on-demand fetches in partial clones, are outside this tool’s control.
 
 ### What your host can see
 
@@ -68,7 +68,7 @@ Use [project issues](https://github.com/JosephBH0622/antigravity-xmind/issues) o
 - 默认在以下首个可用目录的 `plugin_data/xmind` 下查找，顺序为 `ANTIGRAVITY_SIDECAR_APP_DATA_DIR`、`ANTIGRAVITY_APP_DATA_DIR`、`ANTIGRAVITY_EXECUTABLE_DATA_DIR` 和 `~/.gemini/antigravity`。
 - 清除历史前先保存草稿并停用插件，只删除相应数据目录中的 `viewer_state.json`。查看器仍能发现磁盘上的导图。输出文件、备份和同步副本需分别清理。
 
-查看器在内存中暂存近期工作簿快照，直至被替换或进程退出。写入时可能在目标旁生成临时文件和锁。Git 对比会调用本机 Git，短暂将历史版本写入系统临时目录。正常完成后会清理，进程异常中断可能留下文件。部分克隆按需下载等行为由 Git 配置决定。
+查看器在内存中暂存近期工作簿快照，直至被替换或进程退出。写入时可能在目标旁生成临时文件和锁。Git 对比会调用本机 Git，短暂将历史版本写入系统临时目录。正常完成后会清理，保存中断后，打开原件时可能返回对应的草稿路径和版本。显式恢复或下次受保护的写入会在原件旁保留 `Recovered-….xmind` 副本，未写完的内容保留为 `.partial`。副本也可能含有私密信息和附件，请核对后再分享或删除。旧版本中无法核实归属的临时文件保持原状。部分克隆按需下载等行为由 Git 配置决定。
 
 ### 宿主能看到什么
 

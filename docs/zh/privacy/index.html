@@ -45,7 +45,7 @@
 <p>保存的文件、转换及导出结果、提取的图片和冲突副本会一直保留到你自行删除。请按操作检查指定路径、源文件目录、工作区或当前目录。插件的备用输出目录为 <code>~/Documents/XmindOutput</code>，可用 <code>XMIND_MCP_DEFAULT_OUTPUT_DIR</code> 或服务参数 <code>--default-output-dir</code> 指定。更新操作可以直接修改原件。副本可能保留附件和未引用资源，分享前请检查。</p>
 <p>插件将最近最多 30 条路径、上次选择、当前画布、界面语言和修订计数写入 <code>viewer_state.json</code>。宿主提供对话 ID 时，文件还会按对话保存选择和时间戳，这些条目不会自动过期。独立 CLI 不写入查看器历史。</p>
 <ul><li>MCP 服务优先使用 <code>--data-dir</code>，其次为 <code>XMIND_PLUGIN_DATA</code>。Antigravity 可以直接传入插件数据目录。</li><li>默认在以下首个可用目录的 <code>plugin_data/xmind</code> 下查找，顺序为 <code>ANTIGRAVITY_SIDECAR_APP_DATA_DIR</code>、<code>ANTIGRAVITY_APP_DATA_DIR</code>、<code>ANTIGRAVITY_EXECUTABLE_DATA_DIR</code> 和 <code>~/.gemini/antigravity</code>。</li><li>清除历史前先保存草稿并停用插件，只删除相应数据目录中的 <code>viewer_state.json</code>。查看器仍能发现磁盘上的导图。输出文件、备份和同步副本需分别清理。</li></ul>
-<p>查看器在内存中暂存近期工作簿快照，直至被替换或进程退出。写入时可能在目标旁生成临时文件和锁。Git 对比会调用本机 Git，短暂将历史版本写入系统临时目录。正常完成后会清理，进程异常中断可能留下文件。部分克隆按需下载等行为由 Git 配置决定。</p>
+<p>查看器在内存中暂存近期工作簿快照，直至被替换或进程退出。写入时可能在目标旁生成临时文件和锁。Git 对比会调用本机 Git，短暂将历史版本写入系统临时目录。正常完成后会清理，保存中断后，打开原件时可能返回对应的草稿路径和版本。显式恢复或下次受保护的写入会在原件旁保留 <code>Recovered-….xmind</code> 副本，未写完的内容保留为 <code>.partial</code>。副本也可能含有私密信息和附件，请核对后再分享或删除。旧版本中无法核实归属的临时文件保持原状。部分克隆按需下载等行为由 Git 配置决定。</p>
 <h2>宿主能看到什么</h2>
 <p>MCP 客户端、查看器和运行 CLI 的智能体可能收到参数、路径、错误、检索结果、备注和导图数据。查看器会加载图片。<code>extract_xmind_images</code> 默认可返回图片块，设置 <code>return_multimodal_images: false</code> 可只返回元数据。保持 <code>include_unreferenced</code> 关闭可排除未使用图片。CLI 的 <code>--include-base64</code> 会附带图片内容。读取时可用 <code>include_notes: false</code> 或 <code>--include-notes false</code> 省略备注。</p>
 <p>将分支附到对话会传递分支大纲和文件上下文。AI 扩写可能先保存草稿，再向宿主发送文件路径、节点标题、上级路径和标识符。复制大纲会写入系统剪贴板。打开链接可能启动其他应用或访问网站。宿主、模型服务、终端历史、剪贴板及备份各有保存和清理机制。敏感的 CLI 输入建议通过本地文件提供。</p>

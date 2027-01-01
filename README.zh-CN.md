@@ -75,6 +75,12 @@ git clone https://github.com/JosephBH0622/antigravity-xmind.git "$env:USERPROFIL
 
 ### 编辑和保存
 
+上次保存中断时，点击**恢复为副本**可保留原件，再用**查看副本**检查草稿。也可以直接继续编辑原件。下次写入时，完整草稿将另存为同目录下的 `Recovered-….xmind`。核对内容后再决定是否删除副本。未写完的数据会保留为 `.partial`。旧版本没有归属记录的临时文件不会被批量清理。
+
+使用独立 CLI 或 MCP 读取文件时，`interrupted_draft.id` 表示可恢复的草稿。将该 ID 和当前版本传给 `update --file FILE --recover-draft ID --expected-version VERSION --ops-json '[]'`，或调用 `update_mind_map` 并提供 `recover_draft`、`expected_version` 和 `operations_json: "[]"`。遇到 `LOCK_BUSY` 请等另一处保存结束，遇到 `VERSION_CONFLICT` 请重新读取或另存副本。文件锁适用于同一台机器上的协作进程，不提供跨设备的分布式锁。
+
+导出的 SVG 会保留每行字宽。含泰文的图会嵌入[离线泰文字体](assets/fonts/README.md)，其他文字仍依赖接收端字体。使用输入法时，请先确认候选词再保存或导出。
+
 - **安全创建**。`create_mind_map` 需要非空白的 `title`，或使用 `sheets_json` 提供至少一张带有根标题的画布。CLI 支持 `--title`、`--sheets-json` 和 `--sheets-file`。输入不完整或格式错误时会在写入前停止。只想修改部分内容时请使用更新命令。
 - **替换前校验**。先读取目标文件，将其 `file_version` 作为 `expected_version`，与 `output_path`、`overwrite: true` 一起传入。CLI 对应 `--output`、`--overwrite` 和 `--expected-version`。目标已改变或消失时停止操作。新建并覆盖会替换整个工作簿，包括旧附件。
 - **语言设置**。偏好保存失败时保留原语言，请检查插件数据目录后重试。历史记录写入失败时仍可打开导图。
@@ -304,7 +310,7 @@ node tools/build.mjs --check
 node test/run_tests.mjs
 ```
 
-默认测试会在临时目录中构建独立包。指定 `XMIND_SKILL_DIR` 时会测试该目录下的独立版，缺少文件会失败。更新共享模块后运行 `node tools/build.mjs` 同步生成文件。界面测试的可选依赖和运行方法见 [浏览器测试](./test/browser/README.md)。
+默认测试会在临时目录中构建独立包。指定 `XMIND_SKILL_DIR` 时会测试该目录下的独立版，缺少文件会失败。更新共享模块后运行 `node tools/build.mjs` 同步生成文件。[浏览器测试](./test/browser/README.md)说明了测试专用的 Playwright 环境。CI 会运行界面和排版检查，再在三个系统上分别打开三端各自导出的 25 份 SVG。
 
 ---
 

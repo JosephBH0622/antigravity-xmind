@@ -40,7 +40,9 @@ node "$SKILL_DIR/scripts/xmind_cli.mjs" create --sheets-file "/work/sheets.json"
 
 ## Edit a map
 
-Provide a non-empty JSON array via `--ops-file` or `--ops-json`. In a batch, specify a filter or a scope. Only use `"filter":{"all":true}` when every topic is intended. Add `"all_sheets":true` for all sheets. Preview changes and inspect the count before applying a large edit.
+When `read` reports `interrupted_draft`, offer to preserve it separately. Use `update --file FILE --recover-draft ID --expected-version VERSION --ops-json '[]'` with the reported draft ID and current original version. Recovery cannot be combined with edits or overwrite. The next guarded write also keeps a separate `Recovered-….xmind` copy or `.partial` for incomplete bytes. Report the returned `recovery.file_path`. Do not remove other temporary files. If `LOCK_BUSY` is returned, wait for the other writer. For `VERSION_CONFLICT` reread the original before editing.
+
+For ordinary edits provide a non-empty JSON array via `--ops-file` or `--ops-json`. In a batch, specify a filter or a scope. Only use `"filter":{"all":true}` when every topic is intended. Add `"all_sheets":true` for all sheets. Preview changes and inspect the count before applying a large edit.
 
 ```json
 [
@@ -96,7 +98,7 @@ A topic can include `title`, `children`, `notes`, `markers`, `labels`, `href`, `
 - `create --title <value> --sheet-title <value> --output <value> --structure <value> --structure-class <value> --theme <value> --topics-json <value> --topics-file <value> --relationships-json <value> --relationships-file <value> --sheets-json <value> --sheets-file <value> --overwrite [true|false] --expected-version <value>`
 - `read --file <value> --sheet-index <n> --max-depth <n> --subtree-id <value> --subtree-path <value> --include-notes [true|false]`
 - `extract-images --file <value> --output-dir <value> --output <value> --include-unreferenced [true|false] --include-base64 [true|false]`
-- `update --file <value> --output <value> --sheet-index <n> --ops-json <value> --ops-file <value> --overwrite [true|false] --dry-run [true|false] --expected-version <value> --cleanup-unreferenced [true|false]`
+- `update --file <value> --output <value> --sheet-index <n> --ops-json <value> --ops-file <value> --overwrite [true|false] --dry-run [true|false] --expected-version <value> --cleanup-unreferenced [true|false] --recover-draft <value>`
 - `diff --base <value> --target <value> --git-ref <value> --output-diff <value> --lang <value> --overwrite [true|false]`
 - `search --file <value> --dir <value> --query <value> --regex [true|false] --use-regex [true|false] --case-sensitive [true|false] --search-in <value> --todo-only [true|false] --marker <value> --markers <value> --label <value> --labels <value> --has-image [true|false] --has-code-link [true|false] --min-depth <n> --max-depth <n> --sheet-index <n> --leaf-only [true|false] --title-contains <value> --limit <n> --offset <n> --scan-depth <n>`
 - `analyze --file <value> --lang <value>`

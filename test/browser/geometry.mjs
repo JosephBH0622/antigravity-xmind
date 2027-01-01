@@ -81,19 +81,28 @@ export function checkGeometry() {
         report('punctuation');
       for (const [id2, other] of allRects) if (overlaps(a, other)) report('collision', id2);
       allRects.push([id, a]);
+      // Compare the real SVG advance to the browser's CSS-size text metrics.
+      // A magnified font can use different optical sizing on macOS.
+      const style = getComputedStyle(t);
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      ctx.textRendering = 'geometricPrecision';
+      const spans = all(t, 'tspan');
+      for (const span of spans) {
+        if (!span.textContent.trim()) continue;
+        const measured = span.getComputedTextLength();
+        if (Math.abs(measured - ctx.measureText(span.textContent).width) > 0.75)
+          report('advance', [measured, span.textContent.slice(0, 35)]);
+        if (!screen && (!(Number(span.getAttribute('textLength')) > 0) ||
+            span.getAttribute('lengthAdjust') !== 'spacingAndGlyphs')) report('portable width');
+      }
       if (topic) {
-        const style = getComputedStyle(t);
-        // Independently estimate the ink center at 1/8 px resolution.
-        const units = 8;
-        ctx.font = `${style.fontWeight} ${parseFloat(style.fontSize) * units}px ${style.fontFamily}`;
-        const spans = all(t, 'tspan');
         const img = q(parent, ':scope > image');
         const band = img ? box(img)[3] + 8 : 0;
         for (const span of spans) {
           if (!span.textContent.trim()) continue;
           const m = ctx.measureText(span.textContent);
-          const centerX = Number(span.getAttribute('x')) + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / (2 * units);
-          const centerY = Number(span.getAttribute('y')) + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / (2 * units);
+          const centerX = Number(span.getAttribute('x')) + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+          const centerY = Number(span.getAttribute('y')) + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
           if (Math.abs(centerX - a[0] - a[2] / 2) > 1) report('horizontal center', centerX - a[0] - a[2] / 2);
           if (spans.length === 1 && Math.abs(centerY - a[1] - (a[3] + band) / 2) > 1)
             report('vertical center', centerY - a[1] - (a[3] + band) / 2);

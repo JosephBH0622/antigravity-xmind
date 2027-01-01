@@ -33,7 +33,13 @@ sync('package.json', JSON.stringify({
   scripts: { build: 'node tools/build.mjs', test: 'node test/run_tests.mjs' },
 }, null, 2) + '\n');
 const side = 'sidecars/xmind_viewer/ui.html', global = 'ui/viewer.html';
-const shared = ['workbook', 'text_layout'].map(name => source('lib/' + name + '.mjs').trimEnd()).join('\n\n').replace(/^export /gm, '')
+const thai = readFileSync(join(root, 'assets/fonts/NotoSansThai.woff2')).toString('base64');
+const fontCss = `@font-face{font-family:"Xmind Thai";font-style:normal;font-weight:100 900;unicode-range:U+0E01-0E5B;src:url(data:font/woff2;base64,${thai}) format("woff2")}`;
+const shared = [
+  ...['workbook', 'text_layout'].map(name => source('lib/' + name + '.mjs').trimEnd()),
+  `const THAI_FONT_CSS = ${JSON.stringify(fontCss)};`,
+  `const THAI_FONT_LICENSE = ${JSON.stringify(source('assets/fonts/OFL.txt'))};`,
+].join('\n\n').replace(/^export /gm, '')
   .split('\n').map(line => line ? '  ' + line : '').join('\n');
 const html = source(side).replace(/(  \/\/ BEGIN shared workbook helpers\n)[\s\S]*?(  \/\/ END shared workbook helpers)/,
   (_, start, end) => start + shared + '\n' + end);

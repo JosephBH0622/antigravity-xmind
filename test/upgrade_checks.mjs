@@ -635,6 +635,20 @@ export async function runUpgradeChecks({ test, withMcp, cli, skillDir, root, tmp
     assert.ok(topics(opml).some(t => t.href === 'https://example.org'));
   });
 
+  await test('Viewer sizing uses CSS-size advances even when the optical font changes at larger sizes', () => {
+    const ctx = { measureText(text) {
+      const px = parseFloat(this.font.split(' ')[1]);
+      const width = text.length * (px === 14 ? 10 : 8 * px / 14);
+      return { width, actualBoundingBoxRight: width, actualBoundingBoxLeft: 0,
+        actualBoundingBoxAscent: px * .8, actualBoundingBoxDescent: px * .2 };
+    } };
+    const block = measureTextBlock(ctx, 'abcdefghij', 14, 600, 85);
+    assert.deepEqual(block.lines, ['abcdefgh', 'ij']);
+    assert.equal(block.width, 80);
+    assert.equal(block.rows[0].advance, 80);
+    assert.equal(block.rows[0].dx, -40);
+  });
+
   await test('V01–05, V07. Grapheme wrapping, measured ink centers and collision-free labels', () => {
     // Use a font with deliberately asymmetric ink instead of assuming a baseline.
     const ctx = { measureText(str) {

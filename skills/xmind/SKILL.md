@@ -36,6 +36,7 @@ See [privacy and offline controls](../../PRIVACY.md) and [safe file handling](..
 - For online translation, `max_requests` includes retries (200 by default, 1–1,000) and `max_retries` is 0 or 1 (default 1). Check `failed_titles` before sharing output. Cancel through the MCP request ID. Partial translations can only write to new files.
 - Unknown tools and malformed argument containers are protocol errors. For execution failures read the result’s error code and message before retrying. See [tested tool behavior](../../TOOL_BEHAVIOR.md).
 
+- When `interrupted_draft` is present, offer `update_mind_map` with the original `file_path`, `expected_version`, `recover_draft` set to its ID and `operations_json` set to `"[]"`. Report the recovery copy's location. Do not replace the original with a recovered copy or delete unrelated temporary files. For `LOCK_BUSY` wait for the other writer.
 - Read the current `file_version` before an update. Pass it back as `expected_version`. If the file changed, reread and reapply the requested operations. Use `dry_run: true` before bulk updates or to preview an export.
 - A full read covers all sheets. An update or subtree read defaults to sheet 0. An operation may supply its own zero-based `sheet_index`. Use `target_id` or an exact, unique `target_path`. An array such as `["Team","A/B"]` preserves literal separators. `"/"` selects the root. Inspect candidate IDs when a title is ambiguous.
 - Batch filters must be specific. For a deliberate whole-sheet edit use `"filter":{"all":true}`. Apply `all_sheets: true` only when intended. A missing or invalid selector should be corrected before retrying.
@@ -53,7 +54,7 @@ See [privacy and offline controls](../../PRIVACY.md) and [safe file handling](..
 | `open_xmind_viewer` | — | `file_path`, `active_sheet` |
 | `create_mind_map` | `title` or `sheets_json` | `topics_json`, `structure_class`, `theme`, `relationships_json`, `output_path`, `sheet_title`, `overwrite`, `expected_version` |
 | `read_xmind_file` | `file_path` | `sheet_index`, `max_depth`, `subtree_id`, `subtree_path`, `include_notes` |
-| `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index`, `overwrite`, `dry_run`, `expected_version`, `cleanup_unreferenced` |
+| `update_mind_map` | `file_path`, `operations_json` | `output_path`, `sheet_index`, `overwrite`, `dry_run`, `expected_version`, `recover_draft`, `cleanup_unreferenced` |
 | `analyze_mind_map` | `file_path` | `lang` |
 | `diff_mind_maps` | `base_file_path` | `target_file_path`, `git_ref`, `output_diff_path`, `lang`, `overwrite` |
 | `search_mind_map` | — | `file_path`, `directory`, `query`, `use_regex`, `case_sensitive`, `markers`, `labels`, `todo_only`, `has_code_link`, `has_image`, `min_depth`, `max_depth`, `limit`, `offset`, `leaf_only`, `title_contains`, `sheet_index`, `search_in`, `scan_depth` |
