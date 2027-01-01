@@ -5,8 +5,16 @@ import { syncBuiltinESMExports } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
 const mode = process.env.XMIND_TEST_FAULT;
-const cwd = fs.realpathSync(process.cwd());
-const local = path => typeof path === 'string' && fs.realpathSync(dirname(resolve(path))) === cwd;
+// The runner can expose one directory as both RUNNER~1 and runneradmin.
+// The writer uses the native canonical spelling for its staging file.
+const cwd = fs.statSync('.', { bigint: true });
+function local(path) {
+  if (typeof path !== 'string') return false;
+  const parent = dirname(resolve(path));
+  const dir = fs.statSync(parent, { bigint: true });
+  return cwd.ino !== 0n ? cwd.dev === dir.dev && cwd.ino === dir.ino
+    : fs.realpathSync.native(parent) === fs.realpathSync.native('.');
+}
 const { renameSync, openSync, fsyncSync, linkSync } = fs;
 let errors = 0;
 const fail = code => { throw Object.assign(new Error('Simulated ' + code), { code }); };
