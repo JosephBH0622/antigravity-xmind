@@ -5735,8 +5735,11 @@ window.sidecar.ui.initialDisplayMode = xy.then(() => De.getHostContext()?.displa
     shell.addEventListener('keydown', e => {
       const previous = released ? firstPress : null;
       resetPress();
-      // Native candidate navigation has priority over leaving the field.
-      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && hasMarkedText()) e.preventDefault();
+      // Apple Pinyin uses a processed Tab (229) to set a syllable's
+      // tone. Only suppress a remaining browser focus traversal.
+      if (e.key === 'Tab' && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && hasMarkedText()) {
+        e.preventDefault();
+      }
       const field = e.target;
       if (!e.isTrusted || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
           e.shiftKey || !/^[a-z]$/.test(e.key) || e.code !== 'Key' + e.key.toUpperCase() ||
