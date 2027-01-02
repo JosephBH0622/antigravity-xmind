@@ -130,6 +130,48 @@ try {
   }
   console.log('✓ Ten pointer actions preserve marked Pinyin until the chosen text is saved once');
 
+  // Reproduce a native keydown/keyup without a text event, followed by
+  // a separate composition. A host that supplies the full prefix late is
+  // healthy, as is a user mixing actual Latin input and marked text.
+  const raw = (type, key, windowsVirtualKeyCode) =>
+    cdp.send('Input.dispatchKeyEvent', { type, key, code: 'Key' + key.toUpperCase(), windowsVirtualKeyCode });
+  const notice = () => page.locator('#toast').textContent();
+  for (const mode of ['gap', 'delayed', 'coalesced', 'literal', 'cancelled', 'unrelated']) {
+    await reset();
+    await node('a1').click();
+    await page.keyboard.press('F2');
+    await page.evaluate(() => { document.querySelector('#toast').textContent = ''; });
+    if (mode === 'literal') {
+      await page.keyboard.type('z');
+      await page.keyboard.press('ControlOrMeta+a');
+    } else {
+      if (mode === 'cancelled')
+        await field.evaluate(e => e.addEventListener('keydown', event => event.preventDefault(), { once: true }));
+      await raw('rawKeyDown', 'z', 90);
+      if (mode === 'delayed') await mark('z');
+      await raw('keyUp', 'z', 90);
+      if (mode === 'unrelated') {
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('F2');
+      }
+    }
+    await raw('rawKeyDown', 'h', 229);
+    const input = mode === 'coalesced' || mode === 'delayed' ? 'zh' : 'h';
+    await mark(input);
+    await raw('keyUp', 'h', 72);
+    assert.equal(await field.inputValue(), input, 'an observation cannot change the pre-edit');
+    if (mode === 'gap') assert.match(await notice(), /首个字母|first letter/);
+    else assert.equal(await notice(), '', mode);
+    assert.equal(first((await state()).sheets).title, '用户访谈');
+    await mark('');
+    await mark('z');
+    await mark('zhong wen');
+    await commit('中文');
+    await save();
+    assert.equal(first(book(sample).sheets).title, '中文', mode);
+  }
+  console.log('✓ Only a released, unhandled first letter missing from the next pre-edit raises a notice');
+
   await reset();
   await node('a1').dblclick();
   await page.keyboard.type('nihao ');

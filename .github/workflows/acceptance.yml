@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M15
+name: Xmind native Pinyin lab · M16
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -12,12 +12,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-15, macos-26]
+        image: [macos-15, macos-26, macos-15-intel]
     defaults:
       run:
         shell: bash
     env:
-      EXPECTED_COMMIT: b269d7169014024c80b2814b0bae3a3c73bb7150
+      EXPECTED_COMMIT: 6e83a34725f2e840bb80a4d2bfab268cc41d29e3
       EXPECTED_ASSET: 3257cdb6ef21d89af401a3bdea07bb05b2d1741efb6e979c9f149ea83e5682aa
       FORCE_COLOR: '0'
       QA_KEYS: synthetic-only
@@ -75,22 +75,14 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: signal · 10 repetitions per group · diagnosis
+      - name: retry · 12 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/signal
-          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=signal QA_PAIR=signal
-          export QA_WORK="$RUNNER_TEMP/keyboard-signal" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/signal"
-          EXPECTED_COMMIT="b269d7169014024c80b2814b0bae3a3c73bb7150" node qa-guest/desktop.mjs
-      - name: immediate · 6 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/immediate
-          export IME_REPEAT=6 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=immediate
-          export QA_WORK="$RUNNER_TEMP/keyboard-immediate" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/immediate"
-          EXPECTED_COMMIT="b269d7169014024c80b2814b0bae3a3c73bb7150" node qa-guest/desktop.mjs
+          mkdir -p evidence/retry
+          export IME_REPEAT=12 IME_REQUIRE_ALL=0 IME_SCENARIO=retry QA_PAIR=retry
+          export QA_WORK="$RUNNER_TEMP/keyboard-retry" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/retry"
+          EXPECTED_COMMIT="6e83a34725f2e840bb80a4d2bfab268cc41d29e3" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
