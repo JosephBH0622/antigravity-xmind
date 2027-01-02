@@ -1,0 +1,22 @@
+{
+  "darwin-arm": {
+    "sha256": "4f7a344fe4c299d7faa0ce40a95874750e1f63b36078d4d958b68453877b2acb",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/darwin-arm/Antigravity.dmg",
+    "size": 262079070
+  },
+  "windows-x64": {
+    "sha256": "51fb9863b2837c00d2d2c636af2fa8d2ea643c8157fbbb4d0095cb8b27864210",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/windows-x64/Antigravity-x64.exe",
+    "size": 196003072
+  },
+  "linux-x64": {
+    "sha256": "04eab7c12939556bfc1deb670deff1609ec2a71b9df21c02c292aa4a479495c7",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/linux-x64/Antigravity.deb",
+    "size": 204266044
+  },
+  "darwin-x64": {
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/darwin-x64/Antigravity.dmg",
+    "size": 269891116,
+    "sha256": "bc4b8dac356b41d98fd9786e860bb0ed38722cc479cdc8f1793c09f4584c738b"
+  }
+}
