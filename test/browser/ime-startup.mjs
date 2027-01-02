@@ -2,7 +2,7 @@
 // runner. These are Chromium composition tests, not a system IME emulator.
 import assert from 'node:assert/strict';
 import { copyFileSync, readFileSync } from 'node:fs';
-import { book, filename, finish, onLayout, open, page, screenshot, start, state } from './common.mjs';
+import { book, filename, finish, get, onLayout, open, page, params, screenshot, start, state } from './common.mjs';
 
 if (process.platform !== 'darwin') {
   await page.addInitScript(() => {
@@ -170,6 +170,67 @@ try {
     assert.equal(stored.notes, '原始记录');
   }
   console.log('✓ Cancelled compositions restore whole and partial selections without removing prior text');
+
+  // Gate real API promises, never the keyboard. The response must land
+  // between the editing gesture and the first IME update.
+  let pending = false;
+  await page.exposeFunction('responsePending', () => pending);
+  for (const surface of ['map', 'list', 'notes', 'search']) {
+    for (const reply of ['language', 'reload', 'error']) {
+      await reset();
+      await canvas.focus();
+      if (surface === 'list') await onLayout('outline');
+      else await node('a1').click();
+      const original = await state();
+      const remote = get(sample);
+      const poll = {
+        unchanged: reply === 'language',
+        ui_lang: reply === 'language' ? (original.lang === 'zh' ? 'en' : 'zh') : original.lang,
+        revision: original.revision + 1,
+        last_opened: original.filePath,
+      };
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      const held = async () => {
+        pending = true;
+        await gate;
+        if (reply === 'error') throw new Error('Synthetic failed reload');
+        return reply === 'language' ? poll : remote;
+      };
+      params.overrides = { '/api/poll': reply === 'language' ? held : () => poll, '/api/state': held };
+      try {
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForFunction(() => responsePending());
+        if (surface === 'notes') {
+          await page.locator('[data-note-id="a1"]').click();
+          await page.locator('#insp-notes').selectText();
+        } else if (surface === 'search') await page.focus('#search-input');
+        else await page.keyboard.press('F2');
+        await page.evaluate(() => { window.editingField = document.activeElement; });
+      } finally {
+        params.overrides = {};
+        pending = false;
+        release();
+      }
+      await page.waitForFunction(() => !probe.state.pollActive);
+      assert.ok(await page.evaluate(() =>
+        editingField.isConnected && editingField.offsetWidth && editingField === document.activeElement
+      ), surface + ' lost its first input to ' + reply);
+      await mark('n');
+      assert.equal(await page.evaluate(() => editingField.value), 'n');
+      await mark('ni hao');
+      await commit('你好');
+      assert.equal(await page.evaluate(() => editingField.value), '你好');
+      if (surface === 'search') await page.keyboard.press('Escape');
+      else {
+        await save();
+        const saved = book(sample).sheets;
+        if (surface === 'list') assert.equal(saved[0].rootTopic.title, '你好');
+        else assert.equal(first(saved)[surface === 'notes' ? 'notes' : 'title'], '你好');
+      }
+    }
+  }
+  console.log('✓ A late language, file or failed refresh preserves the field and the first composition');
 
   // Reproduce a native keydown/keyup without a text event, followed by
   // a separate composition. A host that supplies the full prefix late is

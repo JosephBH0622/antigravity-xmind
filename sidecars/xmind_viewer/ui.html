@@ -3261,6 +3261,15 @@
     </div>`;
   }
 
+  // An asynchronous response can arrive after F2 or a focus change, but
+  // before the IME has produced any text. A rebuild here destroys the
+  // selected inspector/search field, even though the edit counter is still
+  // unchanged. Keep the same protection as an active canvas title.
+  function hasTextTarget() {
+    return !!state.inlineEditingId || composingInInspector() ||
+      (canvasInput && document.activeElement?.matches('#inspector textarea, #inspector input, #search-input'));
+  }
+
   // API calls with monotonic request sequence guard against out-of-order responses
   async function fetchFullState(explicitFile = null) {
     if (state.saving) return;
@@ -3275,7 +3284,7 @@
       if (!res.ok) throw new Error(await res.text());
       const payload = await res.json();
       if (reqId !== state.loadSeq) return;
-      if (atEdit !== state.editSeq || state.saving || state.inlineEditingId || composingInInspector()) {
+      if (atEdit !== state.editSeq || state.saving || hasTextTarget()) {
         state.pendingRemoteFile = { path: explicitFile || payload.file_path, filename: payload.filename };
         renderUpdateBanner();
         return;
@@ -3285,7 +3294,7 @@
       if (reqId !== state.loadSeq) return;
       state.loading = false;
       toast(`${T().toastLoadFail}: ${err.message || err}`, true);
-      renderAll(false);
+      if (!hasTextTarget()) renderAll(false);
     }
   }
 
@@ -6091,14 +6100,15 @@
       const info = await res.json();
       if (info.error || documentId !== state.documentId || fileVersion !== state.fileVersion ||
           loadSeq !== state.loadSeq || state.saving || state.loading || state.showFileModal || composingInInspector()) return;
+      const editing = hasTextTarget();
       if (!savingLanguage && lang === state.lang && info.ui_lang && info.ui_lang !== lang &&
-          !state.inlineEditingId && !state.dirty) {
+          !editing && !state.dirty) {
         state.lang = info.ui_lang;
         document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
         renderAll(false);
       }
       if (!info.unchanged) {
-        if (state.dirty || state.inlineEditingId || (info.file_changed_on_disk && !info.file_mtime)) {
+        if (state.dirty || editing || (info.file_changed_on_disk && !info.file_mtime)) {
           // Keep the digest of the draft's actual source until a successful save or reload.
           state.revision = info.revision;
           const path = info.file_changed_on_disk ? state.filePath : info.last_opened;

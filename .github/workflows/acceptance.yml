@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M21
+name: Xmind native Pinyin lab · M22
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -6,19 +6,18 @@ permissions:
   contents: read
 jobs:
   hosts:
-    name: Keyboard (${{ matrix.image }} r${{ matrix.replica }})
+    name: Keyboard (${{ matrix.image }})
     runs-on: ${{ matrix.image }}
     timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-26]
-        replica: [1, 2, 3]
+        image: [macos-15, macos-26, macos-15-intel]
     defaults:
       run:
         shell: bash
     env:
-      EXPECTED_COMMIT: 99c817338569ec79ef31ea0bea53d95c51d1cbd6
+      EXPECTED_COMMIT: 2464587c8ebebec3512ab1cacad61aa2abe6faa6
       EXPECTED_ASSET: 3257cdb6ef21d89af401a3bdea07bb05b2d1741efb6e979c9f149ea83e5682aa
       FORCE_COLOR: '0'
       QA_KEYS: synthetic-only
@@ -76,19 +75,29 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: reentry · 36 repetitions per group · diagnosis
+      - name: prior · 1 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/reentry
-          export IME_REPEAT=36 IME_REQUIRE_ALL=0 IME_SCENARIO=reentry QA_PAIR=reentry
-          export QA_WORK="$RUNNER_TEMP/keyboard-reentry" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/reentry"
-          EXPECTED_COMMIT="99c817338569ec79ef31ea0bea53d95c51d1cbd6" node qa-guest/desktop.mjs
+          mkdir -p control-prior
+          git archive 2f68f75c8b84c446de39c16a11f0de4a7572fb5f | tar -xf - -C control-prior
+          mkdir -p evidence/prior
+          export IME_REPEAT=1 IME_REQUIRE_ALL=0 IME_SCENARIO=refresh QA_PAIR=prior
+          export QA_WORK="$RUNNER_TEMP/keyboard-prior" QA_RELEASE="$PWD/control-prior" QA_OUT="$PWD/evidence/prior"
+          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
+      - name: current · 3 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/current
+          export IME_REPEAT=3 IME_REQUIRE_ALL=1 IME_SCENARIO=refresh QA_PAIR=current
+          export QA_WORK="$RUNNER_TEMP/keyboard-current" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/current"
+          EXPECTED_COMMIT="2464587c8ebebec3512ab1cacad61aa2abe6faa6" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: xmind-pinyin-${{ matrix.image }}-r${{ matrix.replica }}
+          name: xmind-pinyin-${{ matrix.image }}
           path: evidence/
           if-no-files-found: error
           retention-days: 3
