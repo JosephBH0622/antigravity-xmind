@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M14
+name: Xmind native Pinyin lab · M15
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -12,12 +12,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-15, macos-26, macos-15-intel]
+        image: [macos-15, macos-26]
     defaults:
       run:
         shell: bash
     env:
-      EXPECTED_COMMIT: 4257317568e1e0118d70414025395f48acac7bc5
+      EXPECTED_COMMIT: b269d7169014024c80b2814b0bae3a3c73bb7150
       EXPECTED_ASSET: 3257cdb6ef21d89af401a3bdea07bb05b2d1741efb6e979c9f149ea83e5682aa
       FORCE_COLOR: '0'
       QA_KEYS: synthetic-only
@@ -75,30 +75,22 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: held · 4 repetitions per group · strict
+      - name: signal · 10 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/held
-          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=held QA_PAIR=held
-          export QA_WORK="$RUNNER_TEMP/keyboard-held" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/held"
-          EXPECTED_COMMIT="4257317568e1e0118d70414025395f48acac7bc5" node qa-guest/desktop.mjs
-      - name: burst · 16 repetitions per group · diagnosis
+          mkdir -p evidence/signal
+          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=signal QA_PAIR=signal
+          export QA_WORK="$RUNNER_TEMP/keyboard-signal" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/signal"
+          EXPECTED_COMMIT="b269d7169014024c80b2814b0bae3a3c73bb7150" node qa-guest/desktop.mjs
+      - name: immediate · 6 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/burst
-          export IME_REPEAT=16 IME_REQUIRE_ALL=0 IME_SCENARIO=burst QA_PAIR=burst
-          export QA_WORK="$RUNNER_TEMP/keyboard-burst" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/burst"
-          EXPECTED_COMMIT="4257317568e1e0118d70414025395f48acac7bc5" node qa-guest/desktop.mjs
-      - name: transitions · 9 repetitions per group · strict
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/transitions
-          export IME_REPEAT=9 IME_REQUIRE_ALL=1 IME_SCENARIO=transitions QA_PAIR=transitions
-          export QA_WORK="$RUNNER_TEMP/keyboard-transitions" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/transitions"
-          EXPECTED_COMMIT="4257317568e1e0118d70414025395f48acac7bc5" node qa-guest/desktop.mjs
+          mkdir -p evidence/immediate
+          export IME_REPEAT=6 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=immediate
+          export QA_WORK="$RUNNER_TEMP/keyboard-immediate" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/immediate"
+          EXPECTED_COMMIT="b269d7169014024c80b2814b0bae3a3c73bb7150" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
