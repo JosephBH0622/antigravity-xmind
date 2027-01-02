@@ -1,10 +1,12 @@
-name: Xmind native Pinyin lab · M27
+name: Xmind native Pinyin lab · M28
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
 permissions:
   contents: read
 jobs:
+  regression:
+    uses: ./.github/workflows/ci.yml
   hosts:
     name: Keyboard (${{ matrix.image }})
     runs-on: ${{ matrix.image }}
@@ -17,7 +19,7 @@ jobs:
       run:
         shell: bash
     env:
-      EXPECTED_COMMIT: b341eedb1b3546ebebfa3de9611bea6b4a0215f8
+      EXPECTED_COMMIT: f561a061f41e2682b3b351e5372e76da9a580364
       EXPECTED_ASSET: 3257cdb6ef21d89af401a3bdea07bb05b2d1741efb6e979c9f149ea83e5682aa
       FORCE_COLOR: '0'
       QA_KEYS: synthetic-only
@@ -75,24 +77,6 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: prior · 1 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p control-prior
-          git archive 4406f118a52b735798bbb2f19195d57573d198f9 | tar -xf - -C control-prior
-          mkdir -p evidence/prior
-          export IME_REPEAT=1 IME_REQUIRE_ALL=0 IME_SCENARIO=toggles QA_PAIR=prior
-          export QA_WORK="$RUNNER_TEMP/keyboard-prior" QA_RELEASE="$PWD/control-prior" QA_OUT="$PWD/evidence/prior"
-          EXPECTED_COMMIT="4406f118a52b735798bbb2f19195d57573d198f9" node qa-guest/desktop.mjs
-      - name: toggles · 4 repetitions per group · strict
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/toggles
-          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=toggles QA_PAIR=toggles
-          export QA_WORK="$RUNNER_TEMP/keyboard-toggles" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/toggles"
-          EXPECTED_COMMIT="b341eedb1b3546ebebfa3de9611bea6b4a0215f8" node qa-guest/desktop.mjs
       - name: reentry · 20 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
@@ -100,7 +84,7 @@ jobs:
           mkdir -p evidence/reentry
           export IME_REPEAT=20 IME_REQUIRE_ALL=1 IME_SCENARIO=reentry QA_PAIR=reentry
           export QA_WORK="$RUNNER_TEMP/keyboard-reentry" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/reentry"
-          EXPECTED_COMMIT="b341eedb1b3546ebebfa3de9611bea6b4a0215f8" node qa-guest/desktop.mjs
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
       - name: held · 4 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
@@ -108,7 +92,15 @@ jobs:
           mkdir -p evidence/held
           export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=held QA_PAIR=held
           export QA_WORK="$RUNNER_TEMP/keyboard-held" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/held"
-          EXPECTED_COMMIT="b341eedb1b3546ebebfa3de9611bea6b4a0215f8" node qa-guest/desktop.mjs
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
+      - name: tone · 4 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/tone
+          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=tone QA_PAIR=tone
+          export QA_WORK="$RUNNER_TEMP/keyboard-tone" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/tone"
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
       - name: refresh · 3 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
@@ -116,7 +108,39 @@ jobs:
           mkdir -p evidence/refresh
           export IME_REPEAT=3 IME_REQUIRE_ALL=1 IME_SCENARIO=refresh QA_PAIR=refresh
           export QA_WORK="$RUNNER_TEMP/keyboard-refresh" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/refresh"
-          EXPECTED_COMMIT="b341eedb1b3546ebebfa3de9611bea6b4a0215f8" node qa-guest/desktop.mjs
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
+      - name: mouse · 6 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/mouse
+          export IME_REPEAT=6 IME_REQUIRE_ALL=1 IME_SCENARIO=mouse QA_PAIR=mouse
+          export QA_WORK="$RUNNER_TEMP/keyboard-mouse" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/mouse"
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
+      - name: edges · 6 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/edges
+          export IME_REPEAT=6 IME_REQUIRE_ALL=1 IME_SCENARIO=edges QA_PAIR=edges
+          export QA_WORK="$RUNNER_TEMP/keyboard-edges" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/edges"
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
+      - name: transitions · 10 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/transitions
+          export IME_REPEAT=10 IME_REQUIRE_ALL=1 IME_SCENARIO=transitions QA_PAIR=transitions
+          export QA_WORK="$RUNNER_TEMP/keyboard-transitions" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/transitions"
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
+      - name: toggles · 4 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/toggles
+          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=toggles QA_PAIR=toggles
+          export QA_WORK="$RUNNER_TEMP/keyboard-toggles" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/toggles"
+          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

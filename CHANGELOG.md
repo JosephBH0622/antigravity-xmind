@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Preserve the macOS Pinyin candidate across map clicks, panning and zoom. Esc restores the replaced selection. System Tab still selects tones. Late file and language updates keep the active title, notes and search field intact.
+- Preserve the macOS Pinyin candidate across map clicks, panning and zoom. Reuse the notes field on repeated presses. Esc restores the replaced selection. System Tab still selects tones. Late file and language updates keep the active title, notes and search field intact.
 - Warn when a released first letter produced no text and the next letter starts a separate composition. The viewer leaves intentional English and mixed text untouched. A desktop host can still deliver ordinary Latin input without starting composition.
 - Keep macOS Pinyin active across rapid topic edits in the side pane and full-screen viewer. Reuse the selected title field across F2 and outline saves, select new titles before layout, focus notes on press and protect pending input during save and insertion.
 - Serialize abandoned lock recovery across processes, keep live writers protected, and return `LOCK_BUSY` on contention. Transient Windows sharing errors are retried without suppressing persistent access errors.

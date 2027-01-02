@@ -76,6 +76,35 @@ try {
   assert.equal(first(book(sample).sheets).title, '你');
   console.log('✓ Panning, zoom, minimap, details and a first outline edit keep the native text client without intermediate focus');
 
+  // Opening notes from search, the inspector, or the same badge must
+  // never detour through the map or replace a still-valid notes editor.
+  await reset();
+  const badge = page.locator('[data-note-id="a1"]').first();
+  await badge.click();
+  const noteEditor = page.locator('#insp-notes');
+  await noteEditor.evaluate(el => {
+    window.noteOwner = el;
+    el.setSelectionRange(1, 3);
+    focusLog.length = 0;
+  });
+  await badge.click();
+  assert.deepEqual(await page.evaluate(() => [
+    noteOwner === document.activeElement, noteOwner.selectionStart, noteOwner.selectionEnd, focusLog.splice(0),
+  ]), [true, 1, 3, []]);
+  for (const from of ['search-input', 'insp-title']) {
+    await page.focus('#' + from);
+    await badge.click();
+    assert.deepEqual(await page.evaluate(() => focusLog.splice(0)), [from, 'insp-notes']);
+    assert.ok(await page.evaluate(() => noteOwner === document.activeElement));
+  }
+  await noteEditor.selectText();
+  await mark('n');
+  await mark('ni hao');
+  await commit('你好');
+  await save();
+  assert.equal(first(book(sample).sheets).notes, '你好');
+  console.log('✓ Reopening notes preserves the same selection and skips intermediate focus');
+
   const other = () => node('a2').click();
   const presses = {
     blank: () => canvas.click(blank),

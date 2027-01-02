@@ -239,6 +239,14 @@ try{
      await node.dblclick()
     }
     assert.ok(await ready());
+    let noteSelection;
+    if(mode==='notes'){
+      await field.evaluate(e=>{window.originalNote=e;e.setSelectionRange(1,3);window.movedAway=false;e.addEventListener('blur',()=>{window.movedAway=true},{once:true})});
+      await el('[data-note-id="a1"]').click();
+      noteSelection=await field.evaluate(e=>[e===window.originalNote,e===document.activeElement,e.selectionStart,e.selectionEnd,window.movedAway]);
+      assert.deepEqual(noteSelection,[true,true,1,3,false],'a second press must keep the same selected note');
+      await field.selectText();
+    }
     const before=readFileSync(file);
     const from=await field.evaluate(e=>{window.testEvents=[];window.trialBegin=performance.now();window.subject=e;return [e.id,e.value,e.selectionStart,e.selectionEnd]});
     await send(spell,true);
@@ -270,6 +278,7 @@ try{
      row={mode,i,spell,expected,kind,from,held,reached,unchanged,pre:status.events.filter(e=>e.t==='compositionupdate').map(e=>e.data),firstCode:status.events.find(e=>e.t==='keydown')?.k,...status,correct:false};
      kb.cases.push(row);
     }
+    if(noteSelection)row.noteSelection=noteSelection;
     row.preAction=pre;
     row.preGesture=pre.events.filter(e=>e.t==='compositionupdate').map(e=>e.data);
     write();

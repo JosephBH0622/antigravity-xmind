@@ -5819,7 +5819,7 @@
     // would focus the non-text viewport and then immediately refocus us.
     if (canvasInput && e.button === 0) e.preventDefault();
     commitInlineEdit(true);
-    keyboardTarget(viewport).focus({ preventScroll: true });
+    if (!noteNodeId) keyboardTarget(viewport).focus({ preventScroll: true });
 
     if (lbSrc) {
       e.stopPropagation();
@@ -5835,12 +5835,17 @@
       e.preventDefault();
       e.stopPropagation();
       if (state.clean) setClean(false);
-      const alreadyOpen = state.showInspector && state.selectedId !== noteNodeId;
+      // selectTopic builds the inspector when the selection changes.
+      // For the same topic, keep the existing notes field and its range.
+      const panel = byId('inspector');
+      const needsPanel = state.selectedId === noteNodeId && (!state.showInspector ||
+        panel.dataset.topicId !== noteNodeId || panel.dataset.sheetId !== currentSheet()?.id);
       state.showInspector = true;
       selectTopic(noteNodeId);
-      if (!alreadyOpen) renderInspector();
+      if (needsPanel) renderInspector();
       syncSelectionTools();
-      document.getElementById('insp-notes')?.focus();
+      const notes = byId('insp-notes');
+      if (document.activeElement !== notes) notes?.focus();
       return;
     }
     if (toggleId) {
