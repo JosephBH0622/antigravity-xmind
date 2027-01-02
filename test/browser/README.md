@@ -11,6 +11,7 @@ node test/browser/node_modules/playwright/cli.js install chromium --only-shell
 node test/browser/edits.mjs
 node test/browser/navigation.mjs
 node test/browser/composition.mjs
+node test/browser/ime-focus.mjs
 node test/browser/recovery.mjs
 node test/browser/matrix.mjs
 node test/browser/portable.mjs
@@ -20,8 +21,15 @@ node test/browser/portable.mjs
 - `navigation.mjs` checks that a rejected language change preserves the previous language and can be retried. It also exercises the responsive toolbars, keyboard menus, file picker, undo and redo, branch reading, search, lazy annotation controls, saving and copy isolation. It verifies that selection and search on a 1,001-topic sheet keep unaffected elements mounted. The checks use element identity so machine speed and CI load do not change the result.
 - `matrix.mjs` inspects 25 sheets across 5 graphical layouts, 5 themes and 3 host color configurations (light, dark and dark with only foreground and background). It checks the live document and a freshly parsed SVG export in each of the 1,875 combinations. It measures text containment, ink alignment, horizontal padding, overlap, contrast, view bounds and string integrity, including sRGB colors and translucent branch backgrounds.
 - `composition.mjs` checks IME commit and Enter ordering, editor reuse, literal pinyin prefixes, multi-line text and persistence. `recovery.mjs` interrupts a packaged CLI in a disposable directory and exercises the viewer's explicit recovery, continued editing and dismissal paths.
+- `ime-focus.mjs` compares every marked prefix with the input and checks the committed title on disk. It covers repeated entry after save or cancel, keyboard navigation, toolbar and clipboard safety, note badges, the outline title and focus in the generated inline and full-screen MCP viewer. It rejects saves during inspector composition, reselects the current outline title with F2, and checks that a second insertion cannot discard a pending name. Chromium supplies the pre-edit in this suite.
 - `portable.mjs` checks 25 standalone SVGs, including the embedded Thai face and a substitute monospace face. CI uses `write dist/exports` on each platform and `read dist/incoming` on each recipient, with the original SVG bytes checked against the producer's manifest. The default command exercises both phases on one machine.
 - `fixtures/` contains synthetic workbooks from the original reproduction cases. The two small pictures inside the image fixtures are historical reproductions used as input bytes. The tests write temporary copies only.
 - The host interface and AI callbacks are local stubs. The tests do not access chat, the system clipboard, external websites or personal files. The standard suite also checks that the full-screen viewer matches the side pane outside the host bridge.
 
 Set `XMIND_KEEP_TESTS=1` to retain test workspaces and `matrix.json`. On a failed interaction, the runner retains the directory printed at startup and attempts a screenshot. On systems with different fonts, compare the recorded box and text metrics before changing thresholds.
+
+## Checking macOS system Pinyin
+
+On a disposable map in Antigravity, use the system Pinyin keyboard for both the shortcut and the text. Double-click a topic or press F2 and immediately type `zhongwen`. Verify the marked text grows from `z` to `zh` and continues without losing its prefix. Confirm 中文 and save. Repeat with `nihao` and 你好 after cancel, switching windows, opening a new document and returning from the toolbar.
+
+Switch to the outline with the pointer and type immediately after the first double-click. Repeat on the same row without pausing after save, then alternate between different rows. On current Chromium for macOS the navigation field moves into the inspector with its focus and selection intact. Embedders without a state-preserving DOM move use a standard title field. The same title field should stay mounted. Try saving while `fang` is marked. The file should stay unchanged until you finish `fangfa`, choose 方法 and save again. Reopen the file to check the committed title. Keep system keyboard runs separate from tests that inject F2 through the renderer debugging protocol.

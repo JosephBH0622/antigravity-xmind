@@ -4,7 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Xmind Viewer</title>
-<script src="/preload.js"></script>
 <style>
   :root {
     --paper: var(--background, #fafbfc);
@@ -256,6 +255,24 @@
   .topic-node:is(:hover,.selected) .collapse-dot, .collapse-dot:hover { opacity: 1; }
   @media (hover: none) { .collapse-dot { opacity: .85; } }
 
+  /* Chromium otherwise tears down the macOS input context when a
+     command receives keyboard focus. Suppress DOM edits on the control
+     and keep all nested labels and graphics read-only. */
+  .mac-map-input button:focus {
+    -webkit-user-modify: read-write-plaintext-only;
+    caret-color: transparent;
+  }
+  .mac-map-input button > * { -webkit-user-modify: read-only; }
+
+  /* On macOS the selected topic and its editor share the native responder.
+     In navigation mode the SVG supplies all visuals and hit testing. */
+  #workspace-area > #inline-editor[data-map-keys]:not([inert]) {
+    display: block !important;
+    position: absolute; inset: 0 auto auto 0 !important;
+    width: 0 !important; height: 0 !important; min-width: 0;
+    padding: 0; border: 0; box-shadow: none; overflow: hidden;
+    pointer-events: none; opacity: 0;
+  }
   #inline-editor {
     display: none;
     position: absolute;
@@ -729,6 +746,32 @@
   <div id="drag-ghost"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script data-map-input>
+(() => {
+  // Set up a single native responder before the host SDK starts loading.
+  // On macOS Chromium, replacing the text client at the start of typing
+  // can drop the initial key or reset a composition that already started.
+  const platform = navigator.userAgentData?.platform || navigator.platform;
+  if (!/^Mac/i.test(platform) || !/(Chrome|Chromium|Electron)\//.test(navigator.userAgent)) return;
+  const map = document.getElementById('canvas-viewport');
+  const outline = document.getElementById('outline-pane');
+  const field = document.getElementById('inline-editor');
+  // Keep it mounted when either view is hidden, and out of the redrawn
+  // outline. Both views start at the origin of the same workspace.
+  map.after(field);
+  field.dataset.mapKeys = '';
+  field.setAttribute('aria-readonly', 'true');
+  field.setAttribute('aria-label', map.getAttribute('aria-label'));
+  for (const surface of [map, outline]) {
+    surface.tabIndex = -1;
+    surface.addEventListener('focus', () => {
+      if (field.hasAttribute('data-map-keys')) field.focus({ preventScroll: true });
+    });
+  }
+  if (document.hasFocus() && document.activeElement === document.body) field.focus({ preventScroll: true });
+})();
+</script>
+<script src="/preload.js"></script>
 <script>
 (() => {
   // BEGIN shared workbook helpers
@@ -1924,7 +1967,7 @@
     state.imageIssues = payload.image_issues || {};
     state.inlineEditingId = null;
     state.inlineComposing = false;
-    document.getElementById('inline-editor').style.display = 'none';
+    hideInlineEditor();
     state.invalidLinks.clear();
     state.revealIds.clear();
     state.searchQuery = '';
@@ -1956,6 +1999,7 @@
       state.savedSheets = JSON.stringify(state.sheets);
       syncTabTitle();
       renderAll(true);
+      focusMapIfUnowned();
     } else {
       state.sheets = [];
       state.clean = false;
@@ -2039,6 +2083,7 @@
 
   function paintSelection() {
     const id = state.selectedId;
+    syncKeyboardTitle();
     if (shownSelection === id) return;
     highlight(shownSelection, 'selected', false);
     highlight(id, 'selected', true);
@@ -3096,26 +3141,43 @@
     if (!found) return;
     if (state.layout === 'outline') {
       if (state.clean) setClean(false);
-      state.showInspector = true;
-      renderInspector();
-      renderToolbar();
-      setTimeout(() => document.getElementById('insp-title')?.focus(), 20);
+      // A first click may already have rendered the inspector. Never
+      // replace its native title field on the second click or a rapid F2.
+      const panel = document.getElementById('inspector');
+      const shareTitle = canvasInput && !outlineBinding && document.activeElement === inlineInp &&
+        typeof panel.moveBefore === 'function';
+      if (shareTitle || !state.showInspector || panel.dataset.topicId !== nodeId || panel.dataset.sheetId !== sheet.id) {
+        state.showInspector = true;
+        renderInspector(shareTitle);
+        syncSelectionTools();
+      }
+      const title = document.getElementById('insp-title');
+      if (title && !inspectorIME.has(title)) {
+        if (title.selectionStart !== 0 || title.selectionEnd !== title.value.length) title.setSelectionRange(0, title.value.length);
+        if (document.activeElement !== title) title.focus();
+      }
       return;
     }
     revealSelection();
     state.inlineEditingId = nodeId;
     state.inlineComposing = false;
     state.compositionEndedAt = null;
-    const inp = document.getElementById('inline-editor');
-    inp.value = found.node.title;
+    const inp = inlineInp;
     inp.style.display = 'block';
+    if (inp.value !== found.node.title) inp.value = found.node.title;
+    if (canvasInput) {
+      inp.removeAttribute('data-map-keys');
+      inp.removeAttribute('aria-readonly');
+      inp.setAttribute('aria-label', tr('编辑节点标题', 'Edit topic title'));
+    }
     positionInlineEditor();
-    inp.focus();
-    inp.select();
+    // Publish the final selection together with focus, before any marked text.
+    if (inp.selectionStart !== 0 || inp.selectionEnd !== inp.value.length) inp.setSelectionRange(0, inp.value.length);
+    if (document.activeElement !== inp) inp.focus({ preventScroll: true });
   }
 
   function positionInlineEditor() {
-    const inp = document.getElementById('inline-editor');
+    const inp = inlineInp;
     if (!state.inlineEditingId || inp.style.display === 'none') return;
     const box = boxesById.get(state.inlineEditingId);
     if (!box) { inp.style.display = 'none'; return; }
@@ -3133,7 +3195,7 @@
   }
 
   function commitInlineEdit(save) {
-    const inp = document.getElementById('inline-editor');
+    const inp = inlineInp;
     const editId = state.inlineEditingId;
     if (!editId) {
       state.inlineComposing = false;
@@ -3143,8 +3205,9 @@
     state.compositionEndedAt = null;
     // A hidden editor never receives compositionend (IBus, Fcitx5, WebKit).
     state.inlineComposing = false;
-    inp.style.display = 'none';
+    hideInlineEditor();
     if (!save) {
+      syncKeyboardTitle();
       refreshDirty(); renderToolbar(); return false;
     }
     const sheet = currentSheet();
@@ -3159,6 +3222,7 @@
       if (state.showInspector) renderInspector();
       return true;
     }
+    syncKeyboardTitle();
     refreshDirty();
     return false;
   }
@@ -3211,7 +3275,7 @@
       if (!res.ok) throw new Error(await res.text());
       const payload = await res.json();
       if (reqId !== state.loadSeq) return;
-      if (atEdit !== state.editSeq || state.saving || state.inlineEditingId) {
+      if (atEdit !== state.editSeq || state.saving || state.inlineEditingId || composingInInspector()) {
         state.pendingRemoteFile = { path: explicitFile || payload.file_path, filename: payload.filename };
         renderUpdateBanner();
         return;
@@ -3269,11 +3333,14 @@
     return data;
   }
 
-  function validDraft() {
-    // Saving the textarea during composition can persist unconfirmed pinyin.
-    // Let the input method finalize its own candidate before taking a snapshot.
-    if (state.inlineComposing && state.inlineEditingId) {
-      toast(tr('请先确认输入法候选词，再保存或导出。', 'Confirm the current input candidate before saving or exporting.'));
+  const inspectorIME = new WeakSet();
+  const composingInInspector = () => inspectorIME.has(document.activeElement);
+
+  function finishTextEdit() {
+    // Save and insertion buttons deliberately retain focus. Apply the
+    // current title explicitly without treating marked text as final.
+    if ((state.inlineComposing && state.inlineEditingId) || composingInInspector()) {
+      toast(tr('请先确认输入法候选词。', 'Confirm the current input candidate first.'));
       return false;
     }
     const active = document.activeElement;
@@ -3281,6 +3348,11 @@
       active.dispatchEvent(new Event('change', { bubbles: true }));
     }
     commitInlineEdit(true);
+    return true;
+  }
+
+  function validDraft() {
+    if (!finishTextEdit()) return false;
     if (state.invalidLinks.size) {
       if (state.clean) setClean(false);
       const [id] = state.invalidLinks.keys();
@@ -3646,6 +3718,20 @@
     renderAll(false);
   }
 
+  function editNewTopic(node) {
+    state.selectedId = node.id;
+    // Tab/Enter and the first letter can be in the same keyboard burst.
+    // Replace the selection in one native operation before rebuilding the
+    // SVG or inspector. The following render sees an already prepared title.
+    if (canvasInput && document.activeElement === inlineInp && inlineInp.hasAttribute('data-map-keys') &&
+        inlineInp.value !== node.title) {
+      inlineInp.setRangeText(node.title, 0, inlineInp.value.length, 'select');
+    }
+    markDirty();
+    renderAll(false);
+    startInlineEdit(node.id);
+  }
+
   function addChildTopic() {
     const sheet = currentSheet();
     if (!sheet) return;
@@ -3656,10 +3742,7 @@
     found.node.children = found.node.children || [];
     found.node.collapsed = false;
     found.node.children.push(newNode);
-    state.selectedId = newNode.id;
-    markDirty();
-    renderAll(false);
-    startInlineEdit(newNode.id);
+    editNewTopic(newNode);
   }
 
   function addSiblingTopic() {
@@ -3670,10 +3753,7 @@
     if (!found || !found.parent) { addChildTopic(); return; }
     const newNode = { id: uid(), title: T().newSibling, children: [] };
     if (!changeSiblings(found.parent, () => found.parent.children.splice(found.index + 1, 0, newNode))) return;
-    state.selectedId = newNode.id;
-    markDirty();
-    renderAll(false);
-    startInlineEdit(newNode.id);
+    editNewTopic(newNode);
   }
 
   function deleteSelectedTopic() {
@@ -3995,7 +4075,7 @@
     state.reading = true;
     state.focusTopicId = state.selectedId = (path?.[1] || root.children[0]).id;
     renderAll(true);
-    activeView().focus({ preventScroll: true });
+    keyboardTarget(activeView()).focus({ preventScroll: true });
   }
 
   function turnBranch(delta) {
@@ -4006,7 +4086,7 @@
     commitInlineEdit(true);
     state.focusTopicId = state.selectedId = branches[index + delta].id;
     renderAll(true);
-    activeView().focus({ preventScroll: true });
+    keyboardTarget(activeView()).focus({ preventScroll: true });
   }
 
   function readingBar(bar, root) {
@@ -4193,7 +4273,12 @@
     menu.style.transformOrigin = down ? 'top' : 'bottom';
   }
 
-  function showMenu(button, last = false) {
+  function keepLayoutInput(button) {
+    return canvasInput && !state.inlineEditingId && document.activeElement === inlineInp &&
+      inlineInp.hasAttribute('data-map-keys') && button.closest('#btn-layout, #layout-menu');
+  }
+
+  function showMenu(button, last = false, pointer = false) {
     const menu = byId(button.getAttribute('aria-controls'));
     const same = popup?.menu === menu;
     closeMenu();
@@ -4205,7 +4290,10 @@
     const buttons = menu.querySelectorAll('button:not(:disabled)');
     const target = menu.querySelector('input') || (last ? buttons[buttons.length - 1] :
       menu.querySelector('[aria-checked=true]') || buttons[0]);
-    target?.focus({ preventScroll: true });
+    // Pointer selection can leave the native map client in place. A
+    // keyboard-opened menu still takes focus immediately.
+    if (pointer && keepLayoutInput(button) && popup) popup.initial = target;
+    else target?.focus({ preventScroll: true });
     if (target?.tagName === 'BUTTON') target.scrollIntoView({ block: 'nearest' });
   }
 
@@ -4217,6 +4305,19 @@
     if (popup && !popup.menu.contains(e.target) && !popup.button.contains(e.target)) closeMenu();
   });
   document.addEventListener('keydown', e => {
+    if (popup?.initial && e.target === inlineInp && !e.defaultPrevented) {
+      if (e.isComposing || e.keyCode === 229) {
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') closeMenu(true);
+        return;
+      }
+      const selected = popup.initial;
+      popup.initial = null;
+      selected.focus({ preventScroll: true });
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); selected.click(); return;
+      }
+    }
     if (e.isComposing || e.keyCode === 229) return;
     const trigger = e.target.closest?.('[aria-haspopup="menu"]');
     if (!popup && trigger && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
@@ -4259,7 +4360,7 @@
       if (e.key === 'Escape') {
         e.preventDefault(); e.stopPropagation();
         if (input.value) { input.value = ''; sync(); }
-        else { closeMenu(); activeView().focus({ preventScroll: true }); }
+        else { closeMenu(); keyboardTarget(activeView()).focus({ preventScroll: true }); }
       }
     });
     byId('btn-next-search').onclick = () => stepSearchMatch(1);
@@ -4281,7 +4382,7 @@
     byId('app-shell').classList.toggle('clean', value);
     byId('btn-exit-clean').title = tr('退出纯画布 (Esc)', 'Exit canvas mode (Esc)');
     byId('btn-exit-clean').setAttribute('aria-label', byId('btn-exit-clean').title);
-    activeView().focus({ preventScroll: true });
+    keyboardTarget(activeView()).focus({ preventScroll: true });
   }
 
   function chooseLayout(next) {
@@ -4295,10 +4396,12 @@
       sheet.rootTopic.structureClass = structure;
       markDirty();
     }
+    // Reacquire the native textarea before replacing the layout menu.
+    if (canvasInput) inlineInp.focus({ preventScroll: true });
     state.layout = next;
     state.reading = false;
     renderAll(true);
-    activeView().focus({ preventScroll: true });
+    keyboardTarget(activeView()).focus({ preventScroll: true });
   }
 
   function chooseTheme(id) {
@@ -4392,10 +4495,11 @@
   function handleBarClick(e) {
     const button = e.target.closest('button');
     if (!button || button.disabled) return;
-    if (button.hasAttribute('aria-controls')) { showMenu(button); return; }
+    if (button.hasAttribute('aria-controls')) { showMenu(button, false, e.detail > 0); return; }
     if (button.closest('#search-box')) return;
+    if (button.matches('#btn-add-child, #btn-add-sibling') && !finishTextEdit()) return;
     const { layout, themeId, sheetIdx, switchSheet, depth, xlsxMode, trailId } = button.dataset;
-    if (popup) closeMenu(true);
+    if (popup) closeMenu(!popup.initial);
     if (layout) chooseLayout(layout);
     else if (themeId) chooseTheme(themeId);
     else if (xlsxMode) exportXlsxByMode(xlsxMode);
@@ -4406,7 +4510,14 @@
   }
   for (const id of ['topbar', 'bottombar']) byId(id).addEventListener('click', handleBarClick);
   byId('topbar').addEventListener('mousedown', e => {
-    if (state.inlineEditingId && e.target.closest('#btn-save')) e.preventDefault();
+    if (e.button !== 0) return;
+    if (keepLayoutInput(e.target)) e.preventDefault();
+    const textField = document.activeElement?.matches('#insp-title, #insp-notes, #insp-labels, #insp-href');
+    if (e.target.closest('#btn-save') && (state.inlineEditingId || composingInInspector() || (canvasInput && textField))) {
+      e.preventDefault();
+    }
+    if ((canvasInput || state.inlineEditingId || composingInInspector()) &&
+        e.target.closest('#btn-add-child, #btn-add-sibling')) e.preventDefault();
   });
   byId('btn-exit-clean').innerHTML = icon('collapse');
   byId('btn-exit-clean').onclick = () => setClean(false);
@@ -4490,8 +4601,9 @@
   function renderToolbar() {
     closeMenu();
     byId('canvas-viewport').setAttribute('aria-label', tr('思维导图', 'Mind map'));
-    byId('inline-editor').setAttribute('aria-label', tr('编辑节点标题', 'Edit topic title'));
     byId('outline-pane').setAttribute('aria-label', T().viewOutline);
+    if (!outlineBinding) inlineInp.setAttribute('aria-label', canvasInput && !state.inlineEditingId ?
+      activeView().getAttribute('aria-label') : tr('编辑节点标题', 'Edit topic title'));
     const t = T(), sheet = currentSheet();
     const bar = byId('topbar');
     const file = sheet ? state.filename || t.untitledFile : tr('打开导图', 'Open map');
@@ -4599,7 +4711,30 @@
     }).join('');
   }
 
-  function renderInspector() {
+  let outlineBinding = null;
+
+  // A fast F2 can reach AppKit in the same input burst as the first letter.
+  // Move the focused textarea into the inspector without detaching it.
+  // Only its inspector listeners are temporary. Other hosts use the slot.
+  function useMapTitle(slot) {
+    outlineBinding = new AbortController();
+    inlineInp.style.display = 'block';
+    slot.parentElement.moveBefore(inlineInp, slot);
+    slot.remove();
+    inlineInp.id = 'insp-title';
+    inlineInp.className = 'field-input';
+    inlineInp.rows = 2;
+    inlineInp.removeAttribute('style');
+    inlineInp.removeAttribute('data-map-keys');
+    inlineInp.removeAttribute('aria-readonly');
+    inlineInp.removeAttribute('aria-label');
+  }
+
+  function renderInspector(shareTitle = false) {
+    if (outlineBinding) {
+      hideInlineEditor();
+      syncKeyboardTitle();
+    }
     const t = T();
     const panel = document.getElementById('inspector');
     const sheet = currentSheet();
@@ -4662,9 +4797,9 @@
         ${thumbUri ? `<label class="field-label" for="insp-thumb-img">${escapeHtml(t.fieldImage)}</label><button type="button" class="insp-thumb" id="insp-thumb-img"><img src="${escapeHtml(thumbUri)}" alt="${escapeHtml(t.fieldImage)}" /></button>` : ''}
         ${n.image?.src && !thumbUri ? `<div class="image-warning">${escapeHtml(imageReason(n.image.src))}</div>` : ''}
         <label class="field-label" for="insp-title">${escapeHtml(t.fieldTitle)}</label>
-        <textarea id="insp-title" class="field-input" rows="2"></textarea>
+        <textarea id="insp-title" class="field-input" rows="2" autocomplete="off"></textarea>
         <label class="field-label" for="insp-notes">${tr('备注', 'Notes')}</label>
-        <textarea id="insp-notes" class="field-textarea" rows="3" placeholder="${escapeHtml(t.fieldNotesPh)}"></textarea>
+        <textarea id="insp-notes" class="field-textarea" rows="3" autocomplete="off" placeholder="${escapeHtml(t.fieldNotesPh)}"></textarea>
         <span class="field-label" id="markers-label">${tr('优先级与进度', 'Priority and progress')}</span>
         <div class="marker-grid" role="group" aria-labelledby="markers-label">
           ${MARKER_CATALOG.map(mk => {
@@ -4781,11 +4916,13 @@
       b.setAttribute('aria-label', tr('移除 ', 'Remove ') + b.previousElementSibling.textContent);
       b.innerHTML = icon('close');
     }
+    if (shareTitle === true) useMapTitle(byId('insp-title'));
+    const binding = outlineBinding ? { signal: outlineBinding.signal } : undefined;
     const titleField = document.getElementById('insp-title');
     const labelField = document.getElementById('insp-labels');
     const linkField = document.getElementById('insp-href');
     const notesField = document.getElementById('insp-notes');
-    titleField.value = n.title;
+    if (titleField.value !== n.title) titleField.value = n.title;
     notesField.value = n.notes || '';
     panel.dataset.topicId = n.id;
     panel.dataset.sheetId = sheet.id;
@@ -4816,6 +4953,12 @@
           state.invalidLinks.delete(n.id);
           n.href = href || undefined;
         }
+        if (outlineBinding && n.title !== title) {
+          // The next row can be selected before blur. Refresh just the
+          // previous label, leaving the user's pointer target mounted.
+          const preview = topics.get(n.id)?.querySelector('.outline-title');
+          if (preview) preview.textContent = title;
+        }
         n.title = title;
         n.labels = labels.length ? labels : undefined;
         n.notes = notes || undefined;
@@ -4824,17 +4967,31 @@
       linkField.setAttribute('aria-invalid', String(invalid));
       return !invalid;
     };
+    const finishEdit = () => {
+      if (!isCurrent() || !editing) return;
+      editing = false;
+      renderMainBody(false);
+      syncSelectionTools();
+    };
     for (const field of [titleField, labelField, linkField, notesField]) {
-      field.addEventListener('input', syncDraftInputs);
-      field.addEventListener('change', syncDraftInputs);
+      field.addEventListener('compositionstart', () => inspectorIME.add(field), binding);
+      field.addEventListener('compositionend', () => {
+        inspectorIME.delete(field);
+        syncDraftInputs();
+      }, binding);
+      field.addEventListener('input', e => {
+        if (!e.isComposing && !inspectorIME.has(field)) syncDraftInputs();
+      }, binding);
+      field.addEventListener('change', () => {
+        if (inspectorIME.has(field)) return;
+        syncDraftInputs();
+        // Save can finish the edit without moving focus to the toolbar.
+        if (document.activeElement === field) finishEdit();
+      }, binding);
       field.addEventListener('blur', () => {
-        if (!isCurrent()) return;
-        if (editing) {
-          editing = false;
-          renderMainBody(false);
-          syncSelectionTools();
-        }
-      });
+        inspectorIME.delete(field);
+        finishEdit();
+      }, binding);
     }
 
     document.getElementById('insp-thumb-img')?.addEventListener('click', () => {
@@ -4848,7 +5005,7 @@
       state.showInspector = false;
       renderInspector();
       syncSelectionTools();
-      activeView().focus({ preventScroll: true });
+      keyboardTarget(activeView()).focus({ preventScroll: true });
     });
     document.getElementById('btn-move-up')?.addEventListener('click', () => { syncDraftInputs(); reorderSelectedSibling(-1); });
     document.getElementById('btn-move-down')?.addEventListener('click', () => { syncDraftInputs(); reorderSelectedSibling(1); });
@@ -5019,8 +5176,17 @@
     };
     document.getElementById('btn-apply-node')?.addEventListener('click', applyFn);
     titleField.addEventListener('keydown', e => {
-      if (!e.isComposing && e.keyCode !== 229 && !e.shiftKey && e.key === 'Enter') { e.preventDefault(); applyFn(); }
-    });
+      if (e.isComposing || e.keyCode === 229 || inspectorIME.has(titleField)) return;
+      if (state.layout === 'outline' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        if (e.key === 'F2') { e.preventDefault(); titleField.select(); }
+        if (canvasInput && e.key === 'Escape') {
+          e.preventDefault();
+          if (outlineBinding) { finishEdit(); renderInspector(); }
+          keyboardTarget(outlinePane).focus({ preventScroll: true });
+        }
+      }
+      if (!e.shiftKey && e.key === 'Enter') { e.preventDefault(); applyFn(); }
+    }, binding);
     document.getElementById('btn-delete-node')?.addEventListener('click', deleteSelectedTopic);
   }
 
@@ -5178,6 +5344,7 @@
     const t = T();
     const welcomePane = document.getElementById('welcome-pane');
 
+    if (canvasInput) inlineInp.inert = !state.loading && !currentSheet();
     if (state.loading) {
       viewport.style.display = 'none';
       outlinePane.style.display = 'none';
@@ -5347,6 +5514,94 @@
   const outlinePane = document.getElementById('outline-pane');
   const inlineInp = document.getElementById('inline-editor');
 
+  const canvasInput = inlineInp.hasAttribute('data-map-keys');
+  if (canvasInput) {
+    const shell = byId('app-shell');
+    shell.classList.add('mac-map-input');
+    shell.addEventListener('focusin', e => {
+      if (!e.target.matches('button')) return;
+      const selection = document.getSelection();
+      if (selection?.isCollapsed && selection.rangeCount) selection.removeAllRanges();
+    });
+    // Navigation must never copy a preselected title, accept text or
+    // edit a command label. Real text fields retain native editing.
+    const protectCommand = e => {
+      if (e.cancelable && (e.target.closest('button') ||
+          (e.target === inlineInp && inlineInp.hasAttribute('data-map-keys')))) e.preventDefault();
+    };
+    for (const type of ['beforeinput', 'copy', 'cut', 'paste', 'drop']) shell.addEventListener(type, protectCommand, true);
+
+    // A nested document can remember the old activeElement while its
+    // parent owns keyboard focus. A second focus() on that element can
+    // be a no-op. Re-enter on the first press, never on hover or blur.
+    const enterMap = e => {
+      if (!e.isTrusted || !e.isPrimary || e.button !== 0 || document.hasFocus() ||
+          e.target.closest('button, input, textarea, select, a')) return;
+      const view = keyboardTarget(e.currentTarget);
+      if (document.activeElement === view) view.blur();
+      view.focus({ preventScroll: true });
+    };
+    for (const view of [viewport, outlinePane]) view.addEventListener('pointerdown', enterMap, true);
+
+    // An embedded full-screen viewer initially has focus in its host.
+    // Only take it on the initial full-screen grant. A passive preview
+    // never claims focus from the surrounding editor or chat.
+    sc?.ui?.initialDisplayMode?.then(mode => {
+      if (mode === 'fullscreen' && !document.hidden && document.activeElement === document.body &&
+          state.loading && !document.querySelector('dialog[open]')) keyboardTarget(viewport).focus({ preventScroll: true });
+    });
+    window.addEventListener('focus', focusMapIfUnowned);
+    document.addEventListener('focusout', e => {
+      // Only restore focus if the transition ended on the document itself.
+      if (!e.relatedTarget) queueMicrotask(focusMapIfUnowned);
+    });
+  }
+
+  function focusMapIfUnowned() {
+    if (!canvasInput || !document.hasFocus() || document.activeElement !== document.body ||
+        popup || document.querySelector('dialog[open]')) return;
+    if (state.loading || state.sheets.length) keyboardTarget(state.loading ? viewport : activeView()).focus({ preventScroll: true });
+  }
+
+  function keyboardTarget(view) {
+    return canvasInput && inlineInp.hasAttribute('data-map-keys') ? inlineInp : view;
+  }
+
+  // Changing macOS text clients between F2 and its first letter can reset
+  // marked text even after the first compositionupdate. Keep the selected
+  // title preselected in the same native textarea while navigating the map.
+  function syncKeyboardTitle() {
+    if (!canvasInput || state.inlineEditingId || outlineBinding) return;
+    const selected = state.layout === 'outline' ?
+      topics.get(state.selectedId)?.querySelector('.outline-title')?.textContent : boxesById.get(state.selectedId)?.node.title;
+    const text = selected || '';
+    if (inlineInp.value !== text) inlineInp.value = text;
+    if (inlineInp.selectionStart !== 0 || inlineInp.selectionEnd !== text.length) {
+      inlineInp.setSelectionRange(0, text.length);
+    }
+  }
+
+  function hideInlineEditor() {
+    if (outlineBinding) {
+      // Reclaim the field before rebuilding or removing this inspector.
+      outlineBinding.abort();
+      outlineBinding = null;
+      inspectorIME.delete(inlineInp);
+      inlineInp.style.display = 'block';
+      outlinePane.parentElement.moveBefore(inlineInp, outlinePane);
+      inlineInp.id = 'inline-editor';
+      inlineInp.removeAttribute('class');
+      inlineInp.rows = 1;
+    }
+    if (canvasInput) {
+      inlineInp.dataset.mapKeys = '';
+      inlineInp.setAttribute('aria-readonly', 'true');
+      inlineInp.setAttribute('aria-label', activeView().getAttribute('aria-label'));
+    }
+    inlineInp.style.display = 'none';
+  }
+  focusMapIfUnowned();
+
   inlineInp.addEventListener('compositionstart', () => {
     if (!state.inlineEditingId) return;
     state.inlineComposing = true;
@@ -5368,13 +5623,14 @@
         (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph')) e.preventDefault();
   });
   inlineInp.addEventListener('input', e => {
-    if (!state.inlineEditingId) return;
+    if (!state.inlineEditingId) { syncKeyboardTitle(); return; }
     markDirty();
     // Moving/resizing the active input during pre-edit can end the native
     // composition. Never rewrite the value or strip a literal Latin prefix.
     if (!state.inlineComposing && !e.isComposing) positionInlineEditor();
   });
   inlineInp.addEventListener('keydown', (e) => {
+    if (!state.inlineEditingId) return;
     e.stopPropagation();
     if (e.isComposing || state.inlineComposing || e.keyCode === 229) {
       if (e.key === 'Enter' && e.cancelable) e.preventDefault();
@@ -5387,9 +5643,9 @@
     }
     if (e.key === 'Enter' && !e.shiftKey) {
       if (confirmed !== null && performance.now() - confirmed < 80) { e.preventDefault(); return; }
-      e.preventDefault(); commitInlineEdit(true); viewport.focus({ preventScroll: true });
+      e.preventDefault(); commitInlineEdit(true); keyboardTarget(viewport).focus({ preventScroll: true });
     } else if (e.key === 'Escape') {
-      e.preventDefault(); commitInlineEdit(false); viewport.focus({ preventScroll: true });
+      e.preventDefault(); commitInlineEdit(false); keyboardTarget(viewport).focus({ preventScroll: true });
     }
   });
   inlineInp.addEventListener('blur', () => { if (!state.inlineComposing) commitInlineEdit(true); });
@@ -5445,8 +5701,9 @@
     const toggleId = toggleEl ? toggleEl.dataset.toggleId : null;
     const clickedNodeId = nodeEl ? nodeEl.dataset.nodeId : null;
 
+    if (canvasInput && e.button === 0 && clickedNodeId) e.preventDefault();
     commitInlineEdit(true);
-    viewport.focus({ preventScroll: true });
+    keyboardTarget(viewport).focus({ preventScroll: true });
 
     if (lbSrc) {
       e.stopPropagation();
@@ -5459,6 +5716,7 @@
       return;
     }
     if (noteNodeId) {
+      e.preventDefault();
       e.stopPropagation();
       if (state.clean) setClean(false);
       const alreadyOpen = state.showInspector && state.selectedId !== noteNodeId;
@@ -5466,7 +5724,7 @@
       selectTopic(noteNodeId);
       if (!alreadyOpen) renderInspector();
       syncSelectionTools();
-      setTimeout(() => document.getElementById('insp-notes')?.focus(), 20);
+      document.getElementById('insp-notes')?.focus();
       return;
     }
     if (toggleId) {
@@ -5581,6 +5839,20 @@
     }
   }, { passive: false });
 
+  // A double-click must not move focus to the list between presses.
+  // Leave links, disclosure buttons, notes and modified selection alone.
+  outlinePane.addEventListener('mousedown', e => {
+    if (!canvasInput || e.button !== 0 || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey ||
+        e.target.closest('button, a, [data-lightbox-src]')) return;
+    const row = e.target.closest('.outline-row');
+    if (!row) return;
+    const active = document.activeElement;
+    // The same client can already be mounted as the previous row's
+    // inspector. Let the selection handler retarget it without a blur.
+    if (active === inlineInp && !composingInInspector()) e.preventDefault();
+    else if (active?.id === 'insp-title' && row.dataset.nodeId === state.selectedId) e.preventDefault();
+  });
+
   outlinePane.addEventListener('click', (e) => {
     const lbEl = e.target.closest('[data-lightbox-src]');
     if (lbEl) {
@@ -5611,12 +5883,27 @@
   });
   outlinePane.addEventListener('dblclick', (e) => {
     const row = e.target.closest('[data-node-id]');
-    if (row) { selectTopic(row.dataset.nodeId); startInlineEdit(row.dataset.nodeId); }
+    if (row) {
+      e.preventDefault();
+      selectTopic(row.dataset.nodeId);
+      startInlineEdit(row.dataset.nodeId);
+    }
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || document.getElementById('confirm-dialog').open) return;
-    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (e.defaultPrevented || document.getElementById('confirm-dialog').open) return;
+    // A Mac IME can mark even single-letter canvas commands as ProcessKey.
+    // Handle those commands only on the non-text surface itself. Native
+    // text fields and their composition/candidate controls take precedence.
+    if (e.isComposing) return;
+    if (e.keyCode === 229) {
+      if (!canvasInput || e.target !== keyboardTarget(activeView()) || state.inlineEditingId) return;
+      e.preventDefault();
+      if (!['m', 'f', '/', 'escape'].includes(e.key.toLowerCase()) || e.altKey || e.ctrlKey || e.metaKey) return;
+    }
+    const onMap = document.activeElement === inlineInp && inlineInp.hasAttribute('data-map-keys');
+    const active = onMap ? activeView() : document.activeElement;
+    const tag = (active?.tagName || '').toLowerCase();
     const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
     if (e.key === 'Escape') {
       if (nodeDrag || dragging || minimapDragging) { e.preventDefault(); cancelPointerAction(); return; }
@@ -5651,7 +5938,6 @@
       return;
     }
     if (inInput || !state.sheets.length || state.lightboxSrc || state.showShortcutsModal || state.showFileModal) return;
-    const active = document.activeElement;
     if (active?.closest('button,a,input,textarea,select,[contenteditable="true"],[role="menu"]') ||
         (active !== document.body && !viewport.contains(active) && !outlinePane.contains(active))) return;
     if (e.key === 'Tab' && (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return;
@@ -5709,7 +5995,7 @@
       if (!res.ok) return;
       const info = await res.json();
       if (info.error || documentId !== state.documentId || fileVersion !== state.fileVersion ||
-          loadSeq !== state.loadSeq || state.saving || state.loading || state.showFileModal) return;
+          loadSeq !== state.loadSeq || state.saving || state.loading || state.showFileModal || composingInInspector()) return;
       if (!savingLanguage && lang === state.lang && info.ui_lang && info.ui_lang !== lang &&
           !state.inlineEditingId && !state.dirty) {
         state.lang = info.ui_lang;

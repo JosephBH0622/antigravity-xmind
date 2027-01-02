@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep macOS Pinyin active across rapid topic edits in the side pane and full-screen viewer. Reuse the selected title field across F2 and outline saves, select new titles before layout, focus notes on press and protect pending input during save and insertion.
 - Serialize abandoned lock recovery across processes, keep live writers protected, and return `LOCK_BUSY` on contention. Transient Windows sharing errors are retried without suppressing persistent access errors.
 - Recover interrupted workbook saves as separate copies from the side pane, full-screen viewer, MCP or extracted CLI. A normal retry also preserves the interrupted draft. No directory-wide temporary file deletion.
 - Use the actual rendered font size for wrapping and alignment. Retain each SVG line's advance across platforms and include an offline Thai font for Thai content.

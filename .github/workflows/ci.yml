@@ -43,6 +43,7 @@ jobs:
           node test/browser/edits.mjs
           node test/browser/navigation.mjs
           node test/browser/composition.mjs
+          node test/browser/ime-focus.mjs
           node test/browser/recovery.mjs
       - name: Inspect 1875 live layouts and their exports
         run: node test/browser/matrix.mjs
