@@ -5550,6 +5550,41 @@
     };
     for (const type of ['mousedown', 'click', 'dblclick']) shell.addEventListener(type, keepCandidate, true);
 
+    // A cold macOS host can deliver a printable key and its release
+    // without producing text. Only flag a gap if the next physical key
+    // starts a composition with that second letter alone. A normal Latin
+    // keypress or any edit clears the observation. Never manufacture input.
+    let firstPress = null;
+    let released = false;
+    let nextPress = null;
+    const resetPress = () => { firstPress = nextPress = null; released = false; };
+    for (const type of ['pointerdown', 'focusout', 'keypress', 'beforeinput', 'input', 'compositionend']) {
+      shell.addEventListener(type, resetPress, true);
+    }
+    shell.addEventListener('keyup', e => {
+      if (firstPress && e.isTrusted && e.target === firstPress.target && e.code === firstPress.code) released = true;
+    }, true);
+    shell.addEventListener('keydown', e => {
+      const previous = released ? firstPress : null;
+      resetPress();
+      const field = e.target;
+      if (!e.isTrusted || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
+          e.shiftKey || !/^[a-z]$/.test(e.key) || e.code !== 'Key' + e.key.toUpperCase() ||
+          !field.matches('#inline-editor:not([data-map-keys]), #insp-title, #insp-notes') ||
+          field.selectionStart !== 0 || field.selectionEnd !== field.value.length) return;
+      if (previous && !previous.defaultPrevented && previous.target === field &&
+          e.keyCode === 229 && e.key !== previous.key) nextPress = e;
+      else if (e.keyCode === e.key.toUpperCase().charCodeAt(0)) firstPress = e;
+    }, true);
+    shell.addEventListener('compositionupdate', e => {
+      const press = nextPress;
+      resetPress();
+      if (press && !press.defaultPrevented && press.target === e.target && e.isTrusted && e.data === press.key) {
+        toast(tr('首个字母未进入拼音。按 Esc 取消候选后可重新输入。',
+          'The first letter was missed. Press Esc to cancel the candidate and retype.'));
+      }
+    }, true);
+
     // A nested document can remember a focused field while the parent
     // owns keyboard focus. Re-enter on a real press, never on hover.
     const enterMap = e => {
