@@ -1,0 +1,153 @@
+// Run macOS focus and draft handling in every CI job, even on a non-Mac
+// runner. These are Chromium composition tests, not a system IME emulator.
+import assert from 'node:assert/strict';
+import { copyFileSync, readFileSync } from 'node:fs';
+import { book, filename, finish, onLayout, open, page, screenshot, start, state } from './common.mjs';
+
+if (process.platform !== 'darwin') {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'macOS' } });
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+  });
+}
+
+const cdp = await page.context().newCDPSession(page);
+const mark = text => cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+const commit = text => cdp.send('Input.insertText', { text });
+const canvas = page.locator('#canvas-viewport');
+const field = page.locator('#inline-editor');
+const node = id => page.locator('g[data-node-id="' + id + '"] > .topic-shape');
+const row = id => page.locator('.outline-row[data-node-id="' + id + '"] .outline-title');
+const blank = { position: { x: 8, y: 8 } };
+const sample = 'ime-startup';
+const first = sheets => sheets[0].rootTopic.children[0].children[0];
+const reset = async () => {
+  copyFileSync(filename('control'), filename(sample));
+  await open(sample);
+};
+const save = async () => {
+  await page.locator('#btn-save').click();
+  await page.waitForFunction(() => !probe.state.saving && !probe.state.dirty);
+};
+const focus = () => page.evaluate(() => document.activeElement.id);
+
+try {
+  await start('control');
+  await reset();
+  assert.ok(await field.evaluate(el => document.activeElement === el && el.hasAttribute('data-map-keys')));
+  await page.evaluate(() => {
+    window.textOwner = document.activeElement;
+    window.focusLog = [];
+    addEventListener('focus', e => focusLog.push(e.target.id), true);
+  });
+  await canvas.click(blank);
+  const rect = await canvas.boundingBox();
+  const panStart = (await state()).panX;
+  await page.mouse.move(rect.x + 8, rect.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 38, rect.y + 19);
+  await page.mouse.up();
+  assert.ok((await state()).panX > panStart, 'preserving focus must still allow panning');
+  for (const id of ['btn-zoom-in', 'btn-zoom-out', 'zoom-readout', 'btn-zoom-fit']) {
+    await page.locator('#' + id).click();
+  }
+  assert.deepEqual(await page.evaluate(() => focusLog.splice(0)), [], 'no round trip through the viewport or zoom buttons');
+  await page.keyboard.press('F2');
+  await mark('z');
+  assert.equal(await field.inputValue(), 'z');
+  await mark('zh');
+  assert.equal(await field.inputValue(), 'zh');
+  await commit('中');
+  await page.keyboard.press('Escape');
+  await onLayout('outline');
+  await page.locator('#outline-pane').click(blank);
+  assert.deepEqual(await page.evaluate(() => focusLog.splice(0)), []);
+  await page.focus('#search-input');
+  await row('a1').dblclick();
+  assert.deepEqual(await page.evaluate(() => focusLog.splice(0)), ['search-input', 'inline-editor']);
+  assert.ok(await page.evaluate(() => textOwner === document.activeElement && textOwner.id === 'insp-title'));
+  await mark('n');
+  await mark('ni');
+  await commit('你');
+  await save();
+  assert.equal(first(book(sample).sheets).title, '你');
+  console.log('✓ Panning, zoom and a first outline edit keep the native text client without intermediate focus');
+
+  const other = () => node('a2').click();
+  const presses = {
+    blank: () => canvas.click(blank),
+    select: other,
+    double: () => node('a2').dblclick(),
+    zoom: () => page.locator('#btn-zoom-fit').click(),
+    layout: () => page.locator('#btn-layout').click(),
+    list: () => row('a2').click(),
+    notes: other,
+    inspector: other,
+    save: () => page.locator('#btn-save').click(),
+    minimap: () => page.locator('#minimap-box').click(),
+  };
+  for (const [mode, press] of Object.entries(presses)) {
+    await reset();
+    let target = field;
+    if (mode === 'list') {
+      await onLayout('outline');
+      await row('a1').dblclick();
+      target = page.locator('#insp-title');
+    } else if (mode === 'notes') {
+      await page.locator('[data-note-id="a1"]').click();
+      target = page.locator('#insp-notes');
+      await target.selectText();
+    } else if (mode === 'inspector') {
+      await node('a1').click();
+      target = page.locator('#insp-title');
+      if (!(await target.isVisible())) await page.locator('#btn-toggle-insp').click();
+      await target.focus();
+      await target.selectText();
+    } else {
+      if (mode === 'minimap' && !(await page.locator('#minimap-box').isVisible())) await page.locator('#btn-minimap').click();
+      await node('a1').dblclick();
+    }
+    const before = readFileSync(filename(sample));
+    const original = (await state()).sheets;
+    await target.evaluate(e => {
+      window.subject = e;
+      window.imeEnd = [];
+      e.addEventListener('compositionend', ev => imeEnd.push(ev.data), { once: true });
+    });
+    await mark('n');
+    await mark('ni hao');
+    await press();
+    assert.ok(await page.evaluate(() => document.activeElement === subject && !imeEnd.length), mode);
+    assert.equal(await target.inputValue(), 'ni hao', mode);
+    assert.deepEqual((await state()).sheets, original, mode);
+    assert.equal((await state()).selectedId, 'a1', mode);
+    assert.ok(before.equals(readFileSync(filename(sample))), mode);
+    await commit('你好');
+    assert.deepEqual(await page.evaluate(() => imeEnd), ['你好'], mode);
+    await save();
+    const stored = first(book(sample).sheets);
+    assert.equal(mode === 'notes' ? stored.notes : stored.title, '你好', mode);
+  }
+  console.log('✓ Ten pointer actions preserve marked Pinyin until the chosen text is saved once');
+
+  await reset();
+  await node('a1').dblclick();
+  await page.keyboard.type('nihao ');
+  await mark('zhong wen');
+  await commit('中文');
+  await save();
+  assert.equal(first(book(sample).sheets).title, 'nihao 中文');
+  await node('a1').dblclick();
+  await page.keyboard.type('zhongwen ');
+  await save();
+  assert.equal(first(book(sample).sheets).title, 'zhongwen ');
+  await page.focus('#btn-zoom-fit');
+  await page.keyboard.press('Enter');
+  assert.equal(await focus(), 'btn-zoom-fit');
+  console.log('✓ Literal Pinyin, English prefixes, and keyboard access to zoom stay intact');
+} catch (error) {
+  await screenshot('failure-ime-startup', true).catch(() => {});
+  throw error;
+} finally {
+  await finish();
+}
