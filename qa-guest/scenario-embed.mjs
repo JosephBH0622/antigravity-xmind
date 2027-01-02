@@ -303,7 +303,17 @@ try{
  const words=[['zhongwen','中文'],['nihao','你好']];
  const measure=async (spell)=>{
    await send(spell,true);
-   const queued=await field.inputValue();await send('space',true);
+   // The synthetic frame may have been swapped into a different process.
+   // Read its active element without making a second locator query during
+   // pre-edit. Confirm both frame ownership and field visibility first.
+   const queued=await scope.evaluate(()=>{
+     const e=document.activeElement;
+     if(!document.hasFocus()||document.hidden||!e.matches('textarea#inline-editor:not([data-map-keys])')||!e.offsetWidth)return null;
+     return e.value
+   });
+   assert.equal(typeof queued,'string');
+   assert.ok(page.url()===local(join(sample,'side-host.html'))&&new URL(scope.url()).origin===origin&&new URL(scope.url()).searchParams.get('token')===nonce);
+   stream.stdin.write('quick:space\n');assert.equal(await line(),'sent|space');
    await scope.waitForFunction(()=>testEvents.some(e=>e.t==='keydown'&&e.c==='Space'&&e.trusted&&e.owned)&&testEvents.some(e=>e.t==='compositionend'||(e.t==='input'&&e.data===' ')),undefined,{timeout:3400});
    return queued
  };
