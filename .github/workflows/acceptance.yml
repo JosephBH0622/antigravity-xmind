@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M11
+name: Xmind native Pinyin lab · M12
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -75,43 +75,13 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: host · 6 repetitions per group · diagnosis
+      - name: held · 2 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/host
-          export IME_REPEAT=6 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=host
-          export QA_WORK="$RUNNER_TEMP/keyboard-host" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/host"
-          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
-      - name: Verify separate upstream Electron control
-        if: always() && steps.host.outcome == 'success'
-        run: python qa-guest/electron-control.py
-      - name: electronStock · 10 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
-          mkdir -p evidence/electronStock
-          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=electronStock
-          export QA_WORK="$RUNNER_TEMP/keyboard-electronStock" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronStock"
-          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
-      - name: electronOverwritten · 10 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
-          mkdir -p evidence/electronOverwritten
-          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=electronOverwritten
-          export QA_WORK="$RUNNER_TEMP/keyboard-electronOverwritten" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronOverwritten"
-          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
-      - name: electronImmediate · 10 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
-          mkdir -p evidence/electronImmediate
-          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=electronImmediate
-          export QA_WORK="$RUNNER_TEMP/keyboard-electronImmediate" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronImmediate"
+          mkdir -p evidence/held
+          export IME_REPEAT=2 IME_REQUIRE_ALL=0 IME_SCENARIO=held QA_PAIR=held
+          export QA_WORK="$RUNNER_TEMP/keyboard-held" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/held"
           EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
