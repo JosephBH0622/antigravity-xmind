@@ -153,6 +153,10 @@ try {
     const dirty = (await state()).dirty;
     await mark('n');
     await mark('ni hao');
+    const nativeTab = await target.evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Tab', code: 'Tab', keyCode: 229, isComposing: true, cancelable: true, bubbles: true,
+    })));
+    assert.equal(nativeTab, true, 'pass tone selection to the native IME');
     for (const key of ['Tab', 'Shift+Tab']) {
       await page.keyboard.press(key);
       assert.ok((await current())[3], mode + ' should retain the candidate on ' + key);
