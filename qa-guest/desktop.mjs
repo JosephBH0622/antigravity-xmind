@@ -20,7 +20,7 @@ const init=async()=>{
   launched.textInputProfile=process.env.QA_PAIR;
   if(process.env.QA_PAIR==='comparison')flags.push('--disable-features=DelayUpdateWindowsAfterTextInputStateChanged');
  }
- if(mac&&process.env.IME_SCENARIO==='features'){
+ if(mac&&process.env.IME_SCENARIO==='features'&&['stock','immediate','combined'].includes(process.env.QA_PAIR)){
    assert.ok(process.env.QA_KEYS==='synthetic-only'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'&&process.env.GITHUB_ACTIONS==='true');
    const which=process.env.QA_PAIR;
    assert.ok(['stock','immediate','combined'].includes(which));
@@ -30,7 +30,7 @@ const init=async()=>{
  }
  if(comparison){
    assert.ok(hostExe.includes('/xmind-official/electron-control/')&&mac);
-   flags.push('--qa-control='+process.env.QA_PAIR);
+   flags.push('--qa-control='+process.env.QA_PAIR,'--qa-sample='+sample,'--enable-automation');
    if(process.env.QA_PAIR==='electronOverwritten')flags.push('--disable-features=DelayUpdateWindowsAfterTextInputStateChanged');
    flags.push(join(suite,'electron-window.cjs'));
  }
@@ -74,7 +74,7 @@ const init=async()=>{
  launched.launchers=exes().map(f=>basename(f));launched.officialHost=!comparison;
  if(exes().length)process.env.QA_AGY=exes()[0];
  json('antigravity',launched);
- console.log('Official application initialized',launched);
+ console.log(comparison?'Upstream Electron control ready':'Official Antigravity initialized',launched);
  await finish();
 };
 const result={};

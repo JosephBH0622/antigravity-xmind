@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 assert.equal(process.versions.electron,'44.9.1');
 assert.equal(process.versions.chrome,'152.0.7977.167');
 assert.ok(process.execPath.includes('/xmind-official/electron-control/'));
-const file = path.resolve('window.html');
+const file = path.resolve(app.commandLine.getSwitchValue('qa-sample'),'window.html');
 assert.ok(file.includes('/keyboard-electron') && fs.existsSync(file));
 const option = 'DelayUpdateWindowsAfterTextInputStateChanged';
 const pair = app.commandLine.getSwitchValue('qa-control');
@@ -23,7 +23,7 @@ const checked = () => app.commandLine.getSwitchValue('disable-features').split('
 const after = checked();
 let main;
 app.whenReady().then(async()=>{
-  fs.writeFileSync('effective.json',JSON.stringify({pair,before:before.split(',').includes(option),after,ready:checked(),electron:process.versions.electron,chrome:process.versions.chrome}));
+  fs.writeFileSync(path.join(path.dirname(file),'effective.json'),JSON.stringify({pair,before:before.split(',').includes(option),after,ready:checked(),electron:process.versions.electron,chrome:process.versions.chrome}));
   main=new BrowserWindow({width:1140,height:950,show:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await main.loadFile(file); main.show();main.focus();
 });

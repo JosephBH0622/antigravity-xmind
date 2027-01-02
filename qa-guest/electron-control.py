@@ -1,5 +1,5 @@
 from pathlib import Path
-import os,hashlib,platform,subprocess
+import os,hashlib,platform,subprocess,tarfile,base64,json,plistlib
 assert os.environ['GITHUB_ACTIONS']=='true' and os.environ['RUNNER_ENVIRONMENT']=='github-hosted'
 cpu='arm64' if platform.machine()=='arm64' else 'x64'
 zipname='electron-v44.9.1-darwin-'+cpu+'.zip'
@@ -11,7 +11,13 @@ run('curl','--disable','--proto','=https','-fsSL','--retry','3','--max-time','26
 assert hashlib.sha256((out/zipname).read_bytes()).hexdigest()==expected
 run('ditto','-x','-k',out/zipname,out)
 app=out/'Electron.app'
-run('codesign','--verify','--deep','--strict',app)
+# The stock development ZIP is distributed as a runtime for apps to
+# package. Pin its digest to BOTH GitHub Releases and the npm manifest.
+manifest=out/'electron-44.9.1.tgz'
+run('curl','--disable','--proto','=https','-fsSL','--retry','3','--max-time','60','https://registry.npmjs.org/electron/-/electron-44.9.1.tgz','-o',manifest)
+assert base64.b64encode(hashlib.sha512(manifest.read_bytes()).digest()).decode()=='x/tECFFDa2OFNjMObFH0EGKWrCnFZPOR1wP2iMIVt0STecGl8FmDXdaiaryY0kf8mtw9kSLP2yK8dfdaWkfDmw=='
+with tarfile.open(manifest,'r:gz') as t:assert json.load(t.extractfile('package/checksums.json'))[zipname]==expected
+assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='44.9.1'
 exe=app/'Contents/MacOS/Electron'
 assert exe.is_file()
 Path('evidence/electron-control-sha256.txt').write_text(expected+'  '+zipname+'\n')
