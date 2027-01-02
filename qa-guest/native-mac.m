@@ -144,18 +144,25 @@ int main(int argc,char **argv) {
   if(!prepare&&![command isEqualToString:@"select"]&&![command isEqualToString:@"toggle"]){
    if(persistent){printf("ready|%s\n",identifier.UTF8String);fflush(stdout);}
    do {
-    useconds_t half=48000;
+    useconds_t half=48000;BOOL adjacent=NO,overlap=NO;
     if(persistent){
      char buf[48]; if(!fgets(buf,sizeof(buf),stdin))break;
      command=[[NSString stringWithUTF8String:buf] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
      if([command isEqualToString:@"finish"])break;
+     if([command hasPrefix:@"adjacent:"]||[command hasPrefix:@"overlap:"]){
+       overlap=[command hasPrefix:@"overlap:"];
+       adjacent=YES;half=12000;
+       command=[command substringFromIndex:overlap?8:9];
+       if(![command hasPrefix:@"f2-"]&&![command hasPrefix:@"tab-"])return 19;
+     }
      if([command hasPrefix:@"quick:"]){half=16000;command=[command substringFromIndex:6];}
      // Deliver any pending source-change notifications before observing TIS again.
      CFRunLoopRunInMode(kCFRunLoopDefaultMode,0,false);
      TISInputSourceRef active=TISCopyCurrentKeyboardInputSource();
      TISInputSourceRef baseLayout=TISCopyCurrentKeyboardLayoutInputSource();
+     NSString *logged=adjacent?[(overlap?@"overlap:":@"adjacent:") stringByAppendingString:command]:command;
      fprintf(audit,"%.3f\t%s\t%s\t%s\t%d\t%llu\n",
-        NSDate.date.timeIntervalSince1970*1000,command.UTF8String,(sid(active)?:@"unknown").UTF8String,
+        NSDate.date.timeIntervalSince1970*1000,logged.UTF8String,(sid(active)?:@"unknown").UTF8String,
         (sid(baseLayout)?:@"unknown").UTF8String,inTest(),(unsigned long long)CGEventSourceFlagsState(kCGEventSourceStateHIDSystemState));
      fflush(audit);
      if(baseLayout)CFRelease(baseLayout);
@@ -177,6 +184,21 @@ int main(int argc,char **argv) {
    if([command hasPrefix:@"f2-"])letters=[@"~" stringByAppendingString:[command substringFromIndex:3]];
    if([command hasPrefix:@"tab-"])letters=[@"?" stringByAppendingString:[command substringFromIndex:4]];
    CGEventSourceRef source=CGEventSourceCreate(kCGEventSourceStateHIDSystemState);
+   if(adjacent){
+     if(!inTest()||letters.length<2)return 10;
+     CGKeyCode start=[codes[[letters substringToIndex:1]] unsignedShortValue];
+     CGKeyCode next=[codes[[letters substringWithRange:NSMakeRange(1,1)]] unsignedShortValue];
+     if((start!=kVK_F2&&start!=kVK_Tab)||(next!=kVK_ANSI_N&&next!=kVK_ANSI_Z))return 17;
+     // Type the initial pair in one burst. Cover rollover on distinct keys.
+     CGKeyCode keys[]={start,overlap?next:start,overlap?start:next,next};
+     for(int index=0;index<4;index++){
+       BOOL held=index==0||(overlap?index==1:index==2);
+       CGEventRef event=CGEventCreateKeyboardEvent(source,keys[index],held);CGEventSetFlags(event,0);
+       CGEventPost(kCGHIDEventTap,event);CFRelease(event);
+     }
+     letters=[letters substringFromIndex:2];
+     usleep(2*half);
+   }
    for (NSInteger i=0;i<letters.length;i++){
     if(!inTest())return 10;
     NSString *c=[letters substringWithRange:NSMakeRange(i,1)];
