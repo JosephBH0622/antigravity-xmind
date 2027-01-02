@@ -75,7 +75,7 @@ try{
   const cmdline=await devSession.send('Browser.getBrowserCommandLine');
   const states=cmdline.arguments.filter(arg=>/^--(en|dis)able-features=/.test(arg)).map(arg=>{
    const [name,features]=arg.split('=');
-   return {name,items:features.split(',').length,delayFlag:features.split(',').includes('DelayUpdateWindowsAfterTextInputStateChanged')};
+   return {name,items:features.split(',').length,featureNames:features.split(',').filter(t=>/^[a-zA-Z][a-zA-Z0-9]{2,72}$/.test(t)),delayFlag:features.split(',').includes('DelayUpdateWindowsAfterTextInputStateChanged')};
   });
   json('flags',{states})
  }catch{json('flags',{unavailable:true})}
@@ -181,7 +181,8 @@ try{
    const result={channel:new URL(scope.url()).origin===origin?'SDK':'MCP',count,previous:n,shortcut,stillPending};
    receipts.push(result);json('save-receipts',receipts);return result
  };
- const stopDriver=()=>{stream.stdin.end('finish\n')};
+ const stopDriver=()=>{if(stream.exitCode===null&&!stream.stdin.destroyed)stream.stdin.end('finish\n')};
+ stream.stdin.on('error',e=>json('input-closed',{code:e.code}));
  const observe=async (mode,i,spell,expected,extra={})=>{
   const v=await snapshot(),events=v.events;
   const keydowns=events.filter(e=>e.t==='keydown'&&e.key===spell[0]),begin=events.filter(e=>e.t==='focus').at(-1);
@@ -257,6 +258,6 @@ try{
   console.log('First input in a fresh process, no typed controls',kb.before,kb.after,JSON.stringify(outcomes));
   assert.equal(kb.cases.length,num*modes.length);
   assert.deepEqual(summary.errors,[]);
-  if(process.env.IME_REQUIRE_ALL==='1')assert.ok(kb.cases.every(t=>t.correct&&t.expected===t.disk));
+  if(process.env.IME_REQUIRE_ALL==='1')assert.ok(kb.cases.every(t=>t.correct&&t.expected===t.value));
  }finally{stopDriver();write();json('summary',outcomes);persist()}
 }finally{await finish();child.kill();child.unref()}

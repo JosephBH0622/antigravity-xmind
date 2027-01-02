@@ -37,7 +37,7 @@ const init=async()=>{
  const env={...toolEnv(),XMIND_PLUGIN_DATA:join(work,'viewer-state')};
  if(!process.env.XMIND_REUSE_TEST_APP){
    ctrl.child=spawn(hostExe,flags,{cwd:sample,stdio:['ignore','ignore','pipe'],env,windowsHide:false});
-   ctrl.child.on('exit',(code,signal)=>json('exit',{code,signal,closed:'application process'}));
+   ctrl.child.on('exit',(code,signal)=>json('exit',{code,signal,closed:'application process',issues:safeAppMsg(log)}));
    let log='';
    ctrl.child.stderr.on('data',b=>log=(log+b.toString()).slice(-10000));
    ctrl.child.on('error',e=>console.error('Launch',safe(e)));
