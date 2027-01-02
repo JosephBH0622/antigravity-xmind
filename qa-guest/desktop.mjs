@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {root,out,work,home,plugin,profile,sample,maps,hostExe,os,mac,linux,win,toolEnv,json,prep,delay,safe,local,restoreFixtures} from './system.mjs';
 prep();
 const suite=dirname(fileURLToPath(import.meta.url));
-const launched={host:basename(hostExe),platform:os};
+const comparison=process.env.QA_PAIR?.startsWith('electron');
+const launched={host:basename(hostExe),platform:os,control:!!comparison};
 const ctrl={};
 const safeAppMsg=s=>s.split('\n').filter(l=>/FATAL|error while loading|not found|missing x server|cannot open display|^Error:|[Pp]ermission denied|[Ff]ailed to launch/i.test(l)&&!/token|secret|http[s]?:|key=|[0-9a-z]{28,}/i.test(l)).slice(0,6).map(l=>l.slice(0,130));
 const init=async()=>{
@@ -26,6 +27,12 @@ const init=async()=>{
    flags.push('--enable-automation');
    if(which!=='stock')flags.push('--disable-features=DelayUpdateWindowsAfterTextInputStateChanged');
    launched.overrideRequest=which
+ }
+ if(comparison){
+   assert.ok(hostExe.includes('/xmind-official/electron-control/')&&mac);
+   flags.push('--qa-control='+process.env.QA_PAIR);
+   if(process.env.QA_PAIR==='electronOverwritten')flags.push('--disable-features=DelayUpdateWindowsAfterTextInputStateChanged');
+   flags.push(join(suite,'electron-window.cjs'));
  }
  const env={...toolEnv(),XMIND_PLUGIN_DATA:join(work,'viewer-state')};
  if(!process.env.XMIND_REUSE_TEST_APP){
@@ -46,19 +53,25 @@ const init=async()=>{
  launched.renderer=await page.evaluate(()=>({ua:navigator.userAgent,platform:navigator.platform,language:navigator.language,dpr:devicePixelRatio,requiresLogin:/Continue with Google|enterprise SSO|Sign in|登录/.test(document.body.innerText)}));
  const execs = [join(profile,'bin'),join(home,'.gemini','antigravity','bin'),join(home,'.gemini','config','bin')];
  const sdks=[join(home,'.gemini','config','node_modules','sidecar_sdk'),join(home,'.gemini','antigravity','lib','node_modules','sidecar_sdk')];
+ if(comparison){
+   const anchor=join(work,'..','keyboard-host','home','.gemini','config','node_modules','sidecar_sdk');
+   assert.ok(existsSync(join(anchor,'index.mjs')));
+   sdks.push(anchor);
+   launched.effective=JSON.parse(readFileSync(join(sample,'effective.json'),'utf8'));
+ }
  if(process.env.GITHUB_ACTIONS==='true'&&process.env.HOME)sdks.push(join(process.env.HOME,'.gemini','config','node_modules','sidecar_sdk'));
  const exes=()=>execs.flatMap(p=>!existsSync(p)?[]:readdirSync(p).filter(n=>/^agy-node(\.(cmd|bat|exe))?$/i.test(n)).map(n=>join(p,n)));
  let sdk;
  for(let i=0;i<90;i++){
    sdk=sdks.find(s=>existsSync(join(s,'index.mjs'))&&existsSync(join(s,'preload.js')));
-   if(sdk&&exes().length)break;await delay(300);
+   if(sdk&&(exes().length||comparison))break;await delay(300);
  }
  if(sdk){
   const target=sdks[0];
   if(sdk!==target&&!existsSync(target)){mkdirSync(dirname(target),{recursive:true});cpSync(sdk,target,{recursive:true})}
   launched.sdk=JSON.parse(readFileSync(join(sdk,'package.json'),'utf8')).version;
  }
- launched.launchers=exes().map(f=>basename(f));launched.officialHost=true;
+ launched.launchers=exes().map(f=>basename(f));launched.officialHost=!comparison;
  if(exes().length)process.env.QA_AGY=exes()[0];
  json('antigravity',launched);
  console.log('Official application initialized',launched);
@@ -110,7 +123,7 @@ try{
  const dir=process.env.QA_ONLY==='ibus'?null:adapted();
  for(const f of (process.env.QA_ONLY ? [] : ['edits','navigation','composition','recovery','matrix']))execute(f,[join(dir,f+'.mjs')],suite,320000);
  for(const f of ['native','fullscreen','platform','filesystem','workflows','ime','cross','ibus'])if((f!=='ibus'||process.env.QA_ONLY==='ibus')&&(!process.env.QA_ONLY || process.env.QA_ONLY===f)&& existsSync(join(suite,f+'.mjs')))execute(f,[join(suite,f+'.mjs')]);
- if(!Object.keys(result).length||!launched.sdk||!launched.launchers.length||Object.values(result).some(x=>!x.passed))process.exitCode=1;
+ if(!Object.keys(result).length||!launched.sdk||(!comparison&&!launched.launchers.length)||Object.values(result).some(x=>!x.passed))process.exitCode=1;
 }catch(e){launched.error=safe(e);json('antigravity',launched);console.error(safe(e));process.exitCode=1}
 finally{
  if(ctrl.child){

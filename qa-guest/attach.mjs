@@ -36,6 +36,8 @@ export const landing=local(join(sample,'window.html'));
 export const snap=async name=>{const where=join(out,'screens');mkdirSync(where,{recursive:true});await page.screenshot({path:join(where,name+'.png'),timeout:9000});};
 export const finish=async()=>{await page.goto(landing,{timeout:8000}).catch(()=>{});await browser.close()};
 const ua=await page.evaluate(()=>navigator.userAgent);
-assert.match(ua,/Antigravity\/2\.43\.1/i);
+if(process.env.QA_PAIR?.startsWith('electron')){
+ assert.ok(!ua.includes('Antigravity/')&&ua.includes('Electron/44.9.1')&&ua.includes('Chrome/152.0.7977.167'));
+}else assert.match(ua,/Antigravity\/2\.43\.1/i);
 console.log('Rendering inside',ua.match(/(Antigravity|Chrome|Electron)\/[\d.]+/gi));
 await page.setViewportSize({width:1137,height:950});
