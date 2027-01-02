@@ -230,11 +230,11 @@ try{
     write();
     assert.ok(id,'must write selected topic');
     const lookup=(x,id)=>x.id===id?x : x.children.map(c=>lookup(c,id)).find(Boolean);
-    const saved=()=>lookup(codec.readXmindFile(doc).sheets[0].rootTopic,id).title;
-    if(saved()!==row.value){
-      row.receipt=await saveAndVerify();
-      await waitUntil(()=>saved()===row.value,'document write');
-    }else row.byteControl='already stored';
+    const saved=()=>lookup(codec.readXmindFile(doc).sheets[0].rootTopic,id)?.title;
+    row.fresh=trigger==='tab'?saved()===undefined:saved()!=null;
+    assert.ok(row.fresh,'Tab adds a new topic and F2 uses the existing root');
+    row.receipt=await saveAndVerify();
+    await waitUntil(()=>saved()===row.value,'document write');
     row.disk=saved();if(mode===modes.at(-1))write();
    }
   }
