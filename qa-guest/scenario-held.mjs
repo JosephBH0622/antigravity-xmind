@@ -170,6 +170,26 @@ try{
    const result={channel:new URL(scope.url()).origin===origin?'SDK':'MCP',count,previous:n,shortcut,stillPending};
    receipts.push(result);json('save-receipts',receipts);return result
  };
+
+ const preserveFailure=async error=>{
+   // No work outside the isolated, synthetic UI. Never include credentials,
+   // target URLs or host data in the diagnostic snapshot.
+   let data=null;
+   try{
+     const u=new URL(scope.url());
+     const testDoc=(u.origin===origin&&u.searchParams.get('token')===nonce)||
+       (page.url()===local(join(sample,'host.html'))&&scope.url().startsWith(local(join(sample,'viewer.html'))+'?'));
+     if(testDoc)data=await scope.evaluate(()=>{
+       const e=document.activeElement;
+       const input=/^(inline-editor|insp-title|insp-notes|search-input)$/.test(e.id);
+       return {active:e.id,value:input?e.value:undefined,sel:input?[e.selectionStart,e.selectionEnd]:null,focused:document.hasFocus(),visible:document.visibilityState,
+        owner:document.querySelector('g.topic-node.selected,.outline-row.selected')?.dataset.nodeId,
+        saveDisabled:document.querySelector('#btn-save')?.disabled,dirty:document.querySelector('.dirty-dot')?.hidden===false,
+        hint:document.querySelector('#toast')?.textContent?.slice(0,100),events:window.testEvents,init:window.initial};
+     });
+   }catch{}
+   json('interrupted',{message:safe(error),completed:kb.cases.length,requests:summary.requests.slice(-10),data});
+ };
  const stopDriver=()=>{stream.stdin.end('finish\n')};
  const observe=async (mode,i,spell,expected,extra={})=>{
   const v=await snapshot(),events=v.events;
@@ -250,10 +270,20 @@ try{
      row={mode,i,spell,expected,kind,from,held,reached,unchanged,pre:status.events.filter(e=>e.t==='compositionupdate').map(e=>e.data),firstCode:status.events.find(e=>e.t==='keydown')?.k,...status,correct:false};
      kb.cases.push(row);
     }
+    row.preAction=pre;
+    row.preGesture=pre.events.filter(e=>e.t==='compositionupdate').map(e=>e.data);
     write();
-    if(i===0)await snap('pending-'+kind+'-'+mode);
-    if(held || (!held && ['blank','select','zoom','inspector','notes','list'].includes(mode) && await el('#btn-save').isEnabled())){
-      if(!held)await key('Escape');
+    if(i===0||!held)await snap('pending-'+kind+'-'+mode+'-'+i);
+    if(!held){
+      // A broken first attempt must fail this job. Do not ask a blocked
+      // save to persist an explicitly unconfirmed composition.
+      if(status.same&&reached&&!status.commits.length&&await ready()){
+        await send('escape',true);
+        await scope.waitForFunction(()=>testEvents.some(e=>e.t==='compositionend'),undefined,{timeout:2500});
+        row.cancelObservation=await snapshot();
+      }
+      row.untouchedOnAbort=before.equals(readFileSync(file));
+    }else{
       row.receipt=await saveAndVerify();
       row.disk=codec.readXmindFile(file).sheets[0].rootTopic.children[0].children[0][mode==='notes'?'notes':'title'];
     }
@@ -267,5 +297,5 @@ try{
   console.log('Pending',JSON.stringify(stats));assert.equal(kb.cases.length,num*modes.length*2);
   assert.deepEqual(summary.errors,[]);
   if(process.env.IME_REQUIRE_ALL==='1')assert.ok(kb.cases.every(t=>t.correct&&t.held&&t.unchanged&&t.disk===t.expected));
- }finally{stopDriver();write();persist();json('summary',stats);if(host)await host.stop()}
+ }catch(error){await preserveFailure(error);throw error}finally{stopDriver();write();persist();json('summary',stats);if(host)await host.stop()}
 }finally{await finish();child.kill();child.unref()}

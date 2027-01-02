@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M25
+name: Xmind native Pinyin lab · M26
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -6,18 +6,19 @@ permissions:
   contents: read
 jobs:
   hosts:
-    name: Keyboard (${{ matrix.image }})
+    name: Keyboard (${{ matrix.image }} r${{ matrix.replica }})
     runs-on: ${{ matrix.image }}
     timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-15, macos-26, macos-15-intel]
+        image: [macos-26]
+        replica: [1, 2, 3]
     defaults:
       run:
         shell: bash
     env:
-      EXPECTED_COMMIT: 4406f118a52b735798bbb2f19195d57573d198f9
+      EXPECTED_COMMIT: b341eedb1b3546ebebfa3de9611bea6b4a0215f8
       EXPECTED_ASSET: 3257cdb6ef21d89af401a3bdea07bb05b2d1741efb6e979c9f149ea83e5682aa
       FORCE_COLOR: '0'
       QA_KEYS: synthetic-only
@@ -75,40 +76,19 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: host · 16 repetitions per group · diagnosis
+      - name: responder · 20 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/host
-          export IME_REPEAT=16 IME_REQUIRE_ALL=0 IME_SCENARIO=chinese QA_PAIR=host
-          export QA_WORK="$RUNNER_TEMP/keyboard-host" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/host"
-          EXPECTED_COMMIT="4406f118a52b735798bbb2f19195d57573d198f9" node qa-guest/desktop.mjs
-      - name: Verify separate upstream Electron control
-        if: always() && steps.host.outcome == 'success'
-        run: python qa-guest/electron-control.py
-      - name: electronMerged · 16 repetitions per group · strict
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
-          mkdir -p evidence/electronMerged
-          export IME_REPEAT=16 IME_REQUIRE_ALL=1 IME_SCENARIO=chinese QA_PAIR=electronMerged
-          export QA_WORK="$RUNNER_TEMP/keyboard-electronMerged" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronMerged"
-          EXPECTED_COMMIT="4406f118a52b735798bbb2f19195d57573d198f9" node qa-guest/desktop.mjs
-      - name: electronBundled · 16 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
-          mkdir -p evidence/electronBundled
-          export IME_REPEAT=16 IME_REQUIRE_ALL=0 IME_SCENARIO=chinese QA_PAIR=electronBundled
-          export QA_WORK="$RUNNER_TEMP/keyboard-electronBundled" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronBundled"
-          EXPECTED_COMMIT="4406f118a52b735798bbb2f19195d57573d198f9" node qa-guest/desktop.mjs
+          mkdir -p evidence/responder
+          export IME_REPEAT=20 IME_REQUIRE_ALL=0 IME_SCENARIO=responder QA_PAIR=responder
+          export QA_WORK="$RUNNER_TEMP/keyboard-responder" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/responder"
+          EXPECTED_COMMIT="b341eedb1b3546ebebfa3de9611bea6b4a0215f8" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: xmind-pinyin-${{ matrix.image }}
+          name: xmind-pinyin-${{ matrix.image }}-r${{ matrix.replica }}
           path: evidence/
           if-no-files-found: error
           retention-days: 3

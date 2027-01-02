@@ -170,6 +170,26 @@ try{
    const result={channel:new URL(scope.url()).origin===origin?'SDK':'MCP',count,previous:n,shortcut,stillPending};
    receipts.push(result);json('save-receipts',receipts);return result
  };
+
+ const preserveFailure=async error=>{
+   // No work outside the isolated, synthetic UI. Never include credentials,
+   // target URLs or host data in the diagnostic snapshot.
+   let data=null;
+   try{
+     const u=new URL(scope.url());
+     const testDoc=(u.origin===origin&&u.searchParams.get('token')===nonce)||
+       (page.url()===local(join(sample,'host.html'))&&scope.url().startsWith(local(join(sample,'viewer.html'))+'?'));
+     if(testDoc)data=await scope.evaluate(()=>{
+       const e=document.activeElement;
+       const input=/^(inline-editor|insp-title|insp-notes|search-input)$/.test(e.id);
+       return {active:e.id,value:input?e.value:undefined,sel:input?[e.selectionStart,e.selectionEnd]:null,focused:document.hasFocus(),visible:document.visibilityState,
+        owner:document.querySelector('g.topic-node.selected,.outline-row.selected')?.dataset.nodeId,
+        saveDisabled:document.querySelector('#btn-save')?.disabled,dirty:document.querySelector('.dirty-dot')?.hidden===false,
+        hint:document.querySelector('#toast')?.textContent?.slice(0,100),events:window.testEvents,init:window.initial};
+     });
+   }catch{}
+   json('interrupted',{message:safe(error),completed:kb.cases.length,requests:summary.requests.slice(-10),data});
+ };
  const stopDriver=()=>{stream.stdin.end('finish\n')};
  const observe=async (mode,i,spell,expected,extra={})=>{
   const v=await snapshot(),events=v.events;
@@ -228,10 +248,21 @@ try{
     const u=new URL(page.url());assert.ok(u.origin===origin&&u.searchParams.get('token')===nonce);
     const trigger=mode.split('-')[1],combo=trigger+'-'+spell;
     stream.stdin.write('quick:'+combo+'\n');assert.equal(await line(),'sent|'+combo);
-    await page.waitForFunction(sp=>testEvents.filter(e=>e.t==='keydown'&&e.c?.startsWith('Key')).length>=sp.length&&testEvents.some(e=>e.t==='keyup'&&e.c==='Key'+sp.at(-1).toUpperCase()&&testEvents.indexOf(e)>testEvents.findLastIndex(t=>t.t==='keydown')),spell,{timeout:3200});
+    // The IME may take the final release. Observe the delivered input
+    // or its release and still check every native press and marked prefix.
+    await page.waitForFunction(sp=>{
+      const keys=testEvents.filter(e=>e.t==='keydown'&&e.c?.startsWith('Key'));
+      if(keys.length<sp.length)return false;
+      const last=keys.at(-1);
+      return testEvents.slice(testEvents.indexOf(last)+1).some(e=>e.owned&&e.trusted&&
+        (e.t==='input'||(e.t==='keyup'&&e.c===last.c)))
+    },spell,{timeout:3200});
     const before=await field.evaluate(e=>({value:e.value,events:testEvents,init:window.initial,
       hint:window.messages.join(' '),active:document.hasFocus()&&document.activeElement===e,
       id:document.querySelector('g.topic-node.selected')?.dataset.nodeId}));
+    const actual=before.events.filter(e=>e.t==='keydown'&&e.c?.startsWith('Key'));
+    assert.equal(actual.map(e=>e.key).join(''),spell);
+    assert.ok(actual.every(e=>e.trusted&&e.owned));
     const start=before.events.filter(e=>e.t==='compositionupdate').map(e=>e.data.replace(/[\s']/g,''));
     const missing=start.length>0&&start[0]!==spell[0];
     const entered=start.length===spell.length&&start.every((s,j)=>s===spell.slice(0,j+1));
@@ -240,7 +271,7 @@ try{
     const first={...before,start,entered,missing,warned,literal};
     assert.ok(before.id&&before.active);
     const candidate=await field.inputValue();await send('space',true);
-    await scope.waitForFunction(()=>window.testEvents.some(e=>e.t==='keyup'&&e.c==='Space'),undefined,{timeout:3500});
+    await scope.waitForFunction(()=>testEvents.some(e=>e.t==='keydown'&&e.c==='Space'&&e.trusted&&e.owned)&&testEvents.some(e=>e.t==='compositionend'||(e.t==='input'&&e.data===' ')),undefined,{timeout:3500});
     const row=await observe(mode,i,spell,expected,{kind:'side',from,candidate,first});
     if(!i||(!row.correct&&!kb.cases.slice(0,-1).some(t=>!t.correct)))await snap('selected-'+mode+'-'+i);
     const lookup=(n,id)=>n.id===id?n:n.children.map(c=>lookup(c,id)).find(Boolean);
@@ -260,5 +291,5 @@ try{
   if(process.env.IME_REQUIRE_ALL==='1')assert.ok(kb.cases.every(t=>t.first.entered&&!t.first.warned&&t.allPrefixes&&t.candidateOK&&t.valueOK&&t.disk===t.expected));
 
   
- }finally{stopDriver();write();json('summary',outcomes);persist()}
+ }catch(error){await preserveFailure(error);throw error}finally{stopDriver();write();json('summary',outcomes);persist()}
 }finally{await finish();child.kill();child.unref()}

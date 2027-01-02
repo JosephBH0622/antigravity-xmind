@@ -244,6 +244,26 @@ try{
    const result={channel:new URL(scope.url()).origin===origin?'SDK':'MCP',count,previous:n,shortcut,stillPending};
    receipts.push(result);json('save-receipts',receipts);return result
  };
+
+ const preserveFailure=async error=>{
+   // No work outside the isolated, synthetic UI. Never include credentials,
+   // target URLs or host data in the diagnostic snapshot.
+   let data=null;
+   try{
+     const u=new URL(scope.url());
+     const testDoc=(u.origin===origin&&u.searchParams.get('token')===nonce)||
+       (page.url()===local(join(sample,'host.html'))&&scope.url().startsWith(local(join(sample,'viewer.html'))+'?'));
+     if(testDoc)data=await scope.evaluate(()=>{
+       const e=document.activeElement;
+       const input=/^(inline-editor|insp-title|insp-notes|search-input)$/.test(e.id);
+       return {active:e.id,value:input?e.value:undefined,sel:input?[e.selectionStart,e.selectionEnd]:null,focused:document.hasFocus(),visible:document.visibilityState,
+        owner:document.querySelector('g.topic-node.selected,.outline-row.selected')?.dataset.nodeId,
+        saveDisabled:document.querySelector('#btn-save')?.disabled,dirty:document.querySelector('.dirty-dot')?.hidden===false,
+        hint:document.querySelector('#toast')?.textContent?.slice(0,100),events:window.testEvents,init:window.initial};
+     });
+   }catch{}
+   json('interrupted',{message:safe(error),completed:kb.cases.length,requests:summary.requests.slice(-10),data});
+ };
  const stopDriver=()=>{stream.stdin.end('finish\n')};
  const observe=async (mode,i,spell,expected,extra={})=>{
   const v=await snapshot(),events=v.events;
@@ -335,6 +355,6 @@ try{
 
   assert.equal(kb.cases.length,runs*modes.length);
   assert.deepEqual(summary.errors,[])
- }finally{stopDriver();write();persist();json('summary',suite)}
+ }catch(error){await preserveFailure(error);throw error}finally{stopDriver();write();persist();json('summary',suite)}
  assert.ok(kb.cases.every(t=>t.correct&&(t.unchanged||t.disk===t.expected)),'All Tab activations must match')
 }finally{await finish();child.kill();child.unref()}

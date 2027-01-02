@@ -5530,11 +5530,12 @@
   if (canvasInput) {
     const shell = byId('app-shell');
     shell.classList.add('mac-map-input');
-    // Keep F2 and Tab on the map after a pointer zoom. Keyboard users
-    // can still focus these buttons and activate them with Space or Enter.
+    // Zoom, minimap and inspector toggles leave the selected topic in
+    // place. Keep F2 and Tab there too. Keyboard activation is unaffected.
+    const viewControls = '#btn-zoom-fit, #btn-zoom-in, #btn-zoom-out, #zoom-readout, #btn-minimap, #btn-toggle-insp';
     shell.addEventListener('mousedown', e => {
-      if (e.button === 0 && document.activeElement === inlineInp && inlineInp.hasAttribute('data-map-keys') &&
-          e.target.closest('#btn-zoom-fit, #btn-zoom-in, #btn-zoom-out, #zoom-readout')) e.preventDefault();
+      if (e.button === 0 && document.activeElement === inlineInp &&
+          inlineInp.hasAttribute('data-map-keys') && e.target.closest(viewControls)) e.preventDefault();
     });
     shell.addEventListener('focusin', e => {
       if (!e.target.matches('button')) return;
