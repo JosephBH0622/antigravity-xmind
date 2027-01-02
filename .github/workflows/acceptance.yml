@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M06
+name: Xmind native Pinyin lab · M07
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -75,21 +75,13 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: stock · 12 repetitions per group · diagnosis
+      - name: arrival · 14 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/stock
-          export IME_REPEAT=12 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=stock
-          export QA_WORK="$RUNNER_TEMP/keyboard-stock" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/stock"
-          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
-      - name: immediate · 12 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/immediate
-          export IME_REPEAT=12 IME_REQUIRE_ALL=0 IME_SCENARIO=features QA_PAIR=immediate
-          export QA_WORK="$RUNNER_TEMP/keyboard-immediate" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/immediate"
+          mkdir -p evidence/arrival
+          export IME_REPEAT=14 IME_REQUIRE_ALL=0 IME_SCENARIO=arrival QA_PAIR=arrival
+          export QA_WORK="$RUNNER_TEMP/keyboard-arrival" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/arrival"
           EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
