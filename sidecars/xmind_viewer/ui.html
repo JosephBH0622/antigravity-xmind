@@ -3335,12 +3335,14 @@
 
   const inspectorIME = new WeakSet();
   const composingInInspector = () => inspectorIME.has(document.activeElement);
+  const hasMarkedText = () => (state.inlineComposing && !!state.inlineEditingId) || composingInInspector();
+  const confirmCandidate = () => toast(tr('请先确认输入法候选词。', 'Confirm the current input candidate first.'));
 
   function finishTextEdit() {
     // Save and insertion buttons deliberately retain focus. Apply the
     // current title explicitly without treating marked text as final.
-    if ((state.inlineComposing && state.inlineEditingId) || composingInInspector()) {
-      toast(tr('请先确认输入法候选词。', 'Confirm the current input candidate first.'));
+    if (hasMarkedText()) {
+      confirmCandidate();
       return false;
     }
     const active = document.activeElement;
@@ -5518,6 +5520,12 @@
   if (canvasInput) {
     const shell = byId('app-shell');
     shell.classList.add('mac-map-input');
+    // Keep F2 and Tab on the map after a pointer zoom. Keyboard users
+    // can still focus these buttons and activate them with Space or Enter.
+    shell.addEventListener('mousedown', e => {
+      if (e.button === 0 && document.activeElement === inlineInp && inlineInp.hasAttribute('data-map-keys') &&
+          e.target.closest('#btn-zoom-fit, #btn-zoom-in, #btn-zoom-out, #zoom-readout')) e.preventDefault();
+    });
     shell.addEventListener('focusin', e => {
       if (!e.target.matches('button')) return;
       const selection = document.getSelection();
@@ -5531,14 +5539,29 @@
     };
     for (const type of ['beforeinput', 'copy', 'cut', 'paste', 'drop']) shell.addEventListener(type, protectCommand, true);
 
-    // A nested document can remember the old activeElement while its
-    // parent owns keyboard focus. A second focus() on that element can
-    // be a no-op. Re-enter on the first press, never on hover or blur.
+    // A map press can commit and hide the input before Cocoa sends the
+    // final candidate. Leave marked text with its owner until the IME
+    // confirms or cancels it. Native clicks inside the field still work.
+    const keepCandidate = e => {
+      if (e.button !== 0 || !hasMarkedText() || document.activeElement === e.target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'click' && e.detail < 2) confirmCandidate();
+    };
+    for (const type of ['mousedown', 'click', 'dblclick']) shell.addEventListener(type, keepCandidate, true);
+
+    // A nested document can remember a focused field while the parent
+    // owns keyboard focus. Re-enter on a real press, never on hover.
     const enterMap = e => {
       if (!e.isTrusted || !e.isPrimary || e.button !== 0 || document.hasFocus() ||
           e.target.closest('button, input, textarea, select, a')) return;
       const view = keyboardTarget(e.currentTarget);
-      if (document.activeElement === view) view.blur();
+      if (document.activeElement === view) {
+        window.focus();
+        if (document.hasFocus()) return;
+        // Some embedded hosts ignore a request to focus the frame.
+        view.blur();
+      }
       view.focus({ preventScroll: true });
     };
     for (const view of [viewport, outlinePane]) view.addEventListener('pointerdown', enterMap, true);
@@ -5701,7 +5724,9 @@
     const toggleId = toggleEl ? toggleEl.dataset.toggleId : null;
     const clickedNodeId = nodeEl ? nodeEl.dataset.nodeId : null;
 
-    if (canvasInput && e.button === 0 && clickedNodeId) e.preventDefault();
+    // Blank-space panning also belongs to the map. The default action
+    // would focus the non-text viewport and then immediately refocus us.
+    if (canvasInput && e.button === 0) e.preventDefault();
     commitInlineEdit(true);
     keyboardTarget(viewport).focus({ preventScroll: true });
 
@@ -5845,6 +5870,13 @@
     if (!canvasInput || e.button !== 0 || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey ||
         e.target.closest('button, a, [data-lightbox-src]')) return;
     const row = e.target.closest('.outline-row');
+    // Returning from search or clicking the margin should never put
+    // focus on the non-text list between two native text clients.
+    if (inlineInp.hasAttribute('data-map-keys')) {
+      e.preventDefault();
+      if (document.activeElement !== inlineInp) inlineInp.focus({ preventScroll: true });
+      return;
+    }
     if (!row) return;
     const active = document.activeElement;
     // The same client can already be mounted as the previous row's
