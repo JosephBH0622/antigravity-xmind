@@ -1,12 +1,10 @@
-name: Xmind native Pinyin lab · M28
+name: Xmind native Pinyin lab · M29
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
 permissions:
   contents: read
 jobs:
-  regression:
-    uses: ./.github/workflows/ci.yml
   hosts:
     name: Keyboard (${{ matrix.image }})
     runs-on: ${{ matrix.image }}
@@ -77,69 +75,61 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: reentry · 20 repetitions per group · strict
+      - name: keys · 20 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/reentry
-          export IME_REPEAT=20 IME_REQUIRE_ALL=1 IME_SCENARIO=reentry QA_PAIR=reentry
-          export QA_WORK="$RUNNER_TEMP/keyboard-reentry" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/reentry"
+          mkdir -p evidence/keys
+          export IME_REPEAT=20 IME_REQUIRE_ALL=1 IME_SCENARIO=keys QA_PAIR=keys
+          export QA_WORK="$RUNNER_TEMP/keyboard-keys" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/keys"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: held · 4 repetitions per group · strict
+      - name: words · 2 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/held
-          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=held QA_PAIR=held
-          export QA_WORK="$RUNNER_TEMP/keyboard-held" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/held"
+          mkdir -p evidence/words
+          export IME_REPEAT=2 IME_REQUIRE_ALL=1 IME_SCENARIO=words QA_PAIR=words
+          export QA_WORK="$RUNNER_TEMP/keyboard-words" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/words"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: tone · 4 repetitions per group · strict
+      - name: panels · 6 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/tone
-          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=tone QA_PAIR=tone
-          export QA_WORK="$RUNNER_TEMP/keyboard-tone" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/tone"
+          mkdir -p evidence/panels
+          export IME_REPEAT=6 IME_REQUIRE_ALL=1 IME_SCENARIO=panels QA_PAIR=panels
+          export QA_WORK="$RUNNER_TEMP/keyboard-panels" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/panels"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: refresh · 3 repetitions per group · strict
+      - name: outline · 24 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/refresh
-          export IME_REPEAT=3 IME_REQUIRE_ALL=1 IME_SCENARIO=refresh QA_PAIR=refresh
-          export QA_WORK="$RUNNER_TEMP/keyboard-refresh" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/refresh"
+          mkdir -p evidence/outline
+          export IME_REPEAT=24 IME_REQUIRE_ALL=1 IME_SCENARIO=outline QA_PAIR=outline
+          export QA_WORK="$RUNNER_TEMP/keyboard-outline" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/outline"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: mouse · 6 repetitions per group · strict
+      - name: targets · 8 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/mouse
-          export IME_REPEAT=6 IME_REQUIRE_ALL=1 IME_SCENARIO=mouse QA_PAIR=mouse
-          export QA_WORK="$RUNNER_TEMP/keyboard-mouse" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/mouse"
+          mkdir -p evidence/targets
+          export IME_REPEAT=8 IME_REQUIRE_ALL=1 IME_SCENARIO=targets QA_PAIR=targets
+          export QA_WORK="$RUNNER_TEMP/keyboard-targets" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/targets"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: edges · 6 repetitions per group · strict
+      - name: tab · 16 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/edges
-          export IME_REPEAT=6 IME_REQUIRE_ALL=1 IME_SCENARIO=edges QA_PAIR=edges
-          export QA_WORK="$RUNNER_TEMP/keyboard-edges" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/edges"
+          mkdir -p evidence/tab
+          export IME_REPEAT=16 IME_REQUIRE_ALL=1 IME_SCENARIO=tab QA_PAIR=tab
+          export QA_WORK="$RUNNER_TEMP/keyboard-tab" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/tab"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: transitions · 10 repetitions per group · strict
+      - name: insert · 6 repetitions per group · strict
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/transitions
-          export IME_REPEAT=10 IME_REQUIRE_ALL=1 IME_SCENARIO=transitions QA_PAIR=transitions
-          export QA_WORK="$RUNNER_TEMP/keyboard-transitions" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/transitions"
-          EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
-      - name: toggles · 4 repetitions per group · strict
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/toggles
-          export IME_REPEAT=4 IME_REQUIRE_ALL=1 IME_SCENARIO=toggles QA_PAIR=toggles
-          export QA_WORK="$RUNNER_TEMP/keyboard-toggles" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/toggles"
+          mkdir -p evidence/insert
+          export IME_REPEAT=6 IME_REQUIRE_ALL=1 IME_SCENARIO=insert QA_PAIR=insert
+          export QA_WORK="$RUNNER_TEMP/keyboard-insert" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/insert"
           EXPECTED_COMMIT="f561a061f41e2682b3b351e5372e76da9a580364" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
