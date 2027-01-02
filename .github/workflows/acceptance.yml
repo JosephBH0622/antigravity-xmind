@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M16
+name: Xmind native Pinyin lab · M17
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -75,13 +75,34 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: retry · 12 repetitions per group · diagnosis
+      - name: host · 10 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/retry
-          export IME_REPEAT=12 IME_REQUIRE_ALL=0 IME_SCENARIO=retry QA_PAIR=retry
-          export QA_WORK="$RUNNER_TEMP/keyboard-retry" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/retry"
+          mkdir -p evidence/host
+          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=burst QA_PAIR=host
+          export QA_WORK="$RUNNER_TEMP/keyboard-host" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/host"
+          EXPECTED_COMMIT="6e83a34725f2e840bb80a4d2bfab268cc41d29e3" node qa-guest/desktop.mjs
+      - name: Verify separate upstream Electron control
+        if: always() && steps.host.outcome == 'success'
+        run: python qa-guest/electron-control.py
+      - name: electronMerged · 12 repetitions per group · diagnosis
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
+          mkdir -p evidence/electronMerged
+          export IME_REPEAT=12 IME_REQUIRE_ALL=0 IME_SCENARIO=burst QA_PAIR=electronMerged
+          export QA_WORK="$RUNNER_TEMP/keyboard-electronMerged" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronMerged"
+          EXPECTED_COMMIT="6e83a34725f2e840bb80a4d2bfab268cc41d29e3" node qa-guest/desktop.mjs
+      - name: electronBundled · 12 repetitions per group · diagnosis
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          export ANTIGRAVITY_BIN="$QA_ELECTRON_BIN"
+          mkdir -p evidence/electronBundled
+          export IME_REPEAT=12 IME_REQUIRE_ALL=0 IME_SCENARIO=burst QA_PAIR=electronBundled
+          export QA_WORK="$RUNNER_TEMP/keyboard-electronBundled" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/electronBundled"
           EXPECTED_COMMIT="6e83a34725f2e840bb80a4d2bfab268cc41d29e3" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()

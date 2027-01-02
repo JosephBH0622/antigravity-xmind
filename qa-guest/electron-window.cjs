@@ -10,8 +10,19 @@ const file = path.resolve(app.commandLine.getSwitchValue('qa-sample'),'window.ht
 assert.ok(file.includes('/keyboard-electron') && fs.existsSync(file));
 const option = 'DelayUpdateWindowsAfterTextInputStateChanged';
 const pair = app.commandLine.getSwitchValue('qa-control');
-assert.ok(['electronStock','electronOverwritten','electronImmediate'].includes(pair));
+assert.ok(['electronStock','electronOverwritten','electronImmediate','electronBundled','electronMerged'].includes(pair));
+if (pair==='electronBundled'||pair==='electronMerged') {
+  // Reproduce the two feature lists observed in the disposable desktop app.
+  app.commandLine.appendSwitch('disable-features','FedCm');
+  app.commandLine.appendSwitch('disable-features','FedCm,CalculateNativeWinOcclusion');
+}
 const before = app.commandLine.getSwitchValue('disable-features');
+if(pair==='electronMerged'){
+  const {configureMacTextInput}=require('./host-input.cjs');
+  assert.equal(configureMacTextInput(app),true);
+  assert.equal(configureMacTextInput(app),false);
+  assert.equal(app.commandLine.getSwitchValue('disable-features'),before+','+option);
+}
 if (pair === 'electronOverwritten') app.commandLine.appendSwitch('disable-features', 'ThrottleResizeIpc');
 if (pair === 'electronImmediate') {
   const retained = before.split(',').filter(Boolean);
@@ -23,7 +34,7 @@ const checked = () => app.commandLine.getSwitchValue('disable-features').split('
 const after = checked();
 let main;
 app.whenReady().then(async()=>{
-  fs.writeFileSync(path.join(path.dirname(file),'effective.json'),JSON.stringify({pair,before:before.split(',').includes(option),after,ready:checked(),electron:process.versions.electron,chrome:process.versions.chrome}));
+  fs.writeFileSync(path.join(path.dirname(file),'effective.json'),JSON.stringify({pair,before:before.split(',').includes(option),after,ready:checked(),retained:app.commandLine.getSwitchValue('disable-features'),electron:process.versions.electron,chrome:process.versions.chrome}));
   main=new BrowserWindow({width:1140,height:950,show:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await main.loadFile(file); main.show();main.focus();
 });
