@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M18
+name: Xmind native Pinyin lab · M19
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -17,7 +17,7 @@ jobs:
       run:
         shell: bash
     env:
-      EXPECTED_COMMIT: 6e83a34725f2e840bb80a4d2bfab268cc41d29e3
+      EXPECTED_COMMIT: 8ec5f23e1cb34c3f080ceab445ffd8d6ebaa9ccc
       EXPECTED_ASSET: 3257cdb6ef21d89af401a3bdea07bb05b2d1741efb6e979c9f149ea83e5682aa
       FORCE_COLOR: '0'
       QA_KEYS: synthetic-only
@@ -75,16 +75,30 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: old · 2 repetitions per group · diagnosis
+      - name: cancel · 4 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p control-old
-          git archive 2f68f75c8b84c446de39c16a11f0de4a7572fb5f | tar -xf - -C control-old
-          mkdir -p evidence/old
-          export IME_REPEAT=2 IME_REQUIRE_ALL=0 IME_SCENARIO=cancel QA_PAIR=old
-          export QA_WORK="$RUNNER_TEMP/keyboard-old" QA_RELEASE="$PWD/control-old" QA_OUT="$PWD/evidence/old"
-          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
+          mkdir -p evidence/cancel
+          export IME_REPEAT=4 IME_REQUIRE_ALL=0 IME_SCENARIO=cancel QA_PAIR=cancel
+          export QA_WORK="$RUNNER_TEMP/keyboard-cancel" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/cancel"
+          EXPECTED_COMMIT="8ec5f23e1cb34c3f080ceab445ffd8d6ebaa9ccc" node qa-guest/desktop.mjs
+      - name: retry · 10 repetitions per group · diagnosis
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/retry
+          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=retry QA_PAIR=retry
+          export QA_WORK="$RUNNER_TEMP/keyboard-retry" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/retry"
+          EXPECTED_COMMIT="8ec5f23e1cb34c3f080ceab445ffd8d6ebaa9ccc" node qa-guest/desktop.mjs
+      - name: edges · 5 repetitions per group · strict
+        if: always() && steps.host.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/edges
+          export IME_REPEAT=5 IME_REQUIRE_ALL=1 IME_SCENARIO=edges QA_PAIR=edges
+          export QA_WORK="$RUNNER_TEMP/keyboard-edges" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/edges"
+          EXPECTED_COMMIT="8ec5f23e1cb34c3f080ceab445ffd8d6ebaa9ccc" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

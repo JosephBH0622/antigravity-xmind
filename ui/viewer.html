@@ -5695,6 +5695,29 @@ window.sidecar.ui.initialDisplayMode = xy.then(() => De.getHostContext()?.displa
     };
     for (const type of ['mousedown', 'click', 'dblclick']) shell.addEventListener(type, keepCandidate, true);
 
+    // Escape can remove both the marked string and the selected text it
+    // replaced. Restore just that range, before the inspector reads back
+    // the field. A literal commit or any other edit wins over this snapshot.
+    const replacements = new WeakMap();
+    shell.addEventListener('compositionstart', e => {
+      const field = e.target;
+      if (!field.matches('#inline-editor:not([data-map-keys]), #insp-title, #insp-notes')) return;
+      replacements.delete(field);
+      const { selectionStart: start, selectionEnd: end, value } = field;
+      if (start < end) replacements.set(field, {
+        start, end, value, dirty: state.dirty, documentId: state.documentId, topic: state.selectedId,
+      });
+    }, true);
+    shell.addEventListener('compositionend', e => {
+      const field = e.target;
+      const old = replacements.get(field);
+      replacements.delete(field);
+      if (!old || e.data !== '' || old.documentId !== state.documentId || old.topic !== state.selectedId ||
+          field.value !== old.value.slice(0, old.start) + old.value.slice(old.end)) return;
+      field.setRangeText(old.value.slice(old.start, old.end), old.start, old.start, 'select');
+      if (!old.dirty && state.inlineEditingId) refreshDirty();
+    }, true);
+
     // A cold macOS host can deliver a printable key and its release
     // without producing text. Only flag a gap if the next physical key
     // starts a composition with that second letter alone. A normal Latin
@@ -5712,6 +5735,8 @@ window.sidecar.ui.initialDisplayMode = xy.then(() => De.getHostContext()?.displa
     shell.addEventListener('keydown', e => {
       const previous = released ? firstPress : null;
       resetPress();
+      // Native candidate navigation has priority over leaving the field.
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && hasMarkedText()) e.preventDefault();
       const field = e.target;
       if (!e.isTrusted || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
           e.shiftKey || !/^[a-z]$/.test(e.key) || e.code !== 'Key' + e.key.toUpperCase() ||

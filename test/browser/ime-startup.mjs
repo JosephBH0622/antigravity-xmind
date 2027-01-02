@@ -130,6 +130,43 @@ try {
   }
   console.log('✓ Ten pointer actions preserve marked Pinyin until the chosen text is saved once');
 
+  // On macOS an empty compositionend can leave the selected text deleted.
+  // Cancellation must restore both the text and the selection, even after
+  // a focus-navigation key. Esc never turns a real topic into "Untitled".
+  for (const mode of ['map', 'list', 'notes', 'part']) {
+    await reset();
+    let target = field;
+    if (mode === 'list') {
+      await onLayout('outline');
+      await row('a1').dblclick();
+      target = page.locator('#insp-title');
+    } else if (mode === 'notes') {
+      await page.locator('[data-note-id="a1"]').click();
+      target = page.locator('#insp-notes');
+      await target.selectText();
+    } else {
+      await node('a1').dblclick();
+      if (mode === 'part') await target.evaluate(el => el.setSelectionRange(1, 3));
+    }
+    const current = () => target.evaluate(el => [el.value, el.selectionStart, el.selectionEnd, el === document.activeElement]);
+    const original = await current();
+    const dirty = (await state()).dirty;
+    await mark('n');
+    await mark('ni hao');
+    for (const key of ['Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      assert.ok((await current())[3], mode + ' should retain the candidate on ' + key);
+    }
+    await mark('');
+    assert.deepEqual(await current(), original, mode);
+    assert.equal((await state()).dirty, dirty, mode);
+    await save();
+    const stored = first(book(sample).sheets);
+    assert.equal(stored.title, '用户访谈');
+    assert.equal(stored.notes, '原始记录');
+  }
+  console.log('✓ Cancelled compositions restore whole and partial selections without removing prior text');
+
   // Reproduce a native keydown/keyup without a text event, followed by
   // a separate composition. A host that supplies the full prefix late is
   // healthy, as is a user mixing actual Latin input and marked text.
