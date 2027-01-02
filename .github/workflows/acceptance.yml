@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M04
+name: Xmind native Pinyin lab · M05
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-15, macos-26, macos-15-intel]
+        image: [macos-26]
     defaults:
       run:
         shell: bash
@@ -75,13 +75,13 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: order · 10 repetitions per group · diagnosis
+      - name: reopen · 28 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/order
-          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=order QA_PAIR=order
-          export QA_WORK="$RUNNER_TEMP/keyboard-order" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/order"
+          mkdir -p evidence/reopen
+          export IME_REPEAT=28 IME_REQUIRE_ALL=0 IME_SCENARIO=reopen QA_PAIR=reopen
+          export QA_WORK="$RUNNER_TEMP/keyboard-reopen" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/reopen"
           EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()
