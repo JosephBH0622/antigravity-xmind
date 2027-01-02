@@ -1,4 +1,4 @@
-name: Xmind native Pinyin lab · M03
+name: Xmind native Pinyin lab · M04
 on:
   push:
     branches: [fix/pinyin-focus-alxyvvje]
@@ -75,21 +75,13 @@ jobs:
         if: always() && steps.tests.outcome == 'success'
         id: host
         run: python qa-guest/install-host.py
-      - name: launch · 9 repetitions per group · diagnosis
+      - name: order · 10 repetitions per group · diagnosis
         if: always() && steps.host.outcome == 'success'
         run: |
           set -euo pipefail
-          mkdir -p evidence/launch
-          export IME_REPEAT=9 IME_REQUIRE_ALL=0 IME_SCENARIO=launch QA_PAIR=launch
-          export QA_WORK="$RUNNER_TEMP/keyboard-launch" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/launch"
-          EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
-      - name: bridge · 9 repetitions per group · diagnosis
-        if: always() && steps.host.outcome == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/bridge
-          export IME_REPEAT=9 IME_REQUIRE_ALL=0 IME_SCENARIO=launch QA_PAIR=bridge
-          export QA_WORK="$RUNNER_TEMP/keyboard-bridge" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/bridge"
+          mkdir -p evidence/order
+          export IME_REPEAT=10 IME_REQUIRE_ALL=0 IME_SCENARIO=order QA_PAIR=order
+          export QA_WORK="$RUNNER_TEMP/keyboard-order" QA_RELEASE="$PWD/release" QA_OUT="$PWD/evidence/order"
           EXPECTED_COMMIT="2f68f75c8b84c446de39c16a11f0de4a7572fb5f" node qa-guest/desktop.mjs
       - name: Keep synthetic results and screenshots
         if: always()

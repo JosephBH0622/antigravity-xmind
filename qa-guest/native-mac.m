@@ -31,7 +31,9 @@ static BOOL pointInMap(NSString *command) {
  if(CGRectIsNull(rect))return NO;
  CGPoint point=CGPointMake(CGRectGetMidX(rect),CGRectGetMidY(rect));
  BOOL click=[command hasPrefix:@"double,"];
- if(![command isEqualToString:@"locate"]) {
+ if([command isEqualToString:@"positionA"]||[command isEqualToString:@"staticA"])point.x+=13;
+ else if([command isEqualToString:@"positionB"]||[command isEqualToString:@"staticB"])point.x-=13;
+ else if(![command isEqualToString:@"locate"]) {
   NSArray *parts=[command componentsSeparatedByString:@","];
   if(parts.count!=3)return NO;
   point=CGPointMake([parts[1] doubleValue],[parts[2] doubleValue]);
@@ -39,7 +41,8 @@ static BOOL pointInMap(NSString *command) {
  }
  if(!click){
    CGEventRef move=CGEventCreateMouseEvent(NULL,kCGEventMouseMoved,point,kCGMouseButtonLeft);
-   CGEventPost(kCGHIDEventTap,move);CFRelease(move);
+   if(![command hasPrefix:@"static"])CGEventPost(kCGHIDEventTap,move);
+   CFRelease(move);
  }else{
   CGEventRef now=CGEventCreate(NULL);CGPoint current=CGEventGetLocation(now);CFRelease(now);
   if(fabs(current.x-point.x)>2||fabs(current.y-point.y)>2)return NO;
@@ -158,7 +161,7 @@ int main(int argc,char **argv) {
      if(baseLayout)CFRelease(baseLayout);
      BOOL same=[sid(active) isEqualToString:identifier];if(active)CFRelease(active);
      if(!same)return 12;
-     if([command isEqualToString:@"locate"] || [command hasPrefix:@"move,"] || [command hasPrefix:@"double,"]){
+     if([@[@"positionA",@"positionB",@"staticA",@"staticB"] containsObject:command]||[command isEqualToString:@"locate"] || [command hasPrefix:@"move,"] || [command hasPrefix:@"double,"]){
        if(!pointInMap(command))return 15;
        continue;
      }
