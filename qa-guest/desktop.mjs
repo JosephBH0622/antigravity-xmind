@@ -19,6 +19,14 @@ const init=async()=>{
   launched.textInputProfile=process.env.QA_PAIR;
   if(process.env.QA_PAIR==='comparison')flags.push('--disable-features=DelayUpdateWindowsAfterTextInputStateChanged');
  }
+ if(mac&&process.env.IME_SCENARIO==='features'){
+   assert.ok(process.env.QA_KEYS==='synthetic-only'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'&&process.env.GITHUB_ACTIONS==='true');
+   const which=process.env.QA_PAIR;
+   assert.ok(['stock','immediate','combined'].includes(which));
+   flags.push('--enable-automation');
+   if(which!=='stock')flags.push('--disable-features=DelayUpdateWindowsAfterTextInputStateChanged');
+   launched.overrideRequest=which
+ }
  const env={...toolEnv(),XMIND_PLUGIN_DATA:join(work,'viewer-state')};
  if(!process.env.XMIND_REUSE_TEST_APP){
    ctrl.child=spawn(hostExe,flags,{cwd:sample,stdio:['ignore','ignore','pipe'],env,windowsHide:false});
