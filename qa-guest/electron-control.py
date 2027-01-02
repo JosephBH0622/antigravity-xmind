@@ -22,3 +22,8 @@ exe=app/'Contents/MacOS/Electron'
 assert exe.is_file()
 Path('evidence/electron-control-sha256.txt').write_text(expected+'  '+zipname+'\n')
 with open(os.environ['GITHUB_ENV'],'a',encoding='utf8') as f: f.write('QA_ELECTRON_BIN='+str(exe)+'\n')
+
+if Path('qa-guest/own-window.m').is_file():
+    header=Path(subprocess.check_output(['node','-p','process.execPath'],text=True).strip()).resolve().parent.parent/'include/node'
+    assert (header/'node_api.h').is_file()
+    run('clang','-bundle','-undefined','dynamic_lookup','-fobjc-arc','-framework','Cocoa','-I'+str(header),'qa-guest/own-window.m','-o','qa-guest/own-window.node')

@@ -123,6 +123,7 @@ try{
  const dir=process.env.QA_ONLY==='ibus'?null:adapted();
  for(const f of (process.env.QA_ONLY ? [] : ['edits','navigation','composition','recovery','matrix']))execute(f,[join(dir,f+'.mjs')],suite,320000);
  for(const f of ['native','fullscreen','platform','filesystem','workflows','ime','cross','ibus'])if((f!=='ibus'||process.env.QA_ONLY==='ibus')&&(!process.env.QA_ONLY || process.env.QA_ONLY===f)&& existsSync(join(suite,f+'.mjs')))execute(f,[join(suite,f+'.mjs')]);
+ if(comparison&&existsSync(join(sample,'context.json')))copyFileSync(join(sample,'context.json'),join(out,'context.json'));
  if(!Object.keys(result).length||!launched.sdk||(!comparison&&!launched.launchers.length)||Object.values(result).some(x=>!x.passed))process.exitCode=1;
 }catch(e){launched.error=safe(e);json('antigravity',launched);console.error(safe(e));process.exitCode=1}
 finally{
