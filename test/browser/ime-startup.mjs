@@ -48,10 +48,13 @@ try {
   await page.mouse.move(rect.x + 38, rect.y + 19);
   await page.mouse.up();
   assert.ok((await state()).panX > panStart, 'preserving focus must still allow panning');
-  for (const id of ['btn-zoom-in', 'btn-zoom-out', 'zoom-readout', 'btn-zoom-fit']) {
+  for (const id of [
+    'btn-zoom-in', 'btn-zoom-out', 'zoom-readout', 'btn-zoom-fit',
+    'btn-minimap', 'btn-minimap', 'btn-toggle-insp', 'btn-toggle-insp',
+  ]) {
     await page.locator('#' + id).click();
   }
-  assert.deepEqual(await page.evaluate(() => focusLog.splice(0)), [], 'no round trip through the viewport or zoom buttons');
+  assert.deepEqual(await page.evaluate(() => focusLog.splice(0)), [], 'no round trip through the viewport or view controls');
   await page.keyboard.press('F2');
   await mark('z');
   assert.equal(await field.inputValue(), 'z');
@@ -71,7 +74,7 @@ try {
   await commit('你');
   await save();
   assert.equal(first(book(sample).sheets).title, '你');
-  console.log('✓ Panning, zoom and a first outline edit keep the native text client without intermediate focus');
+  console.log('✓ Panning, zoom, minimap, details and a first outline edit keep the native text client without intermediate focus');
 
   const other = () => node('a2').click();
   const presses = {
